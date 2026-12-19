@@ -100,6 +100,8 @@ create table public.study_sessions (
   plan_item_id   uuid,
   revision_id    uuid,
   started_at     timestamptz not null default now(),
+  -- Set while the timer is paused; paused_ms holds completed pauses only.
+  paused_at      timestamptz,
   paused_ms      bigint not null default 0 check (paused_ms >= 0),
   ended_at       timestamptz,
   focus_seconds  integer not null default 0 check (focus_seconds between 0 and 86400),
@@ -107,6 +109,7 @@ create table public.study_sessions (
   created_at     timestamptz not null default now(),
   updated_at     timestamptz not null default now(),
   check (ended_at is null or ended_at >= started_at),
+  check (paused_at is null or ended_at is null),
   foreign key (subject_id, user_id)
     references public.subjects (id, user_id) on delete set null (subject_id),
   foreign key (topic_id, user_id)

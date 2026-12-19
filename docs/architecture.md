@@ -24,13 +24,16 @@ revisions) are Postgres functions called with `rpc()`.
 ## Module layout
 
 ```
-app/                  routes: (auth) sign-in, (app) today, syllabus, revision, planner, rooms
-components/           the ported design-system components, unchanged API
-lib/supabase/         server.ts, client.ts, middleware.ts (session refresh)
-lib/<feature>/        queries and actions per feature: syllabus, revision, planner, sessions, social
-types/database.ts     generated with `supabase gen types typescript`
-supabase/migrations/  SQL, applied in filename order
-supabase/tests/       schema checks
+src/app/(auth)/        sign-in, sign-up, forgot-password, update-password and their server actions
+src/app/auth/confirm/  where links in auth emails land
+src/app/(app)/         today, syllabus, revision, planner, rooms, settings
+src/components/        the ported design-system kit and the shell
+src/lib/supabase/      server.ts, client.ts, proxy.ts (session refresh), database.types.ts
+src/lib/auth/          getViewer() (server), redirect rules, error copy
+src/lib/<feature>/     queries and actions per feature: study loop, planner, social
+src/proxy.ts           runs updateSession() on every request
+supabase/migrations/   SQL, applied in filename order
+supabase/tests/        schema checks
 ```
 
 Features import from `lib/supabase` and their own folder only. No
@@ -38,10 +41,12 @@ repository layer or ORM on top of supabase-js.
 
 ## Authentication
 
-- Supabase Auth, email and password plus a magic link, with Google as an
-  optional provider once its OAuth client is configured.
-- `middleware.ts` refreshes the session cookie on each request and sends
-  signed-out visitors on app routes to `/sign-in`.
+- Supabase Auth with email and password, plus an emailed sign-in link and
+  password reset. Google can be added later once its OAuth client exists.
+- `src/proxy.ts` (Next.js 16's replacement for middleware) refreshes the
+  session cookie on each request, sends signed-out visitors to
+  `/sign-in?next=…`, and sends signed-in visitors away from the sign-in
+  screens. `next` only accepts same-site paths.
 - Server code checks the user with `supabase.auth.getUser()` (or
   `getClaims()`), never by trusting the cookie contents alone.
 - A database trigger creates the `profiles` row when an auth user is
@@ -107,7 +112,7 @@ date sits in the planner inbox.
 
 **study_sessions**: `technique` (`stopwatch | pomodoro | custom`),
 `segments` (jsonb timer plan and progress), links to subject, topic, plan
-item and revision, `started_at`, `paused_ms`, `ended_at`, `focus_seconds`,
+item and revision, `started_at`, `paused_at` (while paused), `paused_ms`, `ended_at`, `focus_seconds`,
 and `local_date` (set by trigger from the profile time zone). At most one
 open session per user.
 
