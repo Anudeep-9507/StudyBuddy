@@ -1,0 +1,114 @@
+/* Buddy, the mascot. Ported verbatim from the design system (components/bundle.css). */
+/* ---------- Buddy, the mascot ----------
+   Colours: buddy-body / buddy-shade / buddy-page / buddy-face / buddy-spark (same in both themes).
+   Everything that moves stops under prefers-reduced-motion (no .bd-anim class, and the media query below). */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.bd { display: block; overflow: visible; }
+.bd * { transform-box: fill-box; }
+.bd-cover { fill: var(--buddy-body); }
+.bd-back { fill: var(--buddy-shade); }
+.bd-page { fill: var(--buddy-page); }
+.bd-ink, .bd-foot { fill: var(--buddy-face); }
+.bd-glint { fill: var(--buddy-page); opacity: .9; }
+.bd-tongue { fill: var(--buddy-shade); }
+.bd-stroke { fill: none; stroke: var(--buddy-face); stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
+.bd-thin { stroke-width: 2.6; }
+.bd-spark { fill: none; stroke: var(--buddy-spark); stroke-width: 5; stroke-linecap: round; }
+.bd-shadow { fill: rgba(11, 18, 48, .16); }
+[data-theme="dark"] .bd-shadow { fill: rgba(0, 0, 0, .45); }
+.bd-glasses { fill: none; stroke: var(--buddy-face); stroke-width: 2; }
+.bd-blush ellipse { fill: var(--danger); opacity: .35; }
+.bd-tear { fill: var(--buddy-page); stroke: var(--buddy-shade); stroke-width: 1; }
+.bd-puff { fill: var(--ink-muted); opacity: .55; }
+.bd-z { font: 800 12px var(--font-sans); fill: var(--ink-muted); }
+.bd-heart { fill: var(--danger); }
+.bd-confetti-0 { fill: var(--buddy-spark); } .bd-confetti-1 { fill: var(--primary); } .bd-confetti-2 { fill: var(--sky); }
+.bd-float, .bd-body, .bd-pages, .bd-sparks, .bd-spark, .bd-foot, .bd-eyes, .bd-lid, .bd-scan { transform-origin: 50% 100%; }
+.bd-eyes .bd-lid, .bd-eyes path { transform-origin: center; transition: transform 80ms ease-out; }
+.bd-eyes.is-blink .bd-lid { transform: scaleY(.08); }
+.bd-sparks { transform-origin: 0% 100%; }
+
+/* Always-on life: breathing, bobbing, twinkling sparks */
+.bd-anim .bd-float { animation: bd-bob 2.6s ease-in-out infinite; }
+.bd-anim .bd-body { animation: bd-breathe 2.6s ease-in-out infinite; }
+.bd-anim .bd-spark { animation: bd-twinkle 2.4s ease-in-out infinite; transform-origin: center; }
+.bd-anim .bd-spark-2 { animation-delay: .3s; } .bd-anim .bd-spark-3 { animation-delay: .6s; }
+@keyframes bd-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+@keyframes bd-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.01, 1.025); } }
+@keyframes bd-twinkle { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .55; transform: scale(.8); } }
+
+/* Moods */
+.bd-anim.bd-happy .bd-float { animation-duration: 1.6s; }
+.bd-anim.bd-cheer .bd-float { animation: bd-hop .9s cubic-bezier(.3, 0, .3, 1) infinite; }
+.bd-anim.bd-cheer .bd-pages { animation: bd-flap .45s ease-in-out infinite alternate; }
+.bd-anim.bd-celebrate .bd-float { animation: bd-jump 1s cubic-bezier(.3, 0, .3, 1) infinite; }
+.bd-anim.bd-celebrate .bd-sparks { animation: bd-spin 1s linear infinite; transform-origin: 105px 20px; transform-box: view-box; }
+.bd-anim.bd-celebrate .bd-confetti { animation: bd-pop 1s ease-out infinite; transform-origin: 60px 60px; transform-box: view-box; }
+.bd-anim.bd-focused .bd-float { animation-duration: 4s; }
+.bd-anim.bd-focused .bd-scan { animation: bd-scan 3.2s ease-in-out infinite; }
+.bd-anim.bd-focused .bd-pages { animation: bd-turn 6s ease-in-out infinite; }
+.bd-curious .bd-body { transform: rotate(6deg); }
+.bd-anim.bd-curious .bd-body { animation: bd-tilt 2.4s ease-in-out infinite; }
+.bd-sad .bd-body { transform: translateY(3px) rotate(-4deg); }
+.bd-sad .bd-sparks { opacity: .35; transform: rotate(18deg) translateY(4px); }
+.bd-anim.bd-sad .bd-float { animation-duration: 4.5s; }
+.bd-anim.bd-sad .bd-body { animation: bd-droop 4.5s ease-in-out infinite; }
+.bd-anim.bd-sad .bd-tear { animation: bd-tear 2.2s ease-in infinite; }
+.bd-anim.bd-angry .bd-float { animation: bd-shake 1.6s linear infinite; }
+.bd-anim.bd-angry .bd-puff-1 { animation: bd-steam 1.6s ease-out infinite; }
+.bd-anim.bd-angry .bd-puff-2 { animation: bd-steam 1.6s ease-out .5s infinite; }
+.bd-anim.bd-sleepy .bd-float { animation: bd-sway 4s ease-in-out infinite; }
+.bd-sleepy .bd-sparks { opacity: .4; }
+.bd-anim.bd-sleepy .bd-z { animation: bd-zfloat 3s ease-out infinite; }
+.bd-anim.bd-sleepy .bd-z-2 { animation-delay: 1s; } .bd-anim.bd-sleepy .bd-z-3 { animation-delay: 2s; }
+.bd-anim.bd-love .bd-float { animation: bd-squish .7s ease-in-out infinite; }
+.bd-anim.bd-love .bd-heart { animation: bd-steam 1.4s ease-out infinite; }
+.bd-anim.bd-love .bd-heart-2 { animation-delay: .5s; }
+@keyframes bd-hop { 0%, 100% { transform: translateY(0) scale(1, 1); } 15% { transform: translateY(0) scale(1.06, .94); } 45% { transform: translateY(-9px) scale(.97, 1.04); } 75% { transform: translateY(0) scale(1.04, .96); } }
+@keyframes bd-jump { 0%, 100% { transform: translateY(0) rotate(0); } 20% { transform: translateY(0) scale(1.08, .9); } 50% { transform: translateY(-16px) rotate(-6deg); } 80% { transform: translateY(0) scale(1.05, .95); } }
+@keyframes bd-flap { from { transform: scaleY(1); } to { transform: scaleY(1.12) skewX(-4deg); } }
+@keyframes bd-spin { to { transform: rotate(360deg); } }
+@keyframes bd-pop { 0% { transform: scale(.4); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }
+@keyframes bd-scan { 0%, 100% { transform: translateX(-1.6px); } 50% { transform: translateX(1.6px); } }
+@keyframes bd-turn { 0%, 80%, 100% { transform: scaleY(1); } 86% { transform: scaleY(1.18) skewX(6deg); } 92% { transform: scaleY(1.05) skewX(-3deg); } }
+@keyframes bd-tilt { 0%, 100% { transform: rotate(6deg); } 50% { transform: rotate(9deg) translateY(-1px); } }
+@keyframes bd-droop { 0%, 100% { transform: translateY(3px) rotate(-4deg); } 50% { transform: translateY(4px) rotate(-5deg); } }
+@keyframes bd-tear { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(16px); opacity: 0; } }
+@keyframes bd-shake { 0%, 40%, 100% { transform: translateX(0); } 5%, 15%, 25% { transform: translateX(-2.5px) rotate(-2deg); } 10%, 20%, 30% { transform: translateX(2.5px) rotate(2deg); } }
+@keyframes bd-steam { 0% { transform: translateY(4px) scale(.6); opacity: 0; } 30% { opacity: .7; } 100% { transform: translateY(-12px) scale(1.1); opacity: 0; } }
+@keyframes bd-sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg) translateY(1px); } }
+@keyframes bd-zfloat { 0% { transform: translate(0, 4px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(6px, -10px); opacity: 0; } }
+@keyframes bd-squish { 0%, 100% { transform: scale(1, 1); } 30% { transform: scale(1.08, .92); } 60% { transform: scale(.96, 1.05) translateY(-3px); } }
+
+/* Fidgets (one-shot, about 1.2s) */
+.bd-act-look .bd-eyes { animation: bd-look 1.2s ease-in-out; }
+.bd-act-flap .bd-pages { animation: bd-turn 1.2s ease-in-out; animation-delay: -4.8s; }
+.bd-act-hop .bd-float { animation: bd-hop .9s cubic-bezier(.3, 0, .3, 1); }
+.bd-act-stretch .bd-body { animation: bd-stretch 1.2s ease-in-out; }
+.bd-act-spin .bd-sparks { animation: bd-spin 1s ease-in-out; transform-origin: 105px 20px; transform-box: view-box; }
+@keyframes bd-look { 0%, 100% { transform: translateX(0); } 25%, 40% { transform: translateX(-3px); } 60%, 80% { transform: translateX(3px); } }
+@keyframes bd-stretch { 0%, 100% { transform: scale(1, 1); } 40%, 60% { transform: scale(.94, 1.1); } 80% { transform: scale(1.04, .96); } }
+
+/* Walking: feet alternate, the body rocks */
+.is-walking .bd-foot-l { animation: bd-step .5s ease-in-out infinite; }
+.is-walking .bd-foot-r { animation: bd-step .5s ease-in-out .25s infinite; }
+.is-walking .bd-float { animation: bd-rock .5s ease-in-out infinite; }
+@keyframes bd-step { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes bd-rock { 0%, 100% { transform: rotate(-3deg) translateY(0); } 50% { transform: rotate(3deg) translateY(-2px); } }
+
+/* BuddyCompanion: the stage he lives on, his speech bubble and the pet button */
+.bd-stage { position: relative; width: 100%; overflow: visible; }
+.bd-pet { position: absolute; bottom: 0; padding: 0; border: 0; background: transparent; cursor: pointer; border-radius: var(--radius-lg); -webkit-tap-highlight-color: transparent; }
+.bd-pet:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.bd-bubble { position: absolute; z-index: 2; width: max-content; max-width: 220px; box-sizing: border-box; padding: 10px 14px; background: var(--surface-100); color: var(--ink); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-raised); font-size: 14px; line-height: 20px; font-weight: 600; animation: bd-bubble-in 200ms ease-out; }
+.bd-bubble-tail { position: absolute; bottom: -7px; width: 12px; height: 12px; margin-left: -6px; background: var(--surface-100); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); transform: rotate(45deg); }
+@keyframes bd-bubble-in { from { opacity: 0; transform: translateY(6px) scale(.96); } to { opacity: 1; transform: none; } }
+
+/* The perch: Buddy sitting on the top edge of a block (the dashboard's focus slab) */
+.bd-perch { position: relative; margin-top: 44px; }
+.bd-perch > .bd-perch-seat { position: absolute; left: var(--space-6); top: -62px; width: 240px; z-index: 3; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bd *, .bd-bubble { animation: none !important; transition: none !important; }
+}
+
