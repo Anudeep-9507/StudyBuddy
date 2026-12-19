@@ -616,6 +616,18 @@ export type Database = {
       }
     }
     Functions: {
+      complete_revision: {
+        Args: { p_revision_id: string; p_outcome?: string }
+        Returns: Json
+      }
+      complete_topic: {
+        Args: { p_topic_id: string }
+        Returns: Json
+      }
+      uncomplete_topic: {
+        Args: { p_topic_id: string }
+        Returns: undefined
+      }
       find_profile_by_username: {
         Args: { p_username: string }
         Returns: {

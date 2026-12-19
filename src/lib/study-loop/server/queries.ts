@@ -1,0 +1,161 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { getViewer } from "@/lib/auth/viewer";
+import type { Database } from "@/lib/supabase/database.types";
+import { createClient } from "@/lib/supabase/server";
+import { addDays, localDate } from "../dates";
+import { buildRevisionInbox, type OpenRevision, type RevisionInbox } from "../revisions";
+import { timerFromRow, type OpenSession } from "../session";
+import { buildAgenda, buildDaySummary, type AgendaEntry, type DaySummary, type PlanItem } from "../today";
+
+type Client = SupabaseClient<Database>;
+
+/** One-to-one embeds come back as an object, but older clients type them as arrays; accept both. */
+function one<T>(x: T | T[] | null | undefined): T | null {
+  return Array.isArray(x) ? (x[0] ?? null) : (x ?? null);
+}
+
+export async function loadOpenSession(supabase: Client): Promise<OpenSession | null> {
+  const { data } = await supabase
+    .from("study_sessions")
+    .select(
+      "id, technique, segments, started_at, paused_ms, paused_at, ended_at, subject_id, topic_id, plan_item_id, revision_id, subjects(name), topics(name)",
+    )
+    .is("ended_at", null)
+    .maybeSingle();
+  if (!data) return null;
+  return {
+    id: data.id,
+    timer: timerFromRow(data),
+    subjectId: data.subject_id,
+    subject: one(data.subjects)?.name ?? null,
+    topicId: data.topic_id,
+    topic: one(data.topics)?.name ?? null,
+    planItemId: data.plan_item_id,
+    revisionId: data.revision_id,
+  };
+}
+
+export interface WeekSubject {
+  id: string;
+  name: string;
+  coverage: { total: number; studied: number; revised: number; unit: "chapters" | "topics" };
+}
+
+export interface TodayData {
+  timeZone: string;
+  today: string;
+  serverNow: number;
+  day: DaySummary;
+  agenda: AgendaEntry[];
+  inbox: RevisionInbox;
+  openSession: OpenSession | null;
+  week: { minutes: number; days: number; goalDays: number; subjects: WeekSubject[] };
+}
+
+/** Everything the Today screen shows, read in parallel as the signed-in student. */
+export async function loadToday(): Promise<TodayData> {
+  const [viewer, supabase] = await Promise.all([getViewer(), createClient()]);
+  const now = new Date();
+  const timeZone = viewer.timezone || "UTC";
+  const today = localDate(now, timeZone);
+  const weekStart = addDays(today, -6);
+
+  const [plan, revisions, sessions, history, coverage, subjectRows, openSession] = await Promise.all([
+    supabase
+      .from("plan_items")
+      .select("id, kind, title, note, start_time, duration_minutes, status, position, subject_id, topic_id, subjects(name), topics(name)")
+      .eq("plan_date", today),
+    supabase
+      .from("revisions")
+      .select("id, topic_id, round, total_rounds, due_on, topics(name, chapters(subject_id, subjects(name)))")
+      .is("completed_at", null)
+      .lte("due_on", addDays(today, 30))
+      .order("due_on"),
+    supabase.from("study_sessions").select("focus_seconds, ended_at, plan_item_id").eq("local_date", today),
+    supabase.from("daily_progress").select("day, focus_minutes, goal_minutes").gte("day", addDays(today, -400)).lt("day", today),
+    supabase.from("subject_coverage").select("subject_id, chapters_total, chapters_studied, chapters_revised, topics_total, topics_studied, topics_revised"),
+    supabase.from("subjects").select("id, name, position").is("archived_at", null).order("position").order("created_at"),
+    loadOpenSession(supabase),
+  ]);
+
+  const planItems: PlanItem[] = (plan.data ?? []).map((p) => ({
+    id: p.id,
+    kind: p.kind as PlanItem["kind"],
+    title: p.title,
+    note: p.note,
+    startTime: p.start_time,
+    durationMinutes: p.duration_minutes,
+    status: p.status as PlanItem["status"],
+    position: p.position,
+    subjectId: p.subject_id,
+    subject: one(p.subjects)?.name ?? null,
+    topicId: p.topic_id,
+    topic: one(p.topics)?.name ?? null,
+  }));
+
+  const open: OpenRevision[] = (revisions.data ?? []).map((r) => {
+    const topic = one(r.topics);
+    const chapter = one(topic?.chapters);
+    return {
+      id: r.id,
+      topicId: r.topic_id,
+      topic: topic?.name ?? "Topic",
+      subjectId: chapter?.subject_id ?? null,
+      subject: one(chapter?.subjects)?.name ?? null,
+      round: r.round,
+      totalRounds: r.total_rounds,
+      dueOn: r.due_on,
+    };
+  });
+
+  const historyDays = (history.data ?? []).map((d) => ({
+    day: d.day as string,
+    focusMinutes: Number(d.focus_minutes) || 0,
+    goalMinutes: Number(d.goal_minutes) || 0,
+  }));
+
+  const day = buildDaySummary({
+    now,
+    timeZone,
+    name: viewer.name,
+    goalMinutes: viewer.dailyGoalMinutes,
+    sessions: (sessions.data ?? []).map((s) => ({
+      focusSeconds: s.focus_seconds,
+      ended: s.ended_at != null,
+      planItemId: s.plan_item_id,
+    })),
+    history: historyDays,
+  });
+
+  const thisWeek = historyDays.filter((d) => d.day >= weekStart);
+  const weekMinutes = thisWeek.reduce((n, d) => n + d.focusMinutes, 0) + day.doneMinutes;
+  const weekDays = thisWeek.filter((d) => d.focusMinutes > 0).length + (day.doneMinutes > 0 ? 1 : 0);
+  const goalDays =
+    thisWeek.filter((d) => d.goalMinutes > 0 && d.focusMinutes >= d.goalMinutes).length +
+    (day.status === "done" && day.doneMinutes > 0 ? 1 : 0);
+
+  const coverageById = new Map((coverage.data ?? []).map((c) => [c.subject_id, c]));
+  const subjects: WeekSubject[] = (subjectRows.data ?? []).map((s) => {
+    const c = coverageById.get(s.id);
+    const chapters = Number(c?.chapters_total) || 0;
+    const byChapters = chapters > 0 && chapters <= 40;
+    return {
+      id: s.id,
+      name: s.name,
+      coverage: byChapters
+        ? { total: chapters, studied: Number(c?.chapters_studied) || 0, revised: Number(c?.chapters_revised) || 0, unit: "chapters" as const }
+        : { total: Number(c?.topics_total) || 0, studied: Number(c?.topics_studied) || 0, revised: Number(c?.topics_revised) || 0, unit: "topics" as const },
+    };
+  });
+
+  return {
+    timeZone,
+    today,
+    serverNow: now.getTime(),
+    day,
+    agenda: buildAgenda(planItems, openSession?.planItemId),
+    inbox: buildRevisionInbox(open, today),
+    openSession,
+    week: { minutes: weekMinutes, days: weekDays, goalDays, subjects },
+  };
+}

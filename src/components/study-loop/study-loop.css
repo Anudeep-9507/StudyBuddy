@@ -1,0 +1,20 @@
+/* Study loop: toast region, outcome choice and the syllabus editor. Tokens only, no raw colours. */
+
+.sl-toasts { position: fixed; z-index: 60; right: var(--space-8); bottom: var(--space-8); display: flex; flex-direction: column; align-items: flex-end; pointer-events: none; }
+.sl-toasts > * { pointer-events: auto; width: 420px; max-width: calc(100vw - 2 * var(--space-4)); }
+.sl-toast-enter { animation: sl-rise 200ms ease-out; }
+@keyframes sl-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (max-width: 1099px) {
+  .sl-toasts { left: 0; right: 0; bottom: calc(72px + var(--space-4) + env(safe-area-inset-bottom, 0px)); align-items: center; }
+}
+@media (prefers-reduced-motion: reduce) { .sl-toast-enter { animation: none; } }
+
+.sl-toast-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; align-self: center; }
+
+/* Syllabus editor */
+.sl-tree { display: flex; flex-direction: column; gap: var(--space-2); }
+.sl-row { display: flex; align-items: center; gap: var(--space-2); }
+.sl-row > .sb-subject-wrap { flex: 1; min-width: 0; }
+.sl-add { display: flex; align-items: flex-end; gap: var(--space-2); padding: var(--space-2) 12px; }
+.sl-add > .sb-field { flex: 1; min-width: 0; max-width: 420px; }
+.sl-section { display: flex; flex-direction: column; gap: var(--space-6); }
