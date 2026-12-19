@@ -100,3 +100,53 @@ export function buildRevisionInbox(open: readonly OpenRevision[], today: ISODate
   }
   return { due, overdue, upcomingLine, emptyLine };
 }
+
+export interface DoneRevision extends OpenRevision {
+  completedOn: ISODate;
+  outcome: "got_it" | "shaky" | null;
+}
+
+export interface RevisionCalendar {
+  overdue: RevisionSlip[];
+  due: RevisionSlip[];
+  upcoming: RevisionSlip[];
+  done: RevisionSlip[];
+  /** One sentence on the last 30 days, or empty. */
+  performance: string;
+}
+
+function capitalise(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/**
+ * The Revision screen: every topic's next open round (overdue, due today, upcoming) plus rounds revised in the last
+ * 14 days, and a one-line summary of Got it versus Shaky over 30 days.
+ */
+export function buildRevisionCalendar(
+  open: readonly OpenRevision[],
+  done: readonly DoneRevision[],
+  today: ISODate,
+  relative: (d: ISODate, today: ISODate) => string,
+): RevisionCalendar {
+  const inbox = buildRevisionInbox(open, today);
+  const seen = new Set<string>();
+  const upcoming = [...open]
+    .sort((a, b) => a.dueOn.localeCompare(b.dueOn) || a.round - b.round)
+    .filter((r) => (seen.has(r.topicId) ? false : (seen.add(r.topicId), true)))
+    .filter((r) => classifyRevision(r.dueOn, today) === "upcoming")
+    .map((r) => slip(r, "upcoming", capitalise(relative(r.dueOn, today).replace(/^on /, ""))));
+
+  const recent = [...done]
+    .filter((r) => daysBetween(r.completedOn, today) <= 14)
+    .sort((a, b) => b.completedOn.localeCompare(a.completedOn))
+    .map((r) => slip(r, "done", r.outcome === "shaky" ? "Revised, shaky" : "Revised"));
+
+  const month = done.filter((r) => daysBetween(r.completedOn, today) <= 30);
+  const shaky = month.filter((r) => r.outcome === "shaky").length;
+  const performance = month.length
+    ? `${month.length} ${month.length === 1 ? "revision" : "revisions"} in the last 30 days: ${month.length - shaky} got it, ${shaky} shaky.`
+    : "";
+
+  return { overdue: inbox.overdue, due: inbox.due, upcoming, done: recent, performance };
+}

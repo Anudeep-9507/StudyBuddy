@@ -22,3 +22,4 @@
 .sl-editor { display: flex; flex-direction: column; gap: var(--space-2); margin: 0 0 var(--space-2); padding: var(--space-2) 0 var(--space-2) 12px; border-left: 2px solid var(--primary-tint); }
 .sl-editor .sl-add { padding: 0; }
 .sl-editor-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.sl-group { display: flex; flex-direction: column; gap: var(--space-2); }

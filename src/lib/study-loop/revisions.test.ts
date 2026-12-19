@@ -48,3 +48,29 @@ describe("revision inbox", () => {
     expect(inbox.emptyLine).toMatch(/Mark a topic done/);
   });
 });
+
+describe("revision calendar", () => {
+  it("lists next rounds, recent revisions and a performance line", async () => {
+    const { buildRevisionCalendar } = await import("./revisions");
+    const { relativeDay } = await import("./dates");
+    const a = rev("Vectors", 1);
+    const a2 = { ...rev("Vectors", 5, 2), topicId: a.topicId };
+    const cal = buildRevisionCalendar(
+      [a, a2, rev("Optics", 0), rev("Waves", -1)],
+      [
+        { ...rev("Kinematics", -3), completedOn: addDays(today, -1), outcome: "got_it" },
+        { ...rev("SHM", -3), completedOn: addDays(today, -2), outcome: "shaky" },
+      ],
+      today,
+      relativeDay,
+    );
+    expect(cal.due.map((r) => r.topic)).toEqual(["Optics"]);
+    expect(cal.overdue.map((r) => r.topic)).toEqual(["Waves"]);
+    expect(cal.upcoming.map((r) => [r.topic, r.when])).toEqual([["Vectors", "Tomorrow"]]);
+    expect(cal.done.map((r) => [r.topic, r.when])).toEqual([
+      ["Kinematics", "Revised"],
+      ["SHM", "Revised, shaky"],
+    ]);
+    expect(cal.performance).toBe("2 revisions in the last 30 days: 1 got it, 1 shaky.");
+  });
+});

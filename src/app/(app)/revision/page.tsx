@@ -1,17 +1,26 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Screen } from "@/components/shell/Screen";
-import { EmptyState } from "@/components/ui";
+import { Toaster } from "@/components/study-loop/Toaster";
+import { Skeleton } from "@/components/ui";
+import { loadRevisionCalendar } from "@/lib/study-loop/server/revision-calendar";
+import { RevisionCalendarView } from "./RevisionCalendarView";
 
 export const metadata: Metadata = { title: "Revision" };
 
 export default function RevisionPage() {
   return (
     <Screen title="Revision" lead="Your revision calendar: what's due, what's coming up, and what you've revised.">
-      <EmptyState
-        icon="later"
-        title="Nothing to revise yet"
-        body="When you finish a topic, its revisions are planned here automatically."
-      />
+      <Toaster>
+        <Suspense fallback={<Skeleton lines={5} label="Loading your revisions" />}>
+          <RevisionLoaded />
+        </Suspense>
+      </Toaster>
     </Screen>
   );
+}
+
+async function RevisionLoaded() {
+  const calendar = await loadRevisionCalendar();
+  return <RevisionCalendarView calendar={calendar} />;
 }
