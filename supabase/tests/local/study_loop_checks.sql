@@ -70,7 +70,7 @@ select pg_temp.check(
   (select status = 'not_started' and studied_at is null
    from topics where id = '3d000000-0000-0000-0000-000000000001')
   and not exists (select 1 from revisions where topic_id = '3d000000-0000-0000-0000-000000000001'),
-  'uncomplete_topic resets the topic and removes rounds');
+  'uncomplete_topic resets the topic and removes open rounds');
 select complete_topic('3d000000-0000-0000-0000-000000000001');
 
 -- Rounds go in order.
@@ -134,6 +134,28 @@ select pg_temp.check(
    from complete_revision((select id from revisions
       where topic_id = '3d000000-0000-0000-0000-000000000001' and round = 5)) r),
   'final round reports no next round');
+
+-- Un-marking keeps revised rounds; marking done again continues after them.
+insert into topics (id, chapter_id, name) values
+  ('3d000000-0000-0000-0000-000000000003', '2d000000-0000-0000-0000-000000000001', 'Bond enthalpy');
+select complete_topic('3d000000-0000-0000-0000-000000000003');
+select complete_revision((select id from revisions
+  where topic_id = '3d000000-0000-0000-0000-000000000003' and round = 1));
+select uncomplete_topic('3d000000-0000-0000-0000-000000000003');
+select pg_temp.check(
+  (select array_agg(round order by round) = '{1}' and bool_and(completed_at is not null)
+   from revisions where topic_id = '3d000000-0000-0000-0000-000000000003')
+  and (select status = 'not_started' from topics where id = '3d000000-0000-0000-0000-000000000003'),
+  'uncomplete keeps revised rounds, drops open ones');
+select pg_temp.check(
+  (select (r ->> 'first_due_on')::date = private.user_today(auth.uid()) + 2
+   from complete_topic('3d000000-0000-0000-0000-000000000003') r),
+  'marking done again continues at round 2, gap kept');
+select pg_temp.check(
+  (select array_agg(round order by round) = '{2,3,4,5}'
+   from revisions where topic_id = '3d000000-0000-0000-0000-000000000003' and completed_at is null)
+  and (select status = 'revised' from topics where id = '3d000000-0000-0000-0000-000000000003'),
+  'rounds 2 to 5 scheduled and topic shows revised');
 
 -- A custom ladder is honoured.
 update profiles set revision_ladder = '{2,5}' where id = auth.uid();
