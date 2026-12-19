@@ -1,0 +1,140 @@
+/* StudyBuddy — generated from tokens.json */
+:root, [data-theme="light"] {
+  --surface-100: #ffffff; /* Page background and card faces. The default ground for ink text. */
+  --surface-200: #f4f8fd; /* App shells, sidebars and grouped list backgrounds. Ink, ink-muted, success and danger text all pass on it in both themes. */
+  --ink: #10223d; /* Primary text and headings on surface-100, surface-200 and primary-tint (at least 10:1 in both themes). */
+  --ink-muted: #4a5d78; /* Secondary text (captions, timestamps, helper text) on surface-100 and surface-200 (6.3:1 or more in both themes). Also input and checkbox borders, which need 3:1. */
+  --border: #d6e2f0; /* Hairline dividers and card outlines. Decorative only: never the only edge of a control. */
+  --primary: #1e5fd4; /* Brand blue: primary buttons, links, focus rings, active tabs, filled streak days. As text it reads on surface-100, surface-200 and primary-tint in both themes. Labels on a primary fill use on-primary. */
+  --primary-deep: #163f8f; /* Hover and pressed state of primary buttons and links: darker in light, lighter in dark. Labels on it use on-primary. */
+  --on-primary: #ffffff; /* Text and icons on primary and primary-deep fills (5.8:1 light, 7.1:1 dark). */
+  --primary-tint: #dbe9fb; /* Soft buttons, selected rows, chips and highlights. Text on it is ink, or primary (4.7:1 light, 4.8:1 dark). */
+  --sky: #7fb2f0; /* Light blue accent for illustrations, progress tracks and empty streak days. Decorative only: never text, and never the only cue for a state. */
+  --streak: #f29d38; /* Warm amber for streak counts, flame badges and celebrations. Fill only. Text on it uses on-streak, never ink (ink turns light in dark). */
+  --on-streak: #10223d; /* Text and icons on streak fills (7.3:1 or more in both themes). */
+  --success: #17784e; /* Completed goals and on-track states: text and icons on surface-100 and surface-200 (5.1:1 or more in both themes). Always pair it with a check icon or a word. */
+  --danger: #c63a3a; /* Overdue deadlines, errors, destructive actions and the live badge fill: text and icons on surface-100 and surface-200 (4.8:1 or more in both themes). Text on a danger fill is surface-100. Always pair it with an icon or a word. */
+  --shadow-card: 0 1px 2px rgba(16, 34, 61, 0.06), 0 4px 12px rgba(16, 34, 61, 0.06); /* Resting cards on surface-200. Keep shadows soft; on surface-100 prefer a border. */
+  --shadow-raised: 0 8px 24px rgba(16, 34, 61, 0.12); /* Sheets, menus and the floating live-session bar. */
+  --buddy-body: #6a9cf8; /* Buddy's front cover (his face side), taken from the logo. Same in both themes. Mascot only: never UI. */
+  --buddy-shade: #3e70e0; /* Buddy's back cover and the inside of his mouth. Same in both themes. Mascot only. */
+  --buddy-page: #ffffff; /* Buddy's pages. Stays white in dark mode so he looks the same everywhere. Mascot only. */
+  --buddy-face: #0b1230; /* Buddy's eyes, mouth, brows and feet (6.8:1 on buddy-body). Mascot only. */
+  --buddy-spark: #fcc94a; /* The three sparks above Buddy's head and his celebration bursts, from the logo. Mascot only: UI celebrations use streak. */
+}
+[data-theme="dark"] {
+  --surface-100: #0e1726;
+  --surface-200: #152238;
+  --ink: #eaf1fb;
+  --ink-muted: #a3b3c9;
+  --border: #2a3a55;
+  --primary: #6ea4f5;
+  --primary-deep: #9cc2fa;
+  --on-primary: #0e1726;
+  --primary-tint: #1d3560;
+  --sky: #3d6aa8;
+  --streak: #f5a94e;
+  --on-streak: #10223d;
+  --success: #4cc48a;
+  --danger: #f07a7a;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 12px rgba(0, 0, 0, 0.3);
+  --shadow-raised: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --buddy-body: #6a9cf8; /* Buddy's front cover (his face side), taken from the logo. Same in both themes. Mascot only: never UI. */
+  --buddy-shade: #3e70e0; /* Buddy's back cover and the inside of his mouth. Same in both themes. Mascot only. */
+  --buddy-page: #ffffff; /* Buddy's pages. Stays white in dark mode so he looks the same everywhere. Mascot only. */
+  --buddy-face: #0b1230; /* Buddy's eyes, mouth, brows and feet (6.8:1 on buddy-body). Mascot only. */
+  --buddy-spark: #fcc94a; /* The three sparks above Buddy's head and his celebration bursts, from the logo. Mascot only: UI celebrations use streak. */
+}
+:root {
+  --space-1: 4px; /* Icon-to-label gaps and tight chip padding. */
+  --space-2: 8px; /* Gaps inside a row, such as between a checkbox and its task name. */
+  --space-4: 16px; /* Card padding on mobile and the gap between list items. */
+  --space-6: 24px; /* Card padding on desktop and the gap between cards. */
+  --space-8: 32px; /* Gaps between page sections. */
+  --space-12: 48px; /* Gaps between dashboard zones and the gutter either side of the spread's spine, on desktop. Use space-8 below 1100px wide. */
+  --radius-sm: 8px; /* Inputs, checkboxes and small chips. */
+  --radius-md: 12px; /* Buttons and list rows. */
+  --radius-lg: 20px; /* Cards, sheets and dialogs. */
+  --radius-pill: 999px; /* Pills, avatars, streak-day dots and the live badge. */
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --text-display: 800 40px/48px var(--font-sans); /* Onboarding and empty-state headlines. One per screen. */
+  --text-headline: 500 36px/44px var(--font-sans); /* The dashboard's commitment sentence and other editorial lead lines. */
+  --text-timer: 800 72px/72px var(--font-sans); /* Focus timer digits only, with tabular numbers. */
+  --text-stat: 800 32px/36px var(--font-sans); /* Big numbers: streak days, hours studied, tasks left. */
+  --text-h1: 800 28px/36px var(--font-sans); /* Screen titles. */
+  --text-h2: 700 20px/28px var(--font-sans); /* Section and card titles. */
+  --text-body: 400 16px/24px var(--font-sans); /* Default reading text, task names, messages. */
+  --text-body-strong: 700 16px/24px var(--font-sans); /* Button labels and emphasis inside body text. */
+  --text-eyebrow: 700 12px/16px var(--font-sans); /* Dashboard section labels, uppercase, in ink-muted. */
+  --text-caption: 600 13px/18px var(--font-sans); /* Timestamps, due dates, helper text and chips, in ink-muted. */
+}
+.display {
+  font-family: var(--font-sans);
+  font-size: 40px;
+  line-height: 48px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+.headline {
+  font-family: var(--font-sans);
+  font-size: 36px;
+  line-height: 44px;
+  font-weight: 500;
+  letter-spacing: -0.5px;
+}
+.timer {
+  font-family: var(--font-sans);
+  font-size: 72px;
+  line-height: 72px;
+  font-weight: 800;
+  letter-spacing: -2px;
+}
+.stat {
+  font-family: var(--font-sans);
+  font-size: 32px;
+  line-height: 36px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.h1 {
+  font-family: var(--font-sans);
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.h2 {
+  font-family: var(--font-sans);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.body-strong {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.caption {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.eyebrow {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}

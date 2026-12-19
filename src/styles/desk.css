@@ -1,0 +1,42 @@
+/* Desk spread and app-shell layout. Ported verbatim from the design system (components/bundle.css). */
+/* ---------- Dashboard layout: the Desk spread ----------
+   Desktop: two pages either side of a hairline spine. Left page = today (commitment, agenda, the week).
+   Right page = the work (focus slab, revision inbox, desk mates and rooms). No sidebar, no stat-card grid. */
+.sb-desk { min-height: 100vh; background: var(--surface-100); }
+.sb-topbar { display: flex; align-items: center; gap: var(--space-6); max-width: 1280px; margin: 0 auto; padding: var(--space-4) var(--space-12); box-sizing: border-box; }
+.sb-brand { display: inline-flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; color: var(--ink); text-decoration: none; }
+.sb-brand img { width: 32px; height: 32px; border-radius: 9px; }
+.sb-nav { display: flex; gap: var(--space-1); margin-left: var(--space-4); }
+.sb-tab { font: inherit; font-size: 14px; font-weight: 700; color: var(--ink-muted); text-decoration: none; padding: 8px 12px; border-radius: var(--radius-pill); }
+.sb-tab:hover { color: var(--ink); background: var(--surface-200); }
+.sb-tab[aria-current="page"] { color: var(--primary); background: var(--primary-tint); }
+.sb-topbar-end { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.sb-spread { display: grid; grid-template-columns: minmax(0, 7fr) 1px minmax(0, 5fr); column-gap: var(--space-12); max-width: 1280px; margin: 0 auto; padding: var(--space-8) var(--space-12) var(--space-12); box-sizing: border-box; }
+.sb-spine { background: var(--border); }
+.sb-page { display: flex; flex-direction: column; gap: var(--space-12); min-width: 0; }
+.sb-zone { display: flex; flex-direction: column; gap: var(--space-4); }
+.sb-zone-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); }
+.sb-week { margin: 0; font-size: 20px; line-height: 30px; font-weight: 500; color: var(--ink); max-width: 30em; }
+.sb-week strong { font-weight: 800; }
+.sb-insight { display: flex; gap: 12px; align-items: flex-start; padding: var(--space-4); border-radius: var(--radius-md); background: var(--surface-200); }
+.sb-insight-icon { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-pill); background: var(--streak); color: var(--on-streak); }
+.sb-insight p { margin: 0; font-size: 15px; line-height: 22px; color: var(--ink); }
+.sb-insight .sb-btn { margin-top: var(--space-2); }
+.sb-tabbar { display: none; }
+
+@media (max-width: 1099px) {
+  .sb-topbar { padding: var(--space-4) var(--space-6); }
+  .sb-nav { display: none; }
+  .sb-spread { grid-template-columns: minmax(0, 1fr); max-width: 720px; padding: var(--space-4) var(--space-6) var(--space-8); row-gap: var(--space-8); }
+  .sb-spine { display: none; }
+  .sb-page { gap: var(--space-8); display: contents; }
+  .sb-zone-day { order: 1; } .sb-zone-focus { order: 2; } .sb-zone-agenda { order: 3; } .sb-zone-revision { order: 4; }
+  .sb-zone-progress { order: 5; } .sb-zone-people { order: 6; }
+  .sb-tabbar { display: flex; position: sticky; bottom: 0; z-index: 10; justify-content: space-around; padding: 6px var(--space-2) 10px; background: var(--surface-100); border-top: 1px solid var(--border); }
+  .sb-tabbar .sb-tab { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 56px; padding: 6px 8px; font-size: 11px; border-radius: var(--radius-md); }
+}
+@media (max-width: 719px) {
+  .sb-topbar { padding: 12px var(--space-4); }
+  .sb-spread { padding: var(--space-2) var(--space-4) var(--space-8); }
+}
+
