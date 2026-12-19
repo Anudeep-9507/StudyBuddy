@@ -78,3 +78,13 @@ export function timeToMinutes(t: string): number {
   const [h, m] = t.split(":").map(Number);
   return h * 60 + m;
 }
+
+/** "today", "tomorrow" or "on Tue 22 Dec", for Toast copy about a due date. */
+export function relativeDay(d: ISODate, today: ISODate): string {
+  const n = daysBetween(today, d);
+  if (n === 0) return "today";
+  if (n === 1) return "tomorrow";
+  const date = new Date(toUTC(d));
+  const dayMonth = date.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  return `on ${weekdayShort(d)} ${dayMonth}`;
+}
