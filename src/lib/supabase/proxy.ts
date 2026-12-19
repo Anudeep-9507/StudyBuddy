@@ -34,7 +34,10 @@ export async function updateSession(request: NextRequest) {
   if (!signedIn && !isAuthPath(pathname)) {
     return redirectKeepingCookies(request, response, "/sign-in", { next: safeNext(pathname + search) });
   }
-  if (signedIn && (pathname === "/sign-in" || pathname === "/sign-up")) {
+  // A sign-in screen showing an error (such as an unreadable profile) must not bounce a signed-in visitor back
+  // to the app, or the two redirect into each other forever.
+  const showingError = request.nextUrl.searchParams.has("error");
+  if (signedIn && !showingError && (pathname === "/sign-in" || pathname === "/sign-up")) {
     return redirectKeepingCookies(request, response, safeNext(request.nextUrl.searchParams.get("next")));
   }
   return response;

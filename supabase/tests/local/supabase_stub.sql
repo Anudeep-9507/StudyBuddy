@@ -33,10 +33,8 @@ grant execute on function auth.uid() to anon, authenticated, service_role;
 
 create publication supabase_realtime;
 
--- Supabase grants table privileges to the API roles by default; RLS does
--- the filtering.
-alter default privileges in schema public
-  grant all on tables to anon, authenticated, service_role;
+-- Like newer hosted Supabase projects, tables get no privileges for the API
+-- roles by default; the migrations grant them explicitly (api_grants).
 alter default privileges in schema public
   grant all on functions to anon, authenticated, service_role;
 grant usage on schema public to anon, authenticated, service_role;
