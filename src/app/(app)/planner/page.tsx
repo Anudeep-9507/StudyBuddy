@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Planner" };
 
 export default function PlannerPage({ searchParams }: PageProps<"/planner">) {
   return (
-    <Screen title="Planner" lead="To-dos, study targets and the blocks that make up your day.">
+    <Screen wide title="Planner" lead="To-dos, study targets and the blocks that make up your day.">
       <Toaster>
         <Suspense fallback={<Skeleton lines={6} label="Loading your plan" />}>
           <PlannerLoaded searchParams={searchParams} />

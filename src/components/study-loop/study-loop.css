@@ -35,3 +35,42 @@
 .sl-row-title { flex: 1; min-width: 0; font-size: 15px; line-height: 22px; color: var(--ink); }
 .sl-grow { flex: 1; min-width: 0; }
 .sl-edit-list > li { padding: var(--space-2) 0; }
+
+/* Syllabus: subjects separated by a hairline, quiet inline add buttons, the status key. */
+.sl-subject-block + .sl-subject-block { border-top: 1px solid var(--border); padding-top: var(--space-2); }
+.sl-tree { gap: var(--space-4); }
+.sl-add-inline { padding: var(--space-1) 0 var(--space-1) 4px; }
+.sl-row > .sb-btn { flex: none; }
+.sl-key .sl-key-row { padding: 6px 0; }
+.sl-key .sl-key-row .sb-subject-name { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ink-muted); }
+.sl-tree .sl-row { gap: 12px; }
+.sb-card .sl-add { padding: 0; }
+.sb-screen-page .sb-week { text-wrap: pretty; }
+
+/* Planner: a date heading between two chevron buttons, quieter add flows, tidy edit list. */
+.sl-daynav { gap: var(--space-2); }
+.sl-daynav-btn { width: 32px; padding: 0; }
+.sl-flip { transform: scaleX(-1); }
+.sl-daynav-date { margin: 0 var(--space-2); display: flex; flex-direction: column; gap: 2px; font-size: 20px; line-height: 28px; font-weight: 700; color: var(--ink); min-width: 13ch; }
+.sl-daynav-today { margin-left: auto; font-size: 14px; }
+.sl-row-time { margin-right: var(--space-2); font-size: 13px; font-weight: 600; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.sl-todos { gap: var(--space-2); }
+.sl-goal { align-items: flex-start; }
+.sl-goal .sb-field { max-width: 160px; }
+.sl-goal > .sb-btn { margin-top: 22px; }
+.sl-empty-line { padding: var(--space-2) 0; }
+/* Inside the to-do card the rows are slips under hairlines, not cards in a card. */
+.sl-todos { gap: 0; }
+.sl-todos > li + li { border-top: 1px solid var(--border); }
+.sl-todos .sb-deadline { border: 0; padding: 10px 0; background: transparent; }
+.sl-goal .sb-field { flex: none; max-width: none; }
+.sl-goal .sb-input { width: 120px; }
+@media (max-width: 719px) {
+  .sl-todos .sb-deadline { flex-wrap: wrap; }
+  .sl-todos .sb-deadline-title { white-space: normal; }
+}
+@media (max-width: 719px) {
+  /* Phones: a topic's status word drops under its name instead of colliding with it. */
+  .sl-tree .sb-subject-topic, .sl-tree .sb-subject-subtopic { flex-wrap: wrap; row-gap: 2px; }
+  .sl-tree .sb-subject-topic .sb-subject-text, .sl-tree .sb-subject-subtopic .sb-subject-text { flex: 1 1 100%; }
+}

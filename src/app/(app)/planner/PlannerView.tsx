@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
-import { ZoneHead } from "@/components/shell/ZoneHead";
+import { ScreenSpread } from "@/components/shell/Screen";
 import { useToaster } from "@/components/study-loop/Toaster";
-import { AgendaItem, Button, DeadlineRow, Dialog, EmptyState, Input } from "@/components/ui";
+import { AgendaItem, Button, Card, DeadlineRow, Dialog, EmptyState, Icon, Input } from "@/components/ui";
 import { formatMinutes } from "@/lib/format";
 import { addDays, longDate } from "@/lib/study-loop/dates";
 import { movePlanItem, setPlanItemStatus, startSession } from "@/lib/study-loop/server/actions";
@@ -78,11 +78,13 @@ function BlockForm({
   choices,
   entry,
   onDone,
+  onCancel,
 }: {
   date: string;
   choices: FocusChoice[];
   entry?: AgendaEntry;
   onDone: () => void;
+  onCancel?: () => void;
 }) {
   const p = entry?.planItem;
   const [kind, setKind] = useState<BlockInput["kind"]>(p?.kind === "revision" ? "session" : (p?.kind ?? "session"));
@@ -131,7 +133,15 @@ function BlockForm({
           </Button>
         ))}
       </div>
-      <Input label="Title" value={title} onChange={(e) => setTitle(e.target.value)} error={error} maxLength={200} />
+      <Input
+        label="Title"
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        error={error}
+        maxLength={200}
+        autoComplete="off"
+        placeholder={kind === "break" ? "Walk, stretch, snack\u2026" : kind === "task" ? "Finish DPP 12\u2026" : "Electrostatics: capacitors\u2026"}
+      />
       <div className="sl-form-row">
         <SubjectTopicFields
           choices={choices}
@@ -150,11 +160,11 @@ function BlockForm({
       <Input label="Note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={140} hint="One line, optional" />
       <div className="sl-editor-actions">
         <Button type="submit" variant="soft" icon={entry ? undefined : "plus"} disabled={saving}>
-          {entry ? "Save block" : "Add block"}
+          {saving ? "Saving\u2026" : entry ? "Save block" : "Add block"}
         </Button>
-        {entry && (
-          <Button variant="ghost" onClick={onDone}>
-            Cancel
+        {(entry || onCancel) && (
+          <Button variant="ghost" onClick={onCancel ?? onDone}>
+            {entry ? "Cancel" : "Close"}
           </Button>
         )}
       </div>
@@ -177,7 +187,7 @@ function GoalForm({ data }: { data: PlannerData }) {
   return (
     <form className="sl-add sl-goal" onSubmit={save}>
       <Input
-        label="Study goal for this day (hours)"
+        label="Hours"
         type="number"
         min={0}
         max={24}
@@ -185,7 +195,6 @@ function GoalForm({ data }: { data: PlannerData }) {
         value={hours}
         onChange={(e) => setHours(e.target.value)}
         error={error}
-        hint={data.hasOwnGoal ? `Your usual goal is ${formatMinutes(data.usualGoalMinutes)}.` : "Your usual daily goal."}
       />
       <Button type="submit" variant="soft">
         Save goal
@@ -206,7 +215,7 @@ function GoalForm({ data }: { data: PlannerData }) {
   );
 }
 
-function TodoForm({ choices }: { choices: FocusChoice[] }) {
+function TodoForm({ choices, onClose }: { choices: FocusChoice[]; onClose: () => void }) {
   const [title, setTitle] = useState("");
   const [due, setDue] = useState("");
   const [subjectId, setSubjectId] = useState("");
@@ -221,7 +230,16 @@ function TodoForm({ choices }: { choices: FocusChoice[] }) {
   };
   return (
     <form className="sl-form" onSubmit={submit} aria-label="Add a to-do">
-      <Input label="New to-do" value={title} onChange={(e) => setTitle(e.target.value)} error={error} maxLength={200} />
+      <Input
+        label="New to-do"
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        error={error}
+        maxLength={200}
+        autoComplete="off"
+        autoFocus
+        placeholder="Physics lab report\u2026"
+      />
       <div className="sl-form-row">
         <Input label="Deadline" type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} hint="Optional" />
         <SubjectTopicFields choices={choices} subjectId={subjectId} topicId="" onChange={(s) => setSubjectId(s)} />
@@ -229,6 +247,9 @@ function TodoForm({ choices }: { choices: FocusChoice[] }) {
       <div className="sl-editor-actions">
         <Button type="submit" variant="soft" icon="plus">
           Add to-do
+        </Button>
+        <Button variant="ghost" onClick={onClose}>
+          Close
         </Button>
       </div>
     </form>
@@ -264,6 +285,8 @@ export function PlannerView({ data }: { data: PlannerData }) {
   const toaster = useToaster();
   const [editing, setEditing] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<{ id: string; title: string } | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [addingTodo, setAddingTodo] = useState(false);
   const isToday = data.date === data.today;
 
   const start = async (a: AgendaEntry) => {
@@ -297,30 +320,40 @@ export function PlannerView({ data }: { data: PlannerData }) {
 
   const prev = addDays(data.date, -1);
   const next = addDays(data.date, 1);
+  const openTodos = data.todos.filter((t) => t.status !== "done").length;
+  const showBlockForm = adding || data.agenda.length === 0;
 
-  return (
+  const main = (
     <>
       <nav className="sl-daynav" aria-label="Day">
-        <Link className="sb-btn sb-btn-ghost sb-btn-sm" href={`/planner?date=${prev}`} aria-label="Previous day">
-          Previous
+        <Link className="sb-btn sb-btn-ghost sb-btn-sm sl-daynav-btn" href={`/planner?date=${prev}`} aria-label="Previous day">
+          <Icon name="chevron" size={16} className="sl-flip" />
         </Link>
-        <p className="sb-eyebrow" aria-live="polite">
-          {isToday ? `Today \u00b7 ${longDate(data.date)}` : longDate(data.date)}
-        </p>
-        <Link className="sb-btn sb-btn-ghost sb-btn-sm" href={`/planner?date=${next}`} aria-label="Next day">
-          Next
+        <h2 className="sl-daynav-date" aria-live="polite">
+          {isToday && <span className="sb-eyebrow">Today</span>}
+          {longDate(data.date)}
+        </h2>
+        <Link className="sb-btn sb-btn-ghost sb-btn-sm sl-daynav-btn" href={`/planner?date=${next}`} aria-label="Next day">
+          <Icon name="chevron" size={16} />
         </Link>
         {!isToday && (
-          <Link className="sb-link" href="/planner">
+          <Link className="sb-link sl-daynav-today" href="/planner">
             Back to today
           </Link>
         )}
       </nav>
 
-      <GoalForm key={data.date} data={data} />
-
-      <section className="sl-group">
-        <ZoneHead label={data.agenda.length ? `Plan \u00b7 ${data.agenda.length} ${data.agenda.length === 1 ? "block" : "blocks"}` : "Plan"} />
+      <section className="sb-screen-section">
+        <div className="sb-zone-head">
+          <h2 className="sb-eyebrow">
+            {data.agenda.length ? `Plan \u00b7 ${data.agenda.length} ${data.agenda.length === 1 ? "block" : "blocks"}` : "Plan"}
+          </h2>
+          {!showBlockForm && (
+            <Button size="sm" variant="soft" icon="plus" onClick={() => setAdding(true)}>
+              Add block
+            </Button>
+          )}
+        </div>
         {data.agenda.length ? (
           <ol className="sb-list">
             {data.agenda.map((a) => {
@@ -339,17 +372,30 @@ export function PlannerView({ data }: { data: PlannerData }) {
             })}
           </ol>
         ) : (
-          <EmptyState icon="calendar" title="Nothing planned for this day" body="Add a study block, a task or a break below." />
+          <EmptyState icon="calendar" title="Nothing planned for this day" body="Add a study block, a task or a break below. Blocks with a start time line up on the timeline." />
+        )}
+        {showBlockForm && (
+          <Card title="Add a block" subtitle="A study session, a task or a break on this day.">
+            <BlockForm
+              date={data.date}
+              choices={data.choices}
+              onDone={() => undefined}
+              onCancel={data.agenda.length ? () => setAdding(false) : undefined}
+            />
+          </Card>
         )}
         {data.agenda.length > 0 && (
           <details className="sb-disclosure">
-            <summary>Edit or delete blocks</summary>
+            <summary>
+              Edit or delete blocks
+              <Icon name="chevron" size={16} />
+            </summary>
             <ul className="sb-list sl-edit-list">
               {data.agenda.map((a) => (
                 <li key={a.id}>
                   <div className="sl-row">
                     <span className="sl-row-title">
-                      {a.time && <span className="sb-hint">{a.time} </span>}
+                      {a.time && <span className="sl-row-time">{a.time}</span>}
                       {a.title}
                     </span>
                     <Button size="sm" variant="ghost" selected={editing === a.id} onClick={() => setEditing(editing === a.id ? null : a.id)}>
@@ -366,26 +412,49 @@ export function PlannerView({ data }: { data: PlannerData }) {
           </details>
         )}
       </section>
+    </>
+  );
 
-      <section className="sl-group">
-        <ZoneHead label="Add a block" />
-        <BlockForm date={data.date} choices={data.choices} onDone={() => undefined} />
-      </section>
+  const aside = (
+    <>
+      <Card
+        title="Study goal"
+        subtitle={`${isToday ? "How long you want to study today." : `How long you want to study on ${longDate(data.date)}.`} ${
+          data.hasOwnGoal ? `Your usual goal is ${formatMinutes(data.usualGoalMinutes)}.` : "This is your usual goal."
+        }`}
+      >
+        <GoalForm key={data.date} data={data} />
+      </Card>
+      <Card
+        title="To-dos and deadlines"
+        subtitle={openTodos ? `${openTodos} open` : "Nothing open"}
+        action={
+          !addingTodo && (
+            <Button size="sm" variant="soft" icon="plus" onClick={() => setAddingTodo(true)}>
+              Add to-do
+            </Button>
+          )
+        }
+      >
+        <div className="sl-group">
+          {data.todos.length ? (
+            <ul className="sb-list sl-todos">
+              {data.todos.map((t) => (
+                <TodoRow key={`${t.id}:${t.status}`} todo={t} onDelete={() => setDeleting({ id: t.id, title: t.title })} />
+              ))}
+            </ul>
+          ) : (
+            !addingTodo && <p className="sb-hint">No to-dos yet. Give one a deadline to see it counted down.</p>
+          )}
+          {addingTodo && <TodoForm choices={data.choices} onClose={() => setAddingTodo(false)} />}
+        </div>
+      </Card>
+    </>
+  );
 
-      <section className="sl-group">
-        <ZoneHead label={`To-dos and deadlines \u00b7 ${data.todos.filter((t) => t.status !== "done").length}`} />
-        {data.todos.length ? (
-          <ul className="sb-list">
-            {data.todos.map((t) => (
-              <TodoRow key={`${t.id}:${t.status}`} todo={t} onDelete={() => setDeleting({ id: t.id, title: t.title })} />
-            ))}
-          </ul>
-        ) : (
-          <p className="sb-hint">No to-dos. Add one below; give it a deadline to see it counted down.</p>
-        )}
-        <TodoForm choices={data.choices} />
-      </section>
-
+  return (
+    <>
+      <ScreenSpread main={main} aside={aside} asideLabel="Goal and to-dos" />
       <Dialog
         open={deleting != null}
         title={`Delete ${deleting?.title ?? "this"}?`}

@@ -24,6 +24,12 @@
 .sb-screen-title { margin: 0; font: var(--text-h1); color: var(--ink); }
 .sb-screen-lead { margin: 0; max-width: 40em; font: var(--text-body); color: var(--ink-muted); }
 .sb-screen-body { display: flex; flex-direction: column; gap: var(--space-6); max-width: 720px; }
+/* Wide screens fold into the Desk spread: the working page left, a hairline spine, the supporting page right. */
+.sb-screen-body.is-wide { max-width: none; }
+.sb-screen-spread { display: grid; grid-template-columns: minmax(0, 7fr) 1px minmax(0, 5fr); column-gap: var(--space-12); align-items: start; }
+.sb-screen-spread > .sb-spine { align-self: stretch; }
+.sb-screen-page { display: flex; flex-direction: column; gap: var(--space-8); min-width: 0; }
+.sb-screen-section { display: flex; flex-direction: column; gap: var(--space-4); }
 .sb-option-row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .sb-option-group { display: flex; flex-direction: column; gap: var(--space-2); }
 .sb-option-group + .sb-option-group { margin-top: var(--space-4); }
@@ -33,6 +39,8 @@
 .sb-roam .bd-pet { pointer-events: auto; }
 
 @media (max-width: 1099px) {
+  .sb-screen-spread { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-8); }
+  .sb-screen-spread > .sb-spine { display: none; }
   .sb-screen { max-width: 720px; padding: var(--space-4) var(--space-6) var(--space-8); }
   .sb-roam { max-width: 720px; padding: 0 var(--space-6); }
 }
@@ -64,3 +72,12 @@
   .sb-auth-main { padding: var(--space-2) var(--space-4) var(--space-8); }
   .sb-auth-title { font-size: 28px; line-height: 36px; }
 }
+/* An empty state on a secondary screen gets the room it needs, not the full column's emptiness. */
+.sb-screen-body > .sb-empty { padding-block: var(--space-12); }
+/* Links styled as buttons keep the button look, without the link underline. */
+a.sb-btn { text-decoration: none; }
+
+/* Settings: account across the top, preferences side by side on wide screens. */
+.sl-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); align-items: start; }
+.sl-settings > :first-child { grid-column: 1 / -1; }
+@media (max-width: 719px) { .sl-settings { grid-template-columns: minmax(0, 1fr); } }

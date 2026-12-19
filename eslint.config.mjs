@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Agent skills restored from skills-lock.json; not our code.
+    ".claude/**",
   ]),
 ]);
 

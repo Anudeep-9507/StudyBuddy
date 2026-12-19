@@ -9,11 +9,13 @@ export const metadata: Metadata = { title: "Settings" };
 
 export default function SettingsPage() {
   return (
-    <Screen title="Settings">
-      <Suspense fallback={<Skeleton lines={1} label="Loading your account" />}>
-        <AccountSettings />
-      </Suspense>
-      <PreferenceSettings />
+    <Screen wide title="Settings" lead="Your account, how StudyBuddy looks, and how Buddy behaves.">
+      <div className="sl-settings">
+        <Suspense fallback={<Skeleton lines={1} label="Loading your account" />}>
+          <AccountSettings />
+        </Suspense>
+        <PreferenceSettings />
+      </div>
     </Screen>
   );
 }

@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Syllabus" };
 
 export default function SyllabusPage() {
   return (
-    <Screen title="Syllabus" lead="Subjects, chapters and topics, with how much you've covered and revised.">
+    <Screen wide title="Syllabus" lead="Subjects, chapters and topics, with how much you've covered and revised.">
       <Toaster>
         <Suspense fallback={<Skeleton lines={5} label="Loading your syllabus" />}>
           <SyllabusLoaded />

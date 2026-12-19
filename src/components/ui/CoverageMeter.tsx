@@ -17,7 +17,7 @@ export function CoverageMeter({ total, studied, revised, unit = "chapters", vari
   const t = total || 0;
   const s = studied || 0;
   const r = Math.min(revised || 0, s);
-  const label = `${s} of ${t} ${unit} \u00b7 ${r} revised`;
+  const label = `${s} of ${t} ${t === 1 ? unit.replace(/s$/, "") : unit} \u00b7 ${r} revised`;
   const pct = t ? Math.round((s / t) * 100) : 0;
 
   let body;

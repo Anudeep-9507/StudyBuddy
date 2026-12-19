@@ -403,7 +403,7 @@ export function TodayDesk({ data }: { data: TodayData }) {
     <main id="main" className="sb-spread">
       <div className="sb-page">
         <section className="sb-zone sb-zone-day">
-          <DayHeader {...day} doneMinutes={doneMinutes} />
+          <DayHeader {...day} streak={day.streak || undefined} doneMinutes={doneMinutes} />
         </section>
 
         <section className="sb-zone sb-zone-agenda">

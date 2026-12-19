@@ -1,8 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
+import { ScreenSpread } from "@/components/shell/Screen";
 import { useToaster } from "@/components/study-loop/Toaster";
-import { Button, Dialog, EmptyState, Input, SubjectItem } from "@/components/ui";
+import { Button, Card, Dialog, EmptyState, Input, SubjectItem } from "@/components/ui";
+import type { TopicStatus } from "@/components/ui/SubjectItem";
 import { relativeDay } from "@/lib/study-loop/dates";
 import { completeTopic, undoCompleteTopic } from "@/lib/study-loop/server/actions";
 import type { SyllabusSubject, SyllabusTopic } from "@/lib/study-loop/server/syllabus";
@@ -14,8 +17,18 @@ import {
   type ItemKind,
 } from "@/lib/study-loop/server/syllabus-actions";
 
-/** One-line add form: a labelled field and a soft Add button. */
-function AddForm({ kind, parentId, label }: { kind: AddKind; parentId?: string; label: string }) {
+/** One-line add form: a labelled field and a soft Add button. Stays open after adding, for the next one. */
+function AddForm({
+  kind,
+  parentId,
+  label,
+  onClose,
+}: {
+  kind: AddKind;
+  parentId?: string;
+  label: string;
+  onClose?: () => void;
+}) {
   const [name, setName] = useState("");
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
@@ -29,12 +42,38 @@ function AddForm({ kind, parentId, label }: { kind: AddKind; parentId?: string; 
     setName("");
   };
   return (
-    <form className="sl-add" onSubmit={submit}>
-      <Input label={label} value={name} onChange={(e) => setName(e.target.value)} error={error} maxLength={160} />
+    <form className="sl-add" onSubmit={submit} onKeyDown={(e) => e.key === "Escape" && onClose?.()}>
+      <Input
+        label={label}
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        error={error}
+        maxLength={160}
+        autoComplete="off"
+        autoFocus={!!onClose}
+      />
       <Button type="submit" variant="soft" icon="plus" disabled={saving}>
-        Add
+        {saving ? "Adding\u2026" : "Add"}
       </Button>
+      {onClose && (
+        <Button variant="ghost" onClick={onClose}>
+          Done
+        </Button>
+      )}
     </form>
+  );
+}
+
+/** A quiet "Add topic" button that opens the add form in place, so the tree isn't a wall of empty fields. */
+function AddInline({ kind, parentId, parentName }: { kind: AddKind; parentId: string; parentName: string }) {
+  const [open, setOpen] = useState(false);
+  if (open) return <AddForm kind={kind} parentId={parentId} label={`New ${kind} in ${parentName}`} onClose={() => setOpen(false)} />;
+  return (
+    <div className="sl-add-inline">
+      <Button size="sm" variant="ghost" icon="plus" onClick={() => setOpen(true)} aria-label={`Add a ${kind} to ${parentName}`}>
+        Add {kind}
+      </Button>
+    </div>
   );
 }
 
@@ -170,7 +209,7 @@ function TopicRow({ topic, level, today }: { topic: SyllabusTopic; level: "topic
       <div className="sl-row">
         <SubjectItem name={topic.name} level={level} status={status} />
         {status === "not-started" && (
-          <Button size="sm" variant="soft" icon="check" onClick={() => void markDone()} disabled={pending} aria-label={`Mark ${topic.name} done`}>
+          <Button size="sm" variant="ghost" icon="check" onClick={() => void markDone()} disabled={pending} aria-label={`Mark ${topic.name} done`}>
             Mark done
           </Button>
         )}
@@ -196,7 +235,7 @@ function TopicRow({ topic, level, today }: { topic: SyllabusTopic; level: "topic
           {topic.subtopics.map((s) => (
             <TopicRow key={s.id} topic={s} level="subtopic" today={today} />
           ))}
-          {editing && level === "topic" && <AddForm kind="subtopic" parentId={topic.id} label={`New subtopic in ${topic.name}`} />}
+          {editing && level === "topic" && <AddInline kind="subtopic" parentId={topic.id} parentName={topic.name} />}
         </div>
       )}
     </div>
@@ -216,7 +255,7 @@ export function SyllabusTree({ subjects, today }: { subjects: SyllabusSubject[];
     });
   const toggleEdit = (id: string) => setEditing((cur) => (cur === id ? null : id));
 
-  return (
+  const tree = (
     <div className="sl-section">
       {subjects.length === 0 ? (
         <EmptyState
@@ -227,7 +266,7 @@ export function SyllabusTree({ subjects, today }: { subjects: SyllabusSubject[];
       ) : (
         <div className="sl-tree">
           {subjects.map((s) => (
-            <div key={s.id}>
+            <div key={s.id} className="sl-subject-block">
               <div className="sl-row">
                 <SubjectItem
                   name={s.name}
@@ -261,19 +300,102 @@ export function SyllabusTree({ subjects, today }: { subjects: SyllabusSubject[];
                           {c.topics.map((t) => (
                             <TopicRow key={t.id} topic={t} level="topic" today={today} />
                           ))}
-                          <AddForm kind="topic" parentId={c.id} label={`New topic in ${c.name}`} />
+                          <AddInline kind="topic" parentId={c.id} parentName={c.name} />
                         </div>
                       )}
                     </div>
                   ))}
-                  <AddForm kind="chapter" parentId={s.id} label={`New chapter in ${s.name}`} />
+                  <AddInline kind="chapter" parentId={s.id} parentName={s.name} />
                 </div>
               )}
             </div>
           ))}
         </div>
       )}
-      <AddForm kind="subject" label="New subject" />
     </div>
+  );
+
+  return (
+    <ScreenSpread
+      main={tree}
+      asideLabel="Syllabus overview"
+      aside={
+        <>
+          <SyllabusSummary subjects={subjects} />
+          <Card title="Add a subject" subtitle="Then add its chapters and topics in the tree.">
+            <AddForm kind="subject" label="Subject name" />
+          </Card>
+          <StatusKey />
+        </>
+      }
+    />
+  );
+}
+
+function countTopics(subjects: SyllabusSubject[]) {
+  const all: SyllabusTopic[] = [];
+  const walk = (ts: SyllabusTopic[]) => ts.forEach((t) => (all.push(t), walk(t.subtopics)));
+  subjects.forEach((s) => s.chapters.forEach((c) => walk(c.topics)));
+  return {
+    total: all.length,
+    studied: all.filter((t) => t.status !== "not-started").length,
+    due: all.filter((t) => t.status === "due").length,
+  };
+}
+
+/** One sentence for the whole syllabus, in the editorial voice: facts in 800 inside a 500 line. */
+function SyllabusSummary({ subjects }: { subjects: SyllabusSubject[] }) {
+  if (!subjects.length) return null;
+  const { total, studied, due } = countTopics(subjects);
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  return (
+    <section className="sb-screen-section" aria-labelledby="syllabus-overview">
+      <h2 id="syllabus-overview" className="sb-eyebrow">
+        Overview
+      </h2>
+      <p className="sb-week">
+        <strong>
+          {studied} of {plural(total, "topic")}
+        </strong>{" "}
+        studied across {plural(subjects.length, "subject")}.{" "}
+        {due > 0 ? (
+          <>
+            <strong>{plural(due, "revision")}</strong> due now.
+          </>
+        ) : (
+          "No revisions due."
+        )}
+      </p>
+      {due > 0 && (
+        <Link className="sb-link" href="/revision">
+          Open revision
+        </Link>
+      )}
+    </section>
+  );
+}
+
+const KEY: { status: TopicStatus; text: string }[] = [
+  { status: "not-started", text: "You haven\u2019t studied it yet." },
+  { status: "studied", text: "Studied; its revisions are scheduled." },
+  { status: "due", text: "A revision round is due." },
+  { status: "revised", text: "Every round so far is done." },
+];
+
+/** What the topic dots mean, once, beside the tree. */
+function StatusKey() {
+  return (
+    <section className="sb-screen-section" aria-labelledby="syllabus-key">
+      <h2 id="syllabus-key" className="sb-eyebrow">
+        Topic status
+      </h2>
+      <ul className="sb-list sl-key">
+        {KEY.map((k) => (
+          <li key={k.status}>
+            <SubjectItem name={k.text} level="topic" status={k.status} className="sl-key-row" />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

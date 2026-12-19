@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import { ScreenSpread } from "@/components/shell/Screen";
 import { useToaster } from "@/components/study-loop/Toaster";
 import { EmptyState, RevisionItem } from "@/components/ui";
 import type { RevisionCalendar, RevisionSlip } from "@/lib/study-loop/revisions";
@@ -12,7 +13,7 @@ const REVISION_MINUTES = 25;
 
 function Section({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <section className="sl-group">
+    <section className="sb-screen-section">
       <h2 className="sb-eyebrow">{label}</h2>
       <ul className="sb-list">{children}</ul>
     </section>
@@ -51,7 +52,7 @@ export function RevisionCalendarView({ calendar }: { calendar: RevisionCalendar 
     );
   }
 
-  return (
+  const main = (
     <>
       {performance && <p className="sb-week">{performance}</p>}
       {overdue.length > 0 && (
@@ -65,16 +66,23 @@ export function RevisionCalendarView({ calendar }: { calendar: RevisionCalendar 
         {due.length ? (
           due.map((r) => <RevisionItem key={r.id} {...r} onStart={() => void revise(r)} />)
         ) : (
-          <li className="sb-hint">Nothing due today.</li>
+          <li className="sb-hint sl-empty-line">
+            {upcoming[0] ? `Nothing due today. Next up: ${upcoming[0].topic}, ${upcoming[0].when.charAt(0).toLowerCase()}${upcoming[0].when.slice(1)}.` : "Nothing due today."}
+          </li>
         )}
       </Section>
-      {upcoming.length > 0 && (
-        <Section label="Coming up">
-          {upcoming.map((r) => (
-            <RevisionItem key={r.id} {...r} />
-          ))}
-        </Section>
-      )}
+    </>
+  );
+
+  const aside = (
+    <>
+      <Section label={upcoming.length ? `Coming up \u00b7 ${upcoming.length}` : "Coming up"}>
+        {upcoming.length ? (
+          upcoming.map((r) => <RevisionItem key={r.id} {...r} />)
+        ) : (
+          <li className="sb-hint sl-empty-line">Nothing scheduled yet. Mark topics done in Syllabus to plan their rounds.</li>
+        )}
+      </Section>
       {done.length > 0 && (
         <Section label="Revised in the last 2 weeks">
           {done.map((r) => (
@@ -84,4 +92,6 @@ export function RevisionCalendarView({ calendar }: { calendar: RevisionCalendar 
       )}
     </>
   );
+
+  return <ScreenSpread main={main} aside={aside} asideLabel="Upcoming and recent revisions" />;
 }

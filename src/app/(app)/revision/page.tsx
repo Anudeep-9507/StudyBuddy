@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Revision" };
 
 export default function RevisionPage() {
   return (
-    <Screen title="Revision" lead="Your revision calendar: what's due, what's coming up, and what you've revised.">
+    <Screen wide title="Revision" lead="Your revision calendar: what's due, what's coming up, and what you've revised.">
       <Toaster>
         <Suspense fallback={<Skeleton lines={5} label="Loading your revisions" />}>
           <RevisionLoaded />
