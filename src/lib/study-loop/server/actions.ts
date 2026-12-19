@@ -216,3 +216,20 @@ export async function movePlanItem(
   refreshStudyScreens();
   return { ok: true, planDate, fromDate: row.plan_date };
 }
+
+/** Changes what the running session is about, without stopping the clock. */
+export async function updateSessionFocus(
+  sessionId: string,
+  subjectId: string | null,
+  topicId: string | null,
+): Promise<ActionResult<object>> {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("study_sessions")
+    .update({ subject_id: subjectId, topic_id: topicId })
+    .eq("id", sessionId)
+    .is("ended_at", null);
+  if (error) return fail(error);
+  refresh();
+  return { ok: true };
+}

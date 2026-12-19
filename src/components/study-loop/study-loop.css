@@ -23,3 +23,8 @@
 .sl-editor .sl-add { padding: 0; }
 .sl-editor-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .sl-group { display: flex; flex-direction: column; gap: var(--space-2); }
+.sl-setup { display: flex; flex-direction: column; gap: var(--space-4); margin-top: var(--space-4); padding: var(--space-4); background: var(--surface-200); border-radius: var(--radius-lg); }
+.sl-setup-technique { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); border: 0; margin: 0; padding: 0; }
+.sl-setup-technique > legend { margin-bottom: var(--space-2); padding: 0; }
+.sl-setup-minutes { display: inline-flex; align-items: center; gap: var(--space-2); }
+.sl-setup-minutes .sb-input { width: 80px; }

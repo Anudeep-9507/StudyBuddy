@@ -31,6 +31,7 @@ import {
   resumeSession,
   setPlanItemStatus,
   startSession,
+  updateSessionFocus,
   type StartSessionInput,
 } from "@/lib/study-loop/server/actions";
 import type { TodayData } from "@/lib/study-loop/server/queries";
@@ -46,6 +47,7 @@ import {
   techniqueLabel,
 } from "@/lib/study-loop/timer";
 import type { AgendaEntry } from "@/lib/study-loop/today";
+import { FocusSetup, type FocusSetupValue } from "./FocusSetup";
 
 /** Revisions run as one 25-minute focus block. */
 const REVISION_MINUTES = 25;
@@ -64,6 +66,8 @@ export function TodayDesk({ data }: { data: TodayData }) {
   const [session, setSession] = useState<OpenSession | null>(data.openSession);
   const [busy, setBusy] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [setupOpen, setSetupOpen] = useState(false);
+  const [setup, setSetup] = useState<FocusSetupValue | null>(null);
   const [buddyEvent, setBuddyEvent] = useState<BuddyEvent | null>(null);
   const eventId = useRef(0);
   const finishing = useRef(false);
@@ -232,7 +236,40 @@ export function TodayDesk({ data }: { data: TodayData }) {
 
   const nextBlock = data.agenda.find((a) => a.status === "next");
 
+  const names = (subjectId: string | null, topicId: string | null) => {
+    const subj = data.choices.find((c) => c.id === subjectId);
+    const topic = subj?.topics.find((t) => t.id === topicId);
+    return { subject: subj?.name ?? null, topic: topic ? topic.name.split(" \u00b7 ").pop() ?? topic.name : null };
+  };
+
+  const planFor = (v: FocusSetupValue) =>
+    v.technique === "stopwatch" ? [] : v.technique === "custom" ? customPlan(v.minutes) : pomodoroPlan();
+
+  const saveSetup = async (v: FocusSetupValue) => {
+    setSetupOpen(false);
+    if (!session) {
+      setSetup(v);
+      return;
+    }
+    const before = session;
+    setSession({ ...before, subjectId: v.subjectId, topicId: v.topicId, ...names(v.subjectId, v.topicId) });
+    const res = await updateSessionFocus(before.id, v.subjectId, v.topicId);
+    if (!res.ok) {
+      setSession(before);
+      toaster.show({ tone: "danger", title: res.error });
+    }
+  };
+
   const startDefault = () => {
+    if (setup) {
+      return start({
+        technique: setup.technique,
+        segments: planFor(setup),
+        subjectId: setup.subjectId,
+        topicId: setup.topicId,
+        ...names(setup.subjectId, setup.topicId),
+      });
+    }
     if (nextBlock) return startBlock(nextBlock);
     const due = data.inbox.due[0] ?? data.inbox.overdue[0];
     if (due) return startRevision(due);
@@ -336,10 +373,29 @@ export function TodayDesk({ data }: { data: TodayData }) {
   // ----------------------------------------------------------------------------- render
 
   const { day, agenda, inbox, week } = data;
-  const segments = view?.segments ?? (session ? [] : pomodoroPlan().map((s) => ({ ...s, state: "upcoming" as const })));
-  const idleSubject = nextBlock?.planItem.subject ?? inbox.due[0]?.subject;
-  const idleTopic = nextBlock ? (nextBlock.planItem.topic ?? nextBlock.title) : inbox.due[0]?.topic;
-  const technique = session ? techniqueLabel(session.timer.technique, session.timer.segments) : "Pomodoro 25 / 5";
+
+  const idleNames = setup ? names(setup.subjectId, setup.topicId) : null;
+  const idleSubject = idleNames ? idleNames.subject : (nextBlock?.planItem.subject ?? inbox.due[0]?.subject);
+  const idleTopic = idleNames
+    ? idleNames.topic
+    : nextBlock
+      ? (nextBlock.planItem.topic ?? nextBlock.title)
+      : inbox.due[0]?.topic;
+  const idlePlan = setup ? planFor(setup) : pomodoroPlan();
+  const idleTechnique = setup?.technique ?? "pomodoro";
+  const technique = session
+    ? techniqueLabel(session.timer.technique, session.timer.segments)
+    : techniqueLabel(idleTechnique, idlePlan);
+  const idleRemaining = idlePlan.length ? idlePlan[0].minutes * 60 : 0;
+  const setupValue: FocusSetupValue = session
+    ? { subjectId: session.subjectId, topicId: session.topicId, technique: session.timer.technique, minutes: 25 }
+    : (setup ?? {
+        subjectId: nextBlock?.planItem.subjectId ?? inbox.due[0]?.subjectId ?? null,
+        topicId: nextBlock?.planItem.topicId ?? inbox.due[0]?.topicId ?? null,
+        technique: "pomodoro",
+        minutes: 25,
+      });
+  const segments = view?.segments ?? (session ? [] : idlePlan.map((x) => ({ ...x, state: "upcoming" as const })));
   const note = session && view ? breakNote(session.timer, view, clock, data.timeZone) : "";
   const doneMinutes = day.doneMinutes + (view ? Math.floor(view.focusSeconds / 60) : 0);
 
@@ -426,12 +482,12 @@ export function TodayDesk({ data }: { data: TodayData }) {
           <FocusTimer
             status={session && view ? view.status : "idle"}
             mode={view?.mode ?? "focus"}
-            remaining={view ? view.remaining : 25 * 60}
+            remaining={view ? view.remaining : idleRemaining}
             technique={technique}
             subject={session ? (session.subject ?? undefined) : (idleSubject ?? undefined)}
             topic={session ? (session.topic ?? undefined) : (idleTopic ?? undefined)}
             segments={segments}
-            trackLabel={view?.trackLabel ?? "Pomodoro, 2 rounds of 25 min"}
+            trackLabel={view?.trackLabel ?? technique}
             breakNote={note || undefined}
             onStart={() => {
               if (busy) return;
@@ -440,7 +496,17 @@ export function TodayDesk({ data }: { data: TodayData }) {
             }}
             onPause={() => void togglePause()}
             onFinish={onFinish}
+            onSubjectClick={() => setSetupOpen((o) => !o)}
           />
+          {setupOpen && (
+            <FocusSetup
+              choices={data.choices}
+              value={setupValue}
+              running={!!session}
+              onSave={(v) => void saveSetup(v)}
+              onCancel={() => setSetupOpen(false)}
+            />
+          )}
           <Dialog
             open={confirmEnd}
             title="End this session early?"

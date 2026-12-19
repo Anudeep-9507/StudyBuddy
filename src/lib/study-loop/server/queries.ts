@@ -41,6 +41,13 @@ export interface WeekSubject {
   coverage: { total: number; studied: number; revised: number; unit: "chapters" | "topics" };
 }
 
+/** Subjects with their topics (chapter-qualified), for the timer's subject picker. */
+export interface FocusChoice {
+  id: string;
+  name: string;
+  topics: { id: string; name: string }[];
+}
+
 export interface TodayData {
   timeZone: string;
   today: string;
@@ -50,6 +57,7 @@ export interface TodayData {
   inbox: RevisionInbox;
   openSession: OpenSession | null;
   week: { minutes: number; days: number; goalDays: number; subjects: WeekSubject[] };
+  choices: FocusChoice[];
 }
 
 /** Everything the Today screen shows, read in parallel as the signed-in student. */
@@ -60,7 +68,7 @@ export async function loadToday(): Promise<TodayData> {
   const today = localDate(now, timeZone);
   const weekStart = addDays(today, -6);
 
-  const [plan, revisions, sessions, history, coverage, subjectRows, openSession] = await Promise.all([
+  const [plan, revisions, sessions, history, coverage, subjectRows, openSession, topicRows, target] = await Promise.all([
     supabase
       .from("plan_items")
       .select("id, kind, title, note, start_time, duration_minutes, status, position, subject_id, topic_id, subjects(name), topics(name)")
@@ -76,7 +84,10 @@ export async function loadToday(): Promise<TodayData> {
     supabase.from("subject_coverage").select("subject_id, chapters_total, chapters_studied, chapters_revised, topics_total, topics_studied, topics_revised"),
     supabase.from("subjects").select("id, name, position").is("archived_at", null).order("position").order("created_at"),
     loadOpenSession(supabase),
+    supabase.from("topics").select("id, name, parent_topic_id, chapters(name, subject_id, position)").order("position"),
+    supabase.from("daily_targets").select("goal_minutes").eq("day", today).maybeSingle(),
   ]);
+  const goalMinutes = target.data?.goal_minutes ?? viewer.dailyGoalMinutes;
 
   const planItems: PlanItem[] = (plan.data ?? []).map((p) => ({
     id: p.id,
@@ -118,7 +129,7 @@ export async function loadToday(): Promise<TodayData> {
     now,
     timeZone,
     name: viewer.name,
-    goalMinutes: viewer.dailyGoalMinutes,
+    goalMinutes,
     sessions: (sessions.data ?? []).map((s) => ({
       focusSeconds: s.focus_seconds,
       ended: s.ended_at != null,
@@ -148,7 +159,18 @@ export async function loadToday(): Promise<TodayData> {
     };
   });
 
+  const choices: FocusChoice[] = (subjectRows.data ?? []).map((s) => ({
+    id: s.id,
+    name: s.name,
+    topics: (topicRows.data ?? [])
+      .map((t) => ({ t, c: one(t.chapters) }))
+      .filter(({ c }) => c?.subject_id === s.id)
+      .sort((a, b) => (a.c?.position ?? 0) - (b.c?.position ?? 0))
+      .map(({ t, c }) => ({ id: t.id, name: `${c?.name ?? ""} \u00b7 ${t.name}` })),
+  }));
+
   return {
+    choices,
     timeZone,
     today,
     serverNow: now.getTime(),
