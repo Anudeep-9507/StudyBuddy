@@ -14,3 +14,4 @@ for f in "$here"/../../migrations/*.sql; do
   psql -q -v ON_ERROR_STOP=1 -d "$db" -f "$f"
 done
 psql -X -d "$db" -f "$here/rls_checks.sql"
+psql -X -d "$db" -f "$here/study_loop_checks.sql"

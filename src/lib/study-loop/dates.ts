@@ -1,0 +1,90 @@
+/**
+ * Calendar dates for the study loop. "Today" is always the student's local date in their profile time zone,
+ * written as an ISO date string ("2026-12-19"), the same shape Postgres returns for a `date` column.
+ */
+export type ISODate = string;
+
+const partsCache = new Map<string, Intl.DateTimeFormat>();
+
+function formatter(timeZone: string): Intl.DateTimeFormat {
+  let f = partsCache.get(timeZone);
+  if (!f) {
+    f = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    });
+    partsCache.set(timeZone, f);
+  }
+  return f;
+}
+
+function zonedParts(at: Date, timeZone: string) {
+  const p: Record<string, string> = {};
+  for (const { type, value } of formatter(timeZone).formatToParts(at)) p[type] = value;
+  return p;
+}
+
+/** The calendar date at `at` in `timeZone`. */
+export function localDate(at: Date, timeZone: string): ISODate {
+  const p = zonedParts(at, timeZone);
+  return `${p.year}-${p.month}-${p.day}`;
+}
+
+/** Minutes since local midnight at `at` in `timeZone`. */
+export function localMinutes(at: Date, timeZone: string): number {
+  const p = zonedParts(at, timeZone);
+  return Number(p.hour) * 60 + Number(p.minute);
+}
+
+function toUTC(d: ISODate): number {
+  const [y, m, day] = d.split("-").map(Number);
+  return Date.UTC(y, m - 1, day);
+}
+
+export function addDays(d: ISODate, days: number): ISODate {
+  return new Date(toUTC(d) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Whole days from `from` to `to` (positive when `to` is later). */
+export function daysBetween(from: ISODate, to: ISODate): number {
+  return Math.round((toUTC(to) - toUTC(from)) / 86_400_000);
+}
+
+/** "Sat", for a date. */
+export function weekdayShort(d: ISODate): string {
+  return new Date(toUTC(d)).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" });
+}
+
+/** "Saturday, 19 December", the Today eyebrow. */
+export function longDate(d: ISODate): string {
+  const date = new Date(toUTC(d));
+  const weekday = date.toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
+  const dayMonth = date.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+  return `${weekday}, ${dayMonth}`;
+}
+
+/** "09:30" from a Postgres `time` ("09:30:00"). */
+export function shortTime(t: string): string {
+  return t.slice(0, 5);
+}
+
+/** Minutes since midnight from a Postgres `time`. */
+export function timeToMinutes(t: string): number {
+  const [h, m] = t.split(":").map(Number);
+  return h * 60 + m;
+}
+
+/** "today", "tomorrow" or "on Tue 22 Dec", for Toast copy about a due date. */
+export function relativeDay(d: ISODate, today: ISODate): string {
+  const n = daysBetween(today, d);
+  if (n === 0) return "today";
+  if (n === 1) return "tomorrow";
+  const date = new Date(toUTC(d));
+  const dayMonth = date.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  return `on ${weekdayShort(d)} ${dayMonth}`;
+}
