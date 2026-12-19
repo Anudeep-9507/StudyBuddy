@@ -235,6 +235,30 @@ function TodoForm({ choices }: { choices: FocusChoice[] }) {
   );
 }
 
+/** A to-do with an optimistic checkbox: it flips at once and rolls back if saving fails. */
+function TodoRow({ todo, onDelete }: { todo: PlannerData["todos"][number]; onDelete: () => void }) {
+  const toaster = useToaster();
+  const [status, setStatus] = useState(todo.status);
+  const toggle = async () => {
+    const before = status;
+    const done = before !== "done";
+    setStatus(done ? "done" : "upcoming");
+    const res = await setPlanItemStatus(todo.id, done ? "done" : "planned");
+    if (!res.ok) {
+      setStatus(before);
+      toaster.show({ tone: "danger", title: res.error });
+    }
+  };
+  return (
+    <li className="sl-row">
+      <DeadlineRow title={todo.title} subject={todo.subject} due={todo.due} status={status} onToggle={() => void toggle()} className="sl-grow" />
+      <Button size="sm" variant="ghost" onClick={onDelete} aria-label={`Delete ${todo.title}`}>
+        Delete
+      </Button>
+    </li>
+  );
+}
+
 export function PlannerView({ data }: { data: PlannerData }) {
   const router = useRouter();
   const toaster = useToaster();
@@ -353,22 +377,7 @@ export function PlannerView({ data }: { data: PlannerData }) {
         {data.todos.length ? (
           <ul className="sb-list">
             {data.todos.map((t) => (
-              <li key={t.id} className="sl-row">
-                <DeadlineRow
-                  title={t.title}
-                  subject={t.subject}
-                  due={t.due}
-                  status={t.status}
-                  onToggle={async () => {
-                    const res = await setPlanItemStatus(t.id, t.status === "done" ? "planned" : "done");
-                    if (!res.ok) toaster.show({ tone: "danger", title: res.error });
-                  }}
-                  className="sl-grow"
-                />
-                <Button size="sm" variant="ghost" onClick={() => setDeleting({ id: t.id, title: t.title })} aria-label={`Delete ${t.title}`}>
-                  Delete
-                </Button>
-              </li>
+              <TodoRow key={`${t.id}:${t.status}`} todo={t} onDelete={() => setDeleting({ id: t.id, title: t.title })} />
             ))}
           </ul>
         ) : (
