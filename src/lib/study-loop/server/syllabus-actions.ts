@@ -4,28 +4,69 @@ import { refresh, revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "./actions";
 
-/** Adds to the syllabus tree. Names are trimmed; the database checks their length. */
-export type AddKind = "subject" | "chapter" | "topic";
+/** Adds to, renames and deletes from the syllabus tree. Names are trimmed; the database also checks length. */
+export type AddKind = "subject" | "chapter" | "topic" | "subtopic";
+export type ItemKind = "subject" | "chapter" | "topic";
 
-const LIMITS: Record<AddKind, number> = { subject: 80, chapter: 120, topic: 160 };
+const LIMITS: Record<AddKind, number> = { subject: 80, chapter: 120, topic: 160, subtopic: 160 };
+const TABLE = { subject: "subjects", chapter: "chapters", topic: "topics" } as const;
+const SAVE_FAILED = "That didn\u2019t save. Check your connection and try again.";
 
-export async function addSyllabusItem(
-  kind: AddKind,
-  rawName: string,
-  parentId?: string,
-): Promise<ActionResult<{ id: string }>> {
-  const name = rawName.trim();
-  if (!name) return { ok: false, error: `Give the ${kind} a name.` };
-  if (name.length > LIMITS[kind]) return { ok: false, error: `Keep the name under ${LIMITS[kind]} characters.` };
-  const supabase = await createClient();
-  const res =
-    kind === "subject"
-      ? await supabase.from("subjects").insert({ name }).select("id").single()
-      : kind === "chapter"
-        ? await supabase.from("chapters").insert({ name, subject_id: parentId as string }).select("id").single()
-        : await supabase.from("topics").insert({ name, chapter_id: parentId as string }).select("id").single();
-  if (res.error || !res.data) return { ok: false, error: "That didn\u2019t save. Check your connection and try again." };
+function cleanName(kind: AddKind, raw: string): { name: string } | { error: string } {
+  const name = raw.trim();
+  if (!name) return { error: `Give the ${kind} a name.` };
+  if (name.length > LIMITS[kind]) return { error: `Keep the name under ${LIMITS[kind]} characters.` };
+  return { name };
+}
+
+function refreshStudy() {
   revalidatePath("/today");
+  revalidatePath("/revision");
+  revalidatePath("/planner");
   refresh();
+}
+
+export async function addSyllabusItem(kind: AddKind, rawName: string, parentId?: string): Promise<ActionResult<{ id: string }>> {
+  const clean = cleanName(kind, rawName);
+  if ("error" in clean) return { ok: false, error: clean.error };
+  const { name } = clean;
+  const supabase = await createClient();
+  let res;
+  if (kind === "subject") {
+    res = await supabase.from("subjects").insert({ name }).select("id").single();
+  } else if (kind === "chapter") {
+    res = await supabase.from("chapters").insert({ name, subject_id: parentId as string }).select("id").single();
+  } else if (kind === "topic") {
+    res = await supabase.from("topics").insert({ name, chapter_id: parentId as string }).select("id").single();
+  } else {
+    const parent = await supabase.from("topics").select("chapter_id").eq("id", parentId as string).single();
+    if (parent.error || !parent.data) return { ok: false, error: "That topic no longer exists. Refresh and try again." };
+    res = await supabase
+      .from("topics")
+      .insert({ name, chapter_id: parent.data.chapter_id, parent_topic_id: parentId as string })
+      .select("id")
+      .single();
+  }
+  if (res.error || !res.data) return { ok: false, error: SAVE_FAILED };
+  refreshStudy();
   return { ok: true, id: res.data.id };
+}
+
+export async function renameSyllabusItem(kind: ItemKind, id: string, rawName: string): Promise<ActionResult<object>> {
+  const clean = cleanName(kind, rawName);
+  if ("error" in clean) return { ok: false, error: clean.error };
+  const supabase = await createClient();
+  const { error } = await supabase.from(TABLE[kind]).update({ name: clean.name }).eq("id", id);
+  if (error) return { ok: false, error: SAVE_FAILED };
+  refreshStudy();
+  return { ok: true };
+}
+
+/** Deletes the item and everything under it, revisions included. The UI confirms first. */
+export async function deleteSyllabusItem(kind: ItemKind, id: string): Promise<ActionResult<object>> {
+  const supabase = await createClient();
+  const { error } = await supabase.from(TABLE[kind]).delete().eq("id", id);
+  if (error) return { ok: false, error: "That didn\u2019t delete. Check your connection and try again." };
+  refreshStudy();
+  return { ok: true };
 }
