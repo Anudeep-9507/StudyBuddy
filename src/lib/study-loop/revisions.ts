@@ -67,7 +67,11 @@ function slip(r: OpenRevision, status: RevisionStatus, when: string): RevisionSl
  * the coming week. `open` may include rounds further out; only the next 7 days are summarised.
  */
 export function buildRevisionInbox(open: readonly OpenRevision[], today: ISODate): RevisionInbox {
-  const byDate = [...open].sort((a, b) => a.dueOn.localeCompare(b.dueOn) || a.topic.localeCompare(b.topic));
+  // Rounds are revised in order, so only each topic's earliest open round matters here.
+  const seen = new Set<string>();
+  const byDate = [...open]
+    .sort((a, b) => a.dueOn.localeCompare(b.dueOn) || a.round - b.round || a.topic.localeCompare(b.topic))
+    .filter((r) => (seen.has(r.topicId) ? false : (seen.add(r.topicId), true)));
   const due: RevisionSlip[] = [];
   const overdue: RevisionSlip[] = [];
   const upcoming: OpenRevision[] = [];

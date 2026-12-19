@@ -28,6 +28,14 @@ describe("revision inbox", () => {
     expect(inbox.upcomingLine).toBe("Next: Gravitation and Vectors tomorrow, 1 more this week.");
   });
 
+  it("shows only each topic's earliest open round", () => {
+    const optics = rev("Optics", 0, 1);
+    const later = { ...rev("Optics", 2, 2), topicId: optics.topicId };
+    const inbox = buildRevisionInbox([optics, later], today);
+    expect(inbox.due).toHaveLength(1);
+    expect(inbox.upcomingLine).toBe("");
+  });
+
   it("names the weekday when the next one isn't tomorrow", () => {
     const inbox = buildRevisionInbox([rev("Vectors", 3)], today);
     expect(inbox.upcomingLine).toBe("Next: Vectors on Tue.");

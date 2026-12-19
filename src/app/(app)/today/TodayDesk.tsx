@@ -113,7 +113,7 @@ export function TodayDesk({ data }: { data: TodayData }) {
       toaster.show({
         tone: "reminder",
         title: `How did ${topic} go?`,
-        body: "Shaky brings the next revision forward to tomorrow.",
+        body: "Shaky moves the next one to tomorrow.",
         action: (
           <span className="sl-toast-actions">
             <Button size="sm" variant="soft" icon="check" onClick={() => void record("got_it")}>

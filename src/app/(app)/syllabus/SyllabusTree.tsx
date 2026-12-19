@@ -89,9 +89,10 @@ function TopicRow({ topic, level, today }: { topic: SyllabusTopic; level: "topic
 }
 
 export function SyllabusTree({ subjects, today }: { subjects: SyllabusSubject[]; today: string }) {
-  const [open, setOpen] = useState<Set<string>>(() => new Set(subjects.slice(0, 1).map((s) => s.id)));
+  // Everything starts open, so a newly added subject or chapter is ready for its first topic.
+  const [closed, setClosed] = useState<Set<string>>(() => new Set());
   const toggle = (id: string) =>
-    setOpen((prev) => {
+    setClosed((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
@@ -115,7 +116,7 @@ export function SyllabusTree({ subjects, today }: { subjects: SyllabusSubject[];
               level="subject"
               coverage={s.coverage.total ? s.coverage : undefined}
               meta={s.coverage.total ? undefined : "No chapters yet"}
-              expanded={open.has(s.id)}
+              expanded={!closed.has(s.id)}
               onClick={() => toggle(s.id)}
             >
               {s.chapters.map((c) => (
@@ -125,7 +126,7 @@ export function SyllabusTree({ subjects, today }: { subjects: SyllabusSubject[];
                   level="chapter"
                   coverage={c.coverage.total ? c.coverage : undefined}
                   meta={c.coverage.total ? undefined : "No topics yet"}
-                  expanded={open.has(c.id)}
+                  expanded={!closed.has(c.id)}
                   onClick={() => toggle(c.id)}
                 >
                   {c.topics.map((t) => (
