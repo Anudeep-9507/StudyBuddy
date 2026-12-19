@@ -1,0 +1,45 @@
+/* App-shell additions on top of the design system's kit and desk layout.
+   Only what the kit doesn't cover: the font hook, the skip link, secondary screens and the roaming stage.
+   Uses tokens only; no new colours, shadows or radii. */
+
+/* next/font serves Plus Jakarta Sans under a generated family name; point the token at it. */
+:root { --font-sans: var(--font-jakarta), "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif; }
+
+.sb-brand:focus-visible, .sb-avatar-link:focus-visible, .sb-skip:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.sb-avatar-link { display: inline-flex; border-radius: var(--radius-pill); text-decoration: none; }
+
+/* Skip link: hidden until focused. */
+.sb-skip { position: absolute; left: var(--space-4); top: -100px; z-index: 20; padding: 8px 12px; border-radius: var(--radius-md); background: var(--primary); color: var(--on-primary); font-weight: 700; text-decoration: none; }
+.sb-skip:focus { top: var(--space-2); }
+
+/* The shell: top bar, the screen, then the bottom tab bar (tablet and mobile). */
+.sb-app { display: flex; flex-direction: column; }
+.sb-app > main { flex: 1 0 auto; width: 100%; }
+/* The kit centres the top bar with auto margins; as a flex child it also needs the full width. */
+.sb-app > .sb-topbar { width: 100%; }
+
+/* Secondary screens (Syllabus, Revision, Planner, Rooms, Settings): same frame as the spread, one column. */
+.sb-screen { display: flex; flex-direction: column; gap: var(--space-8); max-width: 1280px; margin: 0 auto; padding: var(--space-8) var(--space-12) var(--space-12); box-sizing: border-box; }
+.sb-screen-head { display: flex; flex-direction: column; gap: var(--space-2); }
+.sb-screen-title { margin: 0; font: var(--text-h1); color: var(--ink); }
+.sb-screen-lead { margin: 0; max-width: 40em; font: var(--text-body); color: var(--ink-muted); }
+.sb-screen-body { display: flex; flex-direction: column; gap: var(--space-6); max-width: 720px; }
+.sb-option-row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.sb-option-group { display: flex; flex-direction: column; gap: var(--space-2); }
+.sb-option-group + .sb-option-group { margin-top: var(--space-4); }
+
+/* Buddy roams along the bottom of secondary screens, in flow, so he never covers a control. */
+.sb-roam { max-width: 1280px; width: 100%; margin: 0 auto; padding: 0 var(--space-12); box-sizing: border-box; pointer-events: none; }
+.sb-roam .bd-pet { pointer-events: auto; }
+
+@media (max-width: 1099px) {
+  .sb-screen { max-width: 720px; padding: var(--space-4) var(--space-6) var(--space-8); }
+  .sb-roam { max-width: 720px; padding: 0 var(--space-6); }
+}
+@media (max-width: 719px) {
+  .sb-screen { padding: var(--space-2) var(--space-4) var(--space-8); }
+  .sb-roam { padding: 0 var(--space-4); }
+  /* Phones: a subject's coverage meter drops under its name instead of squeezing it. */
+  .sb-subject:has(.sb-subject-coverage) { flex-wrap: wrap; }
+  .sb-subject-coverage { flex-basis: 100%; align-items: flex-start; text-align: left; }
+}
