@@ -1,16 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Avatar } from "@/components/ui/Avatar";
+import { Suspense } from "react";
 import { Button } from "@/components/ui/Button";
 import { MainNav } from "./MainNav";
-
-export interface Viewer {
-  name: string;
-  avatarUrl?: string;
-}
+import { ViewerAvatar } from "./ViewerAvatar";
 
 /** Logo and name, the five tabs, then reminders and the user's avatar. No sidebar. */
-export function TopBar({ viewer }: { viewer: Viewer }) {
+export function TopBar() {
   return (
     <header className="sb-topbar">
       <Link className="sb-brand" href="/today">
@@ -21,7 +17,10 @@ export function TopBar({ viewer }: { viewer: Viewer }) {
       <div className="sb-topbar-end">
         <Button variant="ghost" size="sm" icon="bell" aria-label="Reminders" />
         <Link href="/settings" className="sb-avatar-link" aria-label="Settings and profile">
-          <Avatar name={viewer.name} src={viewer.avatarUrl} size="sm" />
+          {/* The avatar waits for the session; the rest of the bar is in the static shell. */}
+          <Suspense fallback={<span className="sb-avatar sb-avatar-sm" aria-hidden="true" />}>
+            <ViewerAvatar />
+          </Suspense>
         </Link>
       </div>
     </header>
