@@ -28,3 +28,10 @@
 .sl-setup-technique > legend { margin-bottom: var(--space-2); padding: 0; }
 .sl-setup-minutes { display: inline-flex; align-items: center; gap: var(--space-2); }
 .sl-setup-minutes .sb-input { width: 80px; }
+.sl-form { display: flex; flex-direction: column; gap: var(--space-4); }
+.sl-form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-4); }
+.sl-daynav { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+.sl-goal { padding: 0; }
+.sl-row-title { flex: 1; min-width: 0; font-size: 15px; line-height: 22px; color: var(--ink); }
+.sl-grow { flex: 1; min-width: 0; }
+.sl-edit-list > li { padding: var(--space-2) 0; }

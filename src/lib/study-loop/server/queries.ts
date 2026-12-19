@@ -48,6 +48,33 @@ export interface FocusChoice {
   topics: { id: string; name: string }[];
 }
 
+type TopicChoiceRow = {
+  id: string;
+  name: string;
+  chapters: { name: string; subject_id: string; position: number } | { name: string; subject_id: string; position: number }[] | null;
+};
+
+export function buildChoices(subjects: { id: string; name: string }[], topics: TopicChoiceRow[]): FocusChoice[] {
+  return subjects.map((s) => ({
+    id: s.id,
+    name: s.name,
+    topics: topics
+      .map((t) => ({ t, c: one(t.chapters) }))
+      .filter(({ c }) => c?.subject_id === s.id)
+      .sort((a, b) => (a.c?.position ?? 0) - (b.c?.position ?? 0))
+      .map(({ t, c }) => ({ id: t.id, name: `${c?.name ?? ""} \u00b7 ${t.name}` })),
+  }));
+}
+
+/** Subjects and topics for pickers. */
+export async function loadChoices(supabase: Client): Promise<FocusChoice[]> {
+  const [subjects, topics] = await Promise.all([
+    supabase.from("subjects").select("id, name").is("archived_at", null).order("position").order("created_at"),
+    supabase.from("topics").select("id, name, chapters(name, subject_id, position)").order("position"),
+  ]);
+  return buildChoices(subjects.data ?? [], topics.data ?? []);
+}
+
 export interface TodayData {
   timeZone: string;
   today: string;
@@ -159,15 +186,7 @@ export async function loadToday(): Promise<TodayData> {
     };
   });
 
-  const choices: FocusChoice[] = (subjectRows.data ?? []).map((s) => ({
-    id: s.id,
-    name: s.name,
-    topics: (topicRows.data ?? [])
-      .map((t) => ({ t, c: one(t.chapters) }))
-      .filter(({ c }) => c?.subject_id === s.id)
-      .sort((a, b) => (a.c?.position ?? 0) - (b.c?.position ?? 0))
-      .map(({ t, c }) => ({ id: t.id, name: `${c?.name ?? ""} \u00b7 ${t.name}` })),
-  }));
+  const choices = buildChoices(subjectRows.data ?? [], topicRows.data ?? []);
 
   return {
     choices,
