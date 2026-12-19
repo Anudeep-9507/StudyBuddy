@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Applies the migrations to a scratch database on a plain local Postgres
+# and runs the RLS checks. Usage: supabase/tests/local/run.sh
+# Connection comes from the usual PG* variables (defaults: local socket).
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+db="${STUDYBUDDY_TEST_DB:-studybuddy_test}"
+
+dropdb --if-exists "$db"
+createdb "$db"
+psql -q -v ON_ERROR_STOP=1 -d "$db" -f "$here/supabase_stub.sql"
+for f in "$here"/../../migrations/*.sql; do
+  echo "applying $(basename "$f")"
+  psql -q -v ON_ERROR_STOP=1 -d "$db" -f "$f"
+done
+psql -X -d "$db" -f "$here/rls_checks.sql"
