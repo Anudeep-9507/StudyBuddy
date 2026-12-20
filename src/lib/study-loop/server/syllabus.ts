@@ -1,12 +1,18 @@
 import { getViewer } from "@/lib/auth/viewer";
 import { createClient } from "@/lib/supabase/server";
-import type { TopicStatus } from "@/components/ui/SubjectItem";
 import { localDate } from "../dates";
+
+/** A topic's place on the Syllabus screen: To Study, In progress, or Mastered (studied, revisions scheduled or done). */
+export type TopicProgress = "todo" | "in-progress" | "done";
 
 export interface SyllabusTopic {
   id: string;
   name: string;
-  status: TopicStatus;
+  progress: TopicProgress;
+  /** A revision round is due today or earlier. */
+  revisionDue: boolean;
+  /** Today's plan: "Scheduled 11:15" for a timed block, "In focus today" otherwise. */
+  planTag: string | null;
   subtopics: SyllabusTopic[];
 }
 
@@ -14,68 +20,76 @@ export interface SyllabusChapter {
   id: string;
   name: string;
   topics: SyllabusTopic[];
-  coverage: { total: number; studied: number; revised: number; unit: "topics" };
 }
 
 export interface SyllabusSubject {
   id: string;
   name: string;
+  /** Free text such as "MCAT · May 18". */
+  examLabel: string | null;
+  examDate: string | null;
   chapters: SyllabusChapter[];
-  coverage: { total: number; studied: number; revised: number; unit: "chapters" | "topics" };
 }
 
-/** The student's syllabus tree with each topic's status, including "Revision due" from open rounds. */
+const PROGRESS: Record<string, TopicProgress> = {
+  not_started: "todo",
+  in_progress: "in-progress",
+  studied: "done",
+  revised: "done",
+};
+
+/** The student's syllabus tree with each topic's progress, due revisions and today's plan tags. */
 export async function loadSyllabus(): Promise<SyllabusSubject[]> {
   const [viewer, supabase] = await Promise.all([getViewer(), createClient()]);
   const today = localDate(new Date(), viewer.timezone || "UTC");
 
-  const [subjects, chapters, topics, due] = await Promise.all([
-    supabase.from("subjects").select("id, name, position").is("archived_at", null).order("position").order("created_at"),
+  const [subjects, chapters, topics, due, planned] = await Promise.all([
+    supabase
+      .from("subjects")
+      .select("id, name, exam_label, exam_date, position")
+      .is("archived_at", null)
+      .order("position")
+      .order("created_at"),
     supabase.from("chapters").select("id, subject_id, name, position").order("position").order("created_at"),
     supabase.from("topics").select("id, chapter_id, parent_topic_id, name, status, position").order("position").order("created_at"),
     supabase.from("revisions").select("topic_id").is("completed_at", null).lte("due_on", today),
+    supabase
+      .from("plan_items")
+      .select("topic_id, start_time")
+      .eq("plan_date", today)
+      .neq("status", "skipped")
+      .not("topic_id", "is", null)
+      .order("start_time", { nullsFirst: false }),
   ]);
 
   const dueTopics = new Set((due.data ?? []).map((r) => r.topic_id));
-  const statusOf = (t: { id: string; status: string }): TopicStatus =>
-    dueTopics.has(t.id) ? "due" : t.status === "revised" ? "revised" : t.status === "studied" ? "studied" : "not-started";
+  const planTags = new Map<string, string>();
+  for (const p of planned.data ?? []) {
+    if (!p.topic_id || planTags.has(p.topic_id)) continue;
+    planTags.set(p.topic_id, p.start_time ? `Scheduled ${p.start_time.slice(0, 5)}` : "In focus today");
+  }
 
   const allTopics = topics.data ?? [];
   const toTopic = (t: (typeof allTopics)[number]): SyllabusTopic => ({
     id: t.id,
     name: t.name,
-    status: statusOf(t),
+    progress: PROGRESS[t.status] ?? "todo",
+    revisionDue: dueTopics.has(t.id),
+    planTag: planTags.get(t.id) ?? null,
     subtopics: allTopics.filter((s) => s.parent_topic_id === t.id).map(toTopic),
   });
 
-  return (subjects.data ?? []).map((s) => {
-    const chs: SyllabusChapter[] = (chapters.data ?? [])
+  return (subjects.data ?? []).map((s) => ({
+    id: s.id,
+    name: s.name,
+    examLabel: s.exam_label,
+    examDate: s.exam_date,
+    chapters: (chapters.data ?? [])
       .filter((c) => c.subject_id === s.id)
-      .map((c) => {
-        const top = allTopics.filter((t) => t.chapter_id === c.id && !t.parent_topic_id);
-        return {
-          id: c.id,
-          name: c.name,
-          topics: top.map(toTopic),
-          coverage: {
-            total: top.length,
-            studied: top.filter((t) => t.status !== "not_started").length,
-            revised: top.filter((t) => t.status === "revised").length,
-            unit: "topics" as const,
-          },
-        };
-      });
-    const filled = chs.filter((c) => c.coverage.total > 0);
-    return {
-      id: s.id,
-      name: s.name,
-      chapters: chs,
-      coverage: {
-        total: chs.length,
-        studied: filled.filter((c) => c.coverage.studied === c.coverage.total).length,
-        revised: filled.filter((c) => c.coverage.revised === c.coverage.total).length,
-        unit: "chapters" as const,
-      },
-    };
-  });
+      .map((c) => ({
+        id: c.id,
+        name: c.name,
+        topics: allTopics.filter((t) => t.chapter_id === c.id && !t.parent_topic_id).map(toTopic),
+      })),
+  }));
 }

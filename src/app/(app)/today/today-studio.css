@@ -9,8 +9,15 @@
 /* Rows: goal 4/12 + timer 8/12 from md; schedule + room 6/6 from xl. */
 .st-today-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: stretch; }
 .st-today-bottom { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: stretch; }
-@media (min-width: 768px) { .st-today-top { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
-@media (min-width: 1280px) { .st-today-bottom { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (min-width: 768px) {
+  .st-today-top { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .st-today-top > .st-goal { grid-column: span 4; }
+  .st-today-top > .st-timer-zone { grid-column: span 8; }
+}
+@media (min-width: 1280px) {
+  .st-today-bottom { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .st-today-bottom > * { grid-column: span 6; }
+}
 
 /* ---------- Today's goal: the blue card ---------- */
 .st-goal { display: flex; flex-direction: column; justify-content: space-between; gap: 20px; padding: 24px; border-radius: var(--st-radius-xl); background: var(--st-goal); color: #ffffff; box-sizing: border-box; }
@@ -44,7 +51,7 @@
 .st-timer-buddy { position: absolute; top: 0; right: 16px; z-index: 2; width: 240px; }
 .st-timer-buddy .bd-perch-seat { position: static; width: 100%; }
 .st-timer { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; height: 100%; }
-.st-timer-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 72px; }
+.st-timer-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .st-timer-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 32px; padding: 4px 0; }
 @media (min-width: 640px) { .st-timer-body { flex-direction: row; gap: 48px; } }
 .st-ring { position: relative; flex: none; display: flex; align-items: center; justify-content: center; width: 224px; height: 224px; }

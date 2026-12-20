@@ -21,10 +21,13 @@ export function TopBar() {
         </Link>
         <MainNav />
         <div className="sb-topbar-end">
-          <Suspense fallback={<BellButton due={0} />}>
-            <ShellStats />
+          <Suspense fallback={null}>
+            <StreakPill />
           </Suspense>
           <ThemeToggle />
+          <Suspense fallback={<BellButton due={0} />}>
+            <ReminderBell />
+          </Suspense>
           <Link href="/settings" className="sb-avatar-link sb-topbar-avatar" aria-label="Settings and profile">
             {/* The avatar waits for the session; the rest of the bar is in the static shell. */}
             <Suspense fallback={<span className="sb-avatar sb-avatar-md" aria-hidden="true" />}>
@@ -37,17 +40,19 @@ export function TopBar() {
   );
 }
 
-async function ShellStats() {
-  const { streak, revisionsDue } = await loadShellStats();
+async function StreakPill() {
+  const { streak } = await loadShellStats();
   return (
-    <>
-      <span className="sb-streak-pill">
-        <Icon name="flame" size={16} />
-        {streak > 0 ? `${streak}-day streak` : "No streak yet"}
-      </span>
-      <BellButton due={revisionsDue} />
-    </>
+    <span className="sb-streak-pill">
+      <Icon name="flame" size={16} />
+      {streak > 0 ? `${streak}-day streak` : "No streak yet"}
+    </span>
   );
+}
+
+async function ReminderBell() {
+  const { revisionsDue } = await loadShellStats();
+  return <BellButton due={revisionsDue} />;
 }
 
 function BellButton({ due }: { due: number }) {

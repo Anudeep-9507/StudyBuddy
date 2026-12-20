@@ -490,6 +490,7 @@ export type Database = {
           name: string
           position: number
           exam_date: string | null
+          exam_label: string | null
           archived_at: string | null
           created_at: string
           updated_at: string
@@ -500,6 +501,7 @@ export type Database = {
           name: string
           position?: number
           exam_date?: string | null
+          exam_label?: string | null
           archived_at?: string | null
           created_at?: string
           updated_at?: string
@@ -510,6 +512,7 @@ export type Database = {
           name?: string
           position?: number
           exam_date?: string | null
+          exam_label?: string | null
           archived_at?: string | null
           created_at?: string
           updated_at?: string
@@ -634,6 +637,10 @@ export type Database = {
       uncomplete_revision: {
         Args: { p_revision_id: string }
         Returns: Json
+      }
+      start_topic: {
+        Args: { p_topic_id: string }
+        Returns: undefined
       }
       find_profile_by_username: {
         Args: { p_username: string }
