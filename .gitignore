@@ -12,6 +12,14 @@
 
 # testing
 /coverage
+/playwright-report/
+/test-results/
+.vitest/
+
+# local tooling
+.vscode/
+.supabase/
+supabase/.temp/
 
 # next.js
 /.next/
