@@ -1,28 +1,64 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Button } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
+import { loadShellStats } from "@/lib/study-loop/server/shell";
 import { MainNav } from "./MainNav";
+import { ThemeToggle } from "./ThemeToggle";
 import { ViewerAvatar } from "./ViewerAvatar";
 
-/** Logo and name, the five tabs, then reminders and the user's avatar. No sidebar. */
+/**
+ * Studio top bar: logo on the left, the centred pill tabs (Revision and Calendar grouped), then the streak
+ * pill, theme switch, reminders and the student's avatar. Full width, white, with a hairline underneath.
+ */
 export function TopBar() {
   return (
-    <header className="sb-topbar">
-      <Link className="sb-brand" href="/today">
-        <Image src="/brand/studybuddy-icon.png" alt="" width={32} height={32} priority />
-        StudyBuddy
-      </Link>
-      <MainNav />
-      <div className="sb-topbar-end">
-        <Button variant="ghost" size="sm" icon="bell" aria-label="Reminders" />
-        <Link href="/settings" className="sb-avatar-link" aria-label="Settings and profile">
-          {/* The avatar waits for the session; the rest of the bar is in the static shell. */}
-          <Suspense fallback={<span className="sb-avatar sb-avatar-sm" aria-hidden="true" />}>
-            <ViewerAvatar />
-          </Suspense>
+    <header className="sb-header">
+      <div className="sb-topbar">
+        <Link className="sb-brand" href="/today">
+          <Image src="/brand/studybuddy-icon.png" alt="" width={32} height={32} priority />
+          StudyBuddy
         </Link>
+        <MainNav />
+        <div className="sb-topbar-end">
+          <Suspense fallback={<BellButton due={0} />}>
+            <ShellStats />
+          </Suspense>
+          <ThemeToggle />
+          <Link href="/settings" className="sb-avatar-link sb-topbar-avatar" aria-label="Settings and profile">
+            {/* The avatar waits for the session; the rest of the bar is in the static shell. */}
+            <Suspense fallback={<span className="sb-avatar sb-avatar-md" aria-hidden="true" />}>
+              <ViewerAvatar />
+            </Suspense>
+          </Link>
+        </div>
       </div>
     </header>
+  );
+}
+
+async function ShellStats() {
+  const { streak, revisionsDue } = await loadShellStats();
+  return (
+    <>
+      <span className="sb-streak-pill">
+        <Icon name="flame" size={16} />
+        {streak > 0 ? `${streak}-day streak` : "No streak yet"}
+      </span>
+      <BellButton due={revisionsDue} />
+    </>
+  );
+}
+
+function BellButton({ due }: { due: number }) {
+  return (
+    <Link
+      href="/revision"
+      className="sb-round-btn sb-round-btn-ink sb-bell"
+      aria-label={due ? `Reminders, ${due} ${due === 1 ? "revision" : "revisions"} due today` : "Reminders"}
+    >
+      <Icon name="bell" size={20} />
+      {due > 0 && <span className="sb-bell-dot" aria-hidden="true" />}
+    </Link>
   );
 }

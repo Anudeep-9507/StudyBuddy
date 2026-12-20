@@ -8,6 +8,7 @@ import {
   ChevronRight,
   CircleAlert,
   CircleCheck,
+  CloudRain,
   Clock,
   Coffee,
   Flame,
@@ -16,6 +17,7 @@ import {
   House,
   Lock,
   MessageCircle,
+  MicOff,
   Moon,
   Pause,
   Play,
@@ -30,6 +32,7 @@ import {
   Trophy,
   Users,
   Video,
+  VideoOff,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -73,6 +76,9 @@ const ICONS = {
   search: Search,
   sun: Sun,
   moon: Moon,
+  "cloud-rain": CloudRain,
+  "mic-off": MicOff,
+  "video-off": VideoOff,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

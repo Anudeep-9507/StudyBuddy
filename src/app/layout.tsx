@@ -6,6 +6,7 @@ import "@/styles/kit.css";
 import "@/styles/desk.css";
 import "@/styles/buddy.css";
 import "@/styles/app.css";
+import "@/styles/studio.css";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],

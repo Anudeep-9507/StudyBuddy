@@ -1,0 +1,97 @@
+/* Studio redesign (Stitch "Study Tracker Design System"): shared pieces every redesigned screen reuses.
+   Colours come from tokens.css; the few tints Stitch adds are defined here once, with dark values.
+   Tailwind equivalents from the Stitch HTML: canvas = --surface-200, card = --surface-100, ink/ink-muted,
+   border-subtle = --border, brand = --primary, brand-deep = --primary-deep, brand-tint = --primary-tint,
+   sidebar = --st-slab. Radii: rounded-xl = --st-radius-xl (24px), rounded-lg = --radius-lg, rounded-md = --radius-md. */
+:root, [data-theme="light"] {
+  --st-slab: #10223d;        /* "sidebar": the navy timer face and dark buttons. */
+  --st-slab-ink: #ffffff;    /* Text on the slab. */
+  --st-slab-muted: #cbd5e1;  /* slate-300 captions on the slab. */
+  --st-streak-tint: #fef3df;
+  --st-success-tint: #e3f3eb;
+  --st-danger-tint: #fdf4f4;
+  --st-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+  /* The goal card keeps its saturated blue in both themes. */
+  --st-goal: #1e5fd4;
+  --st-goal-deep: #163f8f;
+  --st-goal-tint: #dbe9fb;
+}
+[data-theme="dark"] {
+  --st-slab: #08111f;
+  --st-slab-ink: #eaf1fb;
+  --st-slab-muted: #a3b3c9;
+  --st-streak-tint: #3b2a12;
+  --st-success-tint: #12382a;
+  --st-danger-tint: #3d1c1f;
+  --st-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -2px rgba(0, 0, 0, 0.4);
+  --st-goal: #1e5fd4;
+  --st-goal-deep: #163f8f;
+  --st-goal-tint: #dbe9fb;
+}
+:root { --st-radius-xl: 24px; }
+
+/* Screens sit on the canvas; cards are white. */
+.sb-desk.sb-app { background: var(--surface-200); }
+
+/* The content frame: max-w-7xl, p-6 lg:p-8, gap-6. */
+.st-main { display: flex; flex-direction: column; gap: 24px; max-width: 1280px; width: 100%; margin: 0 auto; padding: 32px; box-sizing: border-box; }
+@media (max-width: 1023px) { .st-main { padding: 24px; } }
+
+/* bg-card border border-border-subtle rounded-xl p-6 */
+.st-card { background: var(--surface-100); border: 1px solid var(--border); border-radius: var(--st-radius-xl); padding: 24px; box-sizing: border-box; }
+.st-card-title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 800; color: var(--ink); }
+.st-meta { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+
+/* Subject chip: px-3 h-7 rounded-full bg-brand-tint text-brand text-xs font-bold */
+.st-chip { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: var(--radius-pill); background: var(--primary-tint); color: var(--primary); font: inherit; font-size: 12px; line-height: 16px; font-weight: 700; border: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+button.st-chip { cursor: pointer; }
+
+/* Small pill buttons (text-xs font-bold, rounded-full). */
+.st-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: var(--radius-pill); font: inherit; font-size: 12px; line-height: 16px; font-weight: 700; cursor: pointer; text-decoration: none; white-space: nowrap; transition: background-color 150ms, color 150ms; }
+.st-btn:focus-visible, .st-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.st-btn:disabled { opacity: 0.55; cursor: default; }
+.st-btn-primary { background: var(--primary); color: var(--on-primary); }
+.st-btn-primary:hover:not(:disabled) { background: var(--primary-deep); }
+.st-btn-tint { background: var(--primary-tint); color: var(--primary); }
+.st-btn-quiet { background: var(--surface-200); color: var(--ink-muted); font-weight: 600; }
+.st-btn-quiet:hover:not(:disabled) { color: var(--ink); }
+.st-btn-h7 { height: 28px; padding: 0 12px; }
+.st-btn-h8 { height: 32px; padding: 0 12px; }
+.st-btn-h9 { height: 36px; padding: 0 14px; }
+.st-link { color: var(--primary); font-weight: 700; text-decoration: none; }
+.st-link:hover { text-decoration: underline; }
+
+@keyframes st-pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.st-live-pulse { animation: st-pulse-dot 1600ms ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .st-live-pulse { animation: none; } }
+
+/* ---------- Top bar (header) ---------- */
+.sb-header { width: 100%; background: var(--surface-100); border-bottom: 1px solid var(--border); }
+.sb-header .sb-topbar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; height: 64px; max-width: 1280px; margin: 0 auto; padding: 0 32px; box-sizing: border-box; }
+.sb-header .sb-brand { justify-self: start; gap: 8px; font-size: 20px; line-height: 28px; letter-spacing: -0.025em; border-radius: var(--radius-sm); }
+.sb-header .sb-nav { justify-self: center; display: flex; align-items: center; gap: 6px; margin: 0; }
+.sb-header .sb-nav .sb-tab { display: inline-flex; align-items: center; height: 36px; padding: 0 16px; font-size: 14px; line-height: 20px; transition: background-color 150ms, color 150ms; }
+.sb-header .sb-nav .sb-tab:hover { background: var(--surface-200); }
+.sb-header .sb-nav .sb-tab[aria-current="page"] { color: var(--primary); background: var(--primary-tint); }
+.sb-tab-group { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--radius-pill); background: var(--surface-200); border: 1px solid var(--border); }
+.sb-header .sb-tab-group .sb-tab { height: 32px; padding: 0 14px; }
+.sb-header .sb-tab-group .sb-tab:hover { background: var(--surface-100); }
+.sb-header .sb-topbar-end { justify-self: end; margin: 0; display: flex; align-items: center; gap: 8px; }
+.sb-streak-pill { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; margin-right: 4px; border-radius: var(--radius-pill); background: var(--st-streak-tint); color: var(--ink); font-size: 12px; line-height: 16px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sb-streak-pill svg { color: var(--streak); }
+.sb-round-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 0; border-radius: var(--radius-pill); background: var(--surface-200); color: var(--ink-muted); cursor: pointer; transition: background-color 150ms, color 150ms; text-decoration: none; }
+.sb-round-btn-ink { color: var(--ink); }
+.sb-round-btn:hover { background: var(--primary-tint); color: var(--primary); }
+.sb-round-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.sb-bell-dot { position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: var(--radius-pill); background: var(--primary); }
+.sb-topbar-avatar { margin-left: 4px; }
+.sb-topbar-avatar .sb-avatar { width: 40px; height: 40px; font-size: 14px; font-weight: 700; box-shadow: 0 0 0 2px var(--surface-100), 0 0 0 4px var(--primary); }
+@media (max-width: 1023px) { .sb-header .sb-topbar { padding: 0 24px; } }
+/* Below md the pills hide (the bottom tab bar takes over) and the bar becomes logo | controls. */
+@media (max-width: 767px) {
+  .sb-header .sb-topbar { display: flex; justify-content: space-between; }
+  .sb-header .sb-nav { display: none; }
+}
+@media (max-width: 639px) { .sb-streak-pill { display: none; } }
+/* The pills show from md (768px) up, so the bottom tab bar is only for phones. */
+@media (min-width: 768px) { .sb-tabbar { display: none; } }

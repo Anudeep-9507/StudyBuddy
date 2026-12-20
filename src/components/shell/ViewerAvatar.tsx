@@ -5,5 +5,5 @@ import { useViewer } from "./ViewerProvider";
 
 export function ViewerAvatar() {
   const viewer = useViewer();
-  return <Avatar name={viewer.name} src={viewer.avatarUrl} size="sm" />;
+  return <Avatar name={viewer.name} src={viewer.avatarUrl} size="md" />;
 }

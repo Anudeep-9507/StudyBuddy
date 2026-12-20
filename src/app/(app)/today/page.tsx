@@ -4,7 +4,7 @@ import { ZoneHead } from "@/components/shell/ZoneHead";
 import { Toaster } from "@/components/study-loop/Toaster";
 import { Skeleton } from "@/components/ui";
 import { loadToday } from "@/lib/study-loop/server/queries";
-import { TodayDesk } from "./TodayDesk";
+import { TodayStudio } from "./TodayStudio";
 
 export const metadata: Metadata = { title: "Today" };
 
@@ -24,7 +24,7 @@ export default function TodayPage() {
 
 async function TodayLoaded() {
   const data = await loadToday();
-  return <TodayDesk data={data} />;
+  return <TodayStudio data={data} />;
 }
 
 function TodayLoading() {

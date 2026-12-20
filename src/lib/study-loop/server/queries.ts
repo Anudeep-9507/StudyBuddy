@@ -76,6 +76,7 @@ export async function loadChoices(supabase: Client): Promise<FocusChoice[]> {
 }
 
 export interface TodayData {
+  viewerName: string;
   timeZone: string;
   today: string;
   serverNow: number;
@@ -189,6 +190,7 @@ export async function loadToday(): Promise<TodayData> {
   const choices = buildChoices(subjectRows.data ?? [], topicRows.data ?? []);
 
   return {
+    viewerName: viewer.name,
     choices,
     timeZone,
     today,
