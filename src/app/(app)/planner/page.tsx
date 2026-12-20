@@ -1,27 +1,34 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Screen } from "@/components/shell/Screen";
 import { Toaster } from "@/components/study-loop/Toaster";
 import { Skeleton } from "@/components/ui";
-import { loadPlanner } from "@/lib/study-loop/server/planner";
-import { PlannerView } from "./PlannerView";
+import { loadCalendar } from "@/lib/study-loop/server/calendar";
+import { CalendarStudio } from "./CalendarStudio";
 
-export const metadata: Metadata = { title: "Planner" };
+export const metadata: Metadata = { title: "Calendar" };
 
-export default function PlannerPage({ searchParams }: PageProps<"/planner">) {
+/** Calendar: the Stitch "StudyBuddy — Calendar" screen. The top bar's Calendar tab points here. */
+export default function CalendarPage() {
   return (
-    <Screen wide title="Planner" lead="To-dos, study targets and the blocks that make up your day.">
-      <Toaster>
-        <Suspense fallback={<Skeleton lines={6} label="Loading your plan" />}>
-          <PlannerLoaded searchParams={searchParams} />
-        </Suspense>
-      </Toaster>
-    </Screen>
+    <Toaster>
+      <Suspense fallback={<CalendarLoading />}>
+        <CalendarLoaded />
+      </Suspense>
+    </Toaster>
   );
 }
 
-async function PlannerLoaded({ searchParams }: { searchParams: PageProps<"/planner">["searchParams"] }) {
-  const { date } = await searchParams;
-  const data = await loadPlanner(typeof date === "string" ? date : undefined);
-  return <PlannerView data={data} />;
+async function CalendarLoaded() {
+  const data = await loadCalendar();
+  return <CalendarStudio data={data} />;
+}
+
+function CalendarLoading() {
+  return (
+    <main id="main" className="st-main" aria-busy="true">
+      <div className="st-card">
+        <Skeleton lines={6} label="Loading your calendar" />
+      </div>
+    </main>
+  );
 }

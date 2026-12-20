@@ -1,0 +1,84 @@
+import "server-only";
+import { getViewer } from "@/lib/auth/viewer";
+import { createClient } from "@/lib/supabase/server";
+import type { CalendarEntry } from "../calendar";
+import { localDate, type ISODate } from "../dates";
+import { DEFAULT_LADDER } from "../ladder";
+
+export interface CalendarTopic {
+  id: string;
+  name: string;
+  subjectId: string;
+}
+
+export interface CalendarData {
+  today: ISODate;
+  /** The student's revision ladder (profiles.revision_ladder): day offsets for rounds 1..n. */
+  ladder: number[];
+  subjects: { id: string; name: string }[];
+  topics: CalendarTopic[];
+  entries: CalendarEntry[];
+}
+
+type Embedded<T> = T | T[] | null | undefined;
+const one = <T,>(x: Embedded<T>): T | null => (Array.isArray(x) ? (x[0] ?? null) : (x ?? null));
+
+interface RevisionRow {
+  id: string;
+  topic_id: string;
+  round: number;
+  total_rounds: number;
+  due_on: string;
+  completed_at: string | null;
+  topics: Embedded<{ name: string; chapters: Embedded<{ subject_id: string; subjects: Embedded<{ name: string }> }> }>;
+}
+
+/** Every revision round of the student (open ones on their due day, revised ones on the day they were revised). */
+export async function loadCalendar(): Promise<CalendarData> {
+  const [viewer, supabase] = await Promise.all([getViewer(), createClient()]);
+  const timeZone = viewer.timezone || "UTC";
+  const today = localDate(new Date(), timeZone);
+
+  const [profile, subjects, chapters, topics, revisions] = await Promise.all([
+    supabase.from("profiles").select("revision_ladder").eq("id", viewer.id).maybeSingle(),
+    supabase.from("subjects").select("id, name").is("archived_at", null).order("position").order("created_at"),
+    supabase.from("chapters").select("id, subject_id").order("position"),
+    supabase.from("topics").select("id, chapter_id, name").order("position").order("created_at"),
+    supabase
+      .from("revisions")
+      .select("id, topic_id, round, total_rounds, due_on, completed_at, topics(name, chapters(subject_id, subjects(name)))")
+      .order("due_on")
+      .order("round"),
+  ]);
+
+  const subjectOfChapter = new Map((chapters.data ?? []).map((c) => [c.id as string, c.subject_id as string]));
+  const liveSubjects = new Set((subjects.data ?? []).map((s) => s.id as string));
+
+  const entries: CalendarEntry[] = ((revisions.data ?? []) as RevisionRow[]).map((r) => {
+    const topic = one(r.topics);
+    const chapter = one(topic?.chapters);
+    return {
+      id: r.id,
+      topicId: r.topic_id,
+      topic: topic?.name ?? "Topic",
+      subjectId: chapter?.subject_id ?? null,
+      subject: one(chapter?.subjects)?.name ?? null,
+      round: r.round,
+      totalRounds: r.total_rounds,
+      date: r.completed_at ? localDate(new Date(r.completed_at), timeZone) : r.due_on,
+      done: r.completed_at !== null,
+    };
+  });
+
+  const ladder = (profile.data?.revision_ladder as number[] | null | undefined) ?? [...DEFAULT_LADDER];
+
+  return {
+    today,
+    ladder: ladder.length ? ladder : [...DEFAULT_LADDER],
+    subjects: (subjects.data ?? []).map((s) => ({ id: s.id as string, name: s.name as string })),
+    topics: (topics.data ?? [])
+      .map((t) => ({ id: t.id as string, name: t.name as string, subjectId: subjectOfChapter.get(t.chapter_id as string) ?? "" }))
+      .filter((t) => liveSubjects.has(t.subjectId)),
+    entries,
+  };
+}

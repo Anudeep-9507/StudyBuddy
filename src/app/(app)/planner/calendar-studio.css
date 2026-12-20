@@ -1,0 +1,116 @@
+/* Calendar, from the Stitch screen "StudyBuddy — Calendar". Shared pieces (st-main, tints) are in styles/studio.css.
+   Tailwind mapping: canvas = --surface-200, card = --surface-100, brand = --primary, border-subtle = --border. */
+
+.st-calendar { font-family: var(--font-sans); color: var(--ink); }
+.st-calendar h1, .st-calendar h2, .st-calendar p { margin: 0; }
+
+/* Dots: w-2 h-2 rounded-full (w-2.5 in the legend). */
+.st-dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: var(--radius-pill); }
+.st-dot-lg { width: 10px; height: 10px; }
+.st-dot-brand { background: var(--primary); }
+.st-dot-streak { background: var(--streak); }
+.st-dot-sky { background: var(--sky); }
+.st-dot-success { background: var(--success); }
+
+/* ---------- Page header row ---------- */
+.stc-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.stc-head-title, .stc-head-tools { display: flex; flex-wrap: wrap; align-items: center; }
+.stc-head-title { gap: 12px; }
+.stc-head-tools { gap: 8px; }
+.stc-h1 { font-size: 24px; line-height: 32px; font-weight: 800; letter-spacing: -0.025em; color: var(--ink); }
+.stc-due-pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: var(--radius-pill); background: var(--st-streak-tint); color: var(--ink); font-size: 12px; line-height: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.stc-select, .stc-input {
+  appearance: none; box-sizing: border-box; font: inherit; color: var(--ink); border: 1px solid var(--border); outline: none;
+}
+.stc-select:focus, .stc-input:focus { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+select.stc-select, select.stc-input {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+  background-repeat: no-repeat; background-position: right 8px center; background-size: 24px 24px; cursor: pointer;
+}
+.stc-select { height: 40px; padding: 0 32px 0 14px; border-radius: var(--radius-md); background-color: var(--surface-100); font-size: 12px; line-height: 16px; font-weight: 700; }
+.stc-today-btn { height: 40px; padding: 0 16px; border-radius: var(--radius-md); background: var(--surface-100); border: 1px solid var(--border); color: var(--ink); font: inherit; font-size: 12px; line-height: 16px; font-weight: 700; cursor: pointer; transition: background-color 150ms, color 150ms, border-color 150ms; }
+.stc-today-btn:hover { background: var(--primary-tint); color: var(--primary); border-color: var(--primary); }
+
+/* ---------- Calendar (8/12) + day panel (4/12) from xl ---------- */
+.stc-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; }
+/* grid-cols-12 with col-span-8 / col-span-4, so the 24px gaps fall exactly where Stitch puts them. */
+@media (min-width: 1280px) {
+  .stc-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .stc-month { grid-column: span 8 / span 8; }
+  .stc-aside { grid-column: span 4 / span 4; }
+}
+
+.stc-month { background: var(--surface-100); border: 1px solid var(--border); border-radius: var(--st-radius-xl); overflow: hidden; }
+.stc-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+.stc-month-nav { display: flex; align-items: center; gap: 8px; }
+.stc-nav-btn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: var(--radius-pill); background: var(--surface-200); color: var(--ink-muted); cursor: pointer; transition: background-color 150ms, color 150ms; }
+.stc-nav-btn:hover { background: var(--primary-tint); color: var(--primary); }
+.stc-month-title { box-sizing: border-box; min-width: 140px; padding: 0 8px; text-align: center; font-size: 16px; line-height: 24px; font-weight: 800; color: var(--ink); }
+.stc-legend { display: flex; align-items: center; gap: 16px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-muted); }
+.stc-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+
+.stc-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--surface-200) 60%, transparent); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); text-align: center; line-height: 1.5; }
+.stc-weekdays > div { padding: 10px 0; }
+
+/* divide-x divide-y: every cell after the first gets a top and a left hairline. */
+.stc-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.stc-days > .stc-day + .stc-day { border-top: 1px solid var(--border); border-left: 1px solid var(--border); }
+.stc-day { display: flex; flex-direction: column; gap: 6px; min-height: 106px; min-width: 0; padding: 8px; box-sizing: border-box; margin: 0; border: 0; border-radius: 0; background: var(--surface-100); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background-color 150ms; }
+.stc-day:hover { background: color-mix(in srgb, var(--surface-200) 60%, var(--surface-100)); }
+.stc-day.is-today { background: color-mix(in srgb, var(--primary-tint) 15%, var(--surface-100)); }
+.stc-day.is-today:hover { background: color-mix(in srgb, var(--surface-200) 70%, var(--surface-100)); }
+.stc-day.is-selected { background: color-mix(in srgb, var(--primary-tint) 35%, var(--surface-100)); box-shadow: inset 0 0 0 2px var(--primary); }
+.stc-day:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.stc-day-pad { background: color-mix(in srgb, var(--surface-200) 40%, var(--surface-100)); cursor: default; }
+.stc-day-pad:hover { background: color-mix(in srgb, var(--surface-200) 40%, var(--surface-100)); }
+.stc-day-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.stc-day-num { font-size: 12px; line-height: 16px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+.stc-day-num.is-selected { color: var(--primary); }
+.stc-day-num.is-today { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: var(--radius-pill); background: var(--primary); color: var(--surface-100); }
+.stc-day-count { font-size: 10px; line-height: 14px; font-weight: 700; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.stc-chips { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.stc-chip { display: block; padding: 2px 6px; border-radius: var(--radius-sm); font-size: 11px; line-height: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stc-chip-upcoming { background: var(--primary-tint); color: var(--primary); }
+.stc-chip-due { background: var(--st-streak-tint); color: var(--ink); }
+.stc-chip-done { background: var(--st-success-tint); color: var(--success); text-decoration: line-through; }
+.stc-more { padding: 0 4px; font-size: 10px; line-height: 14px; font-weight: 700; color: var(--ink-muted); }
+
+/* ---------- Selected day panel ---------- */
+.stc-aside { display: flex; flex-direction: column; gap: 16px; padding: 20px; background: var(--surface-100); border: 1px solid var(--border); border-radius: var(--st-radius-xl); }
+.stc-aside-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.stc-eyebrow { display: block; font-size: 11px; line-height: 24px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--primary); }
+.stc-aside-title { margin-top: 2px !important; font-size: 18px; line-height: 28px; font-weight: 800; color: var(--ink); }
+.stc-count-pill { display: inline-flex; align-items: center; flex: none; height: 24px; padding: 0 10px; border-radius: var(--radius-pill); background: var(--surface-200); color: var(--ink-muted); font-size: 12px; line-height: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.stc-items { display: flex; flex-direction: column; gap: 10px; }
+.stc-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border-radius: var(--radius-lg); border: 1px solid var(--border); background: var(--surface-100); transition: background-color 150ms; }
+.stc-item.is-done { background: color-mix(in srgb, var(--surface-200) 60%, transparent); }
+.stc-item-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.stc-item-meta { display: flex; align-items: center; gap: 6px; font-size: 11px; line-height: 16px; font-weight: 700; color: var(--ink-muted); }
+.stc-item-topic { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stc-item.is-done .stc-item-topic { color: var(--ink-muted); text-decoration: line-through; }
+.stc-check { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px; padding: 0; border-radius: var(--radius-pill); border: 1px solid var(--border); background: var(--surface-200); color: var(--ink-muted); cursor: pointer; transition: background-color 150ms, color 150ms, border-color 150ms; }
+.stc-check:hover { border-color: var(--primary); color: var(--primary); }
+.stc-check.is-done, .stc-check.is-done:hover { background: var(--success); border-color: var(--success); color: var(--surface-100); cursor: default; }
+.stc-check:focus-visible, .stc-nav-btn:focus-visible, .stc-today-btn:focus-visible, .stc-add-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.stc-empty { padding: 32px 16px; text-align: center; border-radius: var(--radius-lg); background: color-mix(in srgb, var(--surface-200) 70%, transparent); border: 1px dashed var(--border); }
+.stc-empty-title { font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-muted); }
+.stc-empty-body { margin-top: 4px !important; font-size: 11px; line-height: 16px; font-weight: 500; color: var(--ink-muted); }
+
+.stc-add { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); }
+.stc-add-label { font-size: 12px; line-height: 16px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); }
+.stc-add-row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.stc-add-row { display: flex; align-items: center; gap: 8px; }
+.stc-input { height: 36px; min-width: 0; padding: 0 10px; border-radius: var(--radius-sm); background-color: var(--surface-200); font-size: 12px; line-height: 16px; font-weight: 600; }
+select.stc-input { padding-right: 32px; }
+.stc-input-grow { flex: 1; padding: 0 12px; font-weight: 400; }
+.stc-input::placeholder { color: var(--ink-muted); }
+.stc-add-btn { flex: none; height: 36px; padding: 0 14px; border: 0; border-radius: var(--radius-sm); background: var(--primary); color: var(--surface-100); font: inherit; font-size: 12px; line-height: 16px; font-weight: 700; cursor: pointer; transition: background-color 150ms; }
+.stc-add-btn:hover:not(:disabled) { background: var(--primary-deep); }
+.stc-add-btn:disabled { opacity: 0.55; cursor: default; }
+
+@media (prefers-reduced-motion: reduce) {
+  .st-calendar * { transition-duration: 0ms !important; }
+}
