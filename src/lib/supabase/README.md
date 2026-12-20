@@ -14,6 +14,6 @@ The signed-in student is read once per request with `getViewer()` from `src/lib/
 ## Supabase project settings
 
 In the Supabase dashboard under Authentication > URL Configuration, set the Site URL to the app's URL and add
-`<app URL>/auth/confirm` to the redirect URLs (for local development, `http://localhost:3000/auth/confirm`). Email
+`<app URL>/auth/confirm` to the redirect URLs (for local development, `http://localhost:3100/auth/confirm`). Email
 links for sign-up confirmation, sign-in links and password reset all land on `/auth/confirm`, which accepts both the
 PKCE `code` and the `token_hash` link formats.

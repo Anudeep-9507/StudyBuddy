@@ -10,7 +10,7 @@ come in later workstreams.
 
 ```bash
 npm install
-npm run dev        # http://localhost:3000 (redirects to /today)
+npm run dev        # http://localhost:3100 (redirects to /today)
 ```
 
 Checks, also run in CI on every pull request:

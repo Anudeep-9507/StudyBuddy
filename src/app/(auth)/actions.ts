@@ -41,7 +41,7 @@ async function origin(): Promise<string> {
   if (fromHeader) return fromHeader;
   const host = h.get("x-forwarded-host") ?? h.get("host");
   const proto = h.get("x-forwarded-proto") ?? "https";
-  return host ? `${proto}://${host}` : (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000");
+  return host ? `${proto}://${host}` : (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3100");
 }
 
 function confirmUrl(base: string, next: string): string {
