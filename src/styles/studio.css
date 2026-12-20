@@ -87,6 +87,13 @@ button.st-chip { cursor: pointer; }
 .sb-topbar-avatar { margin-left: 4px; }
 .sb-topbar-avatar .sb-avatar { width: 40px; height: 40px; font-size: 14px; font-weight: 700; box-shadow: 0 0 0 2px var(--surface-100), 0 0 0 4px var(--primary); }
 @media (max-width: 1023px) { .sb-header .sb-topbar { padding: 0 24px; } }
+/* Small tablets: tighten the bar so it never runs wider than the screen. */
+@media (max-width: 959px) {
+  .sb-header .sb-topbar { gap: 8px; }
+  .sb-header .sb-nav { gap: 2px; }
+  .sb-header .sb-nav .sb-tab, .sb-header .sb-tab-group .sb-tab { padding: 0 10px; }
+  .sb-streak-pill { display: none; }
+}
 /* Below md the pills hide (the bottom tab bar takes over) and the bar becomes logo | controls. */
 @media (max-width: 767px) {
   .sb-header .sb-topbar { display: flex; justify-content: space-between; }

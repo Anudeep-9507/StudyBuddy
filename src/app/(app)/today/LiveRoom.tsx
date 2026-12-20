@@ -106,10 +106,13 @@ export function LiveRoom({ viewerName, subject }: { viewerName: string; subject:
           <div key={`${room.name}-${s.name}`} className={i === 0 ? "st-tile is-you" : "st-tile"}>
             <Image src="/rooms/default-avatar.png" alt={`${s.name} default profile`} width={40} height={40} className="st-tile-img" />
             <div className="st-tile-bar">
-              <div className="st-tile-name">
-                <span className={`st-tile-dot is-${s.dot}`} aria-hidden="true" />
-                <span className="st-truncate">
-                  {s.name} · {s.subject}
+              <div className="st-tile-label">
+                <span className="st-tile-name">
+                  <span className={`st-tile-dot is-${s.dot}`} aria-hidden="true" />
+                  <span className="st-truncate">{s.name}</span>
+                </span>
+                <span className="st-truncate st-tile-subject" title={s.subject}>
+                  {s.subject}
                 </span>
               </div>
               <Icon name="mic-off" size={14} className="st-tile-mic" />
