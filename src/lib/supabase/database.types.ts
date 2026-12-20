@@ -534,6 +534,7 @@ export type Database = {
           chapter_id: string
           parent_topic_id: string | null
           name: string
+          note: string | null
           position: number
           status: string
           studied_at: string | null
@@ -546,6 +547,7 @@ export type Database = {
           chapter_id: string
           parent_topic_id?: string | null
           name: string
+          note?: string | null
           position?: number
           status?: string
           studied_at?: string | null
@@ -558,6 +560,7 @@ export type Database = {
           chapter_id?: string
           parent_topic_id?: string | null
           name?: string
+          note?: string | null
           position?: number
           status?: string
           studied_at?: string | null
@@ -630,6 +633,10 @@ export type Database = {
       uncomplete_topic: {
         Args: { p_topic_id: string }
         Returns: undefined
+      }
+      uncomplete_revision: {
+        Args: { p_revision_id: string }
+        Returns: Json
       }
       start_topic: {
         Args: { p_topic_id: string }
