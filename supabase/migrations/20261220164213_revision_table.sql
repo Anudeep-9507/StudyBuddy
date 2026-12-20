@@ -6,6 +6,15 @@
 --    latest revised round of a topic can be undone, so rounds stay in order.
 --    The round opens again on its own due date, and the later open rounds
 --    move back so the next one keeps the ladder's gap from it.
+-- 3. The revision ladder becomes 1, 3, 7, 21 days (four reps), as in the
+--    design (Anudeep, 2026-12-20). Profiles still on the old default move to
+--    it; topics already scheduled keep the rounds they have.
+
+alter table public.profiles
+  alter column revision_ladder set default '{1,3,7,21}';
+update public.profiles
+  set revision_ladder = '{1,3,7,21}'
+  where revision_ladder = '{1,3,7,14,30}';
 
 alter table public.topics
   add column note text check (char_length(note) <= 140);

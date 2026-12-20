@@ -31,6 +31,8 @@ begin;
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000d';
 
+-- Dev keeps the five-round ladder these checks were written for.
+update profiles set revision_ladder = '{1,3,7,14,30}' where id = auth.uid();
 insert into subjects (id, name) values ('1d000000-0000-0000-0000-000000000001', 'Chemistry');
 insert into chapters (id, subject_id, name) values
   ('2d000000-0000-0000-0000-000000000001', '1d000000-0000-0000-0000-000000000001', 'Thermochemistry');

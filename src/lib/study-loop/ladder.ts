@@ -5,7 +5,7 @@ import { addDays, daysBetween, type ISODate } from "./dates";
  * supabase/migrations/20261219190822_study_loop.sql (complete_topic, complete_revision), which are the source of
  * truth; the app uses these for optimistic updates and Toast copy.
  */
-export const DEFAULT_LADDER: readonly number[] = [1, 3, 7, 14, 30];
+export const DEFAULT_LADDER: readonly number[] = [1, 3, 7, 21];
 
 export type RevisionOutcome = "got_it" | "shaky";
 
