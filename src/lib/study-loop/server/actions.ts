@@ -25,6 +25,7 @@ function fail(error: { message?: string; code?: string } | null, fallback = TRY_
 }
 
 function refreshStudyScreens() {
+  revalidatePath("/today");
   revalidatePath("/syllabus");
   revalidatePath("/revision");
   revalidatePath("/planner");

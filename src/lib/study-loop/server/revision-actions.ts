@@ -17,6 +17,7 @@ function refreshStudy() {
   revalidatePath("/today");
   revalidatePath("/syllabus");
   revalidatePath("/revision");
+  revalidatePath("/planner");
   refresh();
 }
 

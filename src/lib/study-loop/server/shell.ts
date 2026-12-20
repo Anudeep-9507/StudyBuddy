@@ -8,7 +8,7 @@ import { streakLength } from "../today";
 export interface ShellStats {
   /** Consecutive days the daily goal was met (see streakLength). */
   streak: number;
-  /** Revisions due today or overdue: the dot on the reminders bell. */
+  /** Topics with a revision due today or overdue: the dot on the reminders bell. */
   revisionsDue: number;
 }
 
@@ -18,12 +18,12 @@ export const loadShellStats = cache(async (): Promise<ShellStats> => {
   const today = localDate(new Date(), viewer.timezone || "UTC");
   const [progress, due] = await Promise.all([
     supabase.from("daily_progress").select("day, focus_minutes, goal_minutes").gte("day", addDays(today, -400)),
-    supabase.from("revisions").select("id", { count: "exact", head: true }).is("completed_at", null).lte("due_on", today),
+    supabase.from("revisions").select("topic_id").is("completed_at", null).lte("due_on", today),
   ]);
   const days = (progress.data ?? []).map((d) => ({
     day: d.day as string,
     focusMinutes: Number(d.focus_minutes) || 0,
     goalMinutes: Number(d.goal_minutes) || 0,
   }));
-  return { streak: streakLength(days, today), revisionsDue: due.count ?? 0 };
+  return { streak: streakLength(days, today), revisionsDue: new Set((due.data ?? []).map((r) => r.topic_id)).size };
 });

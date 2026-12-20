@@ -249,24 +249,42 @@ export function RoomsStudio({ viewerName }: { viewerName: string }) {
   const [camOn, setCamOn] = useState(false);
   const stream = useRef<MediaStream | null>(null);
   const video = useRef<HTMLVideoElement | null>(null);
+  /** False once the screen is left, so a camera allowed after that is switched straight off. */
+  const here = useRef(true);
+  const asking = useRef(false);
   async function toggleCam() {
+    if (asking.current) return;
     if (camOn) {
       stream.current?.getTracks().forEach((t) => t.stop());
       stream.current = null;
       setCamOn(false);
       return;
     }
+    asking.current = true;
     try {
-      stream.current = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      const camera = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      if (!here.current) {
+        camera.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      stream.current = camera;
       setCamOn(true);
     } catch {
       toaster.show({ tone: "danger", title: "Camera unavailable", body: "Allow camera access in your browser to show your desk." });
+    } finally {
+      asking.current = false;
     }
   }
   useEffect(() => {
     if (camOn && video.current && stream.current) video.current.srcObject = stream.current;
   }, [camOn]);
-  useEffect(() => () => stream.current?.getTracks().forEach((t) => t.stop()), []);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+      stream.current?.getTracks().forEach((t) => t.stop());
+    };
+  }, []);
 
   const [rainOn, toggleRain] = useRain();
   const [reminded, setReminded] = useState<Record<string, boolean>>({});

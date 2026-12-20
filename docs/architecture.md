@@ -87,13 +87,13 @@ profiles 1─1 shared_status              (what friends and group mates see)
 
 **profiles**: display name, optional unique `username` (for finding
 friends), `timezone` (IANA, validated), `daily_goal_minutes` (default 120),
-`revision_ladder` (default `{1,3,7,14,30}` days after studying),
+`revision_ladder` (default `{1,3,7,21}` days after studying),
 `week_starts_on`, `theme`, `buddy_muted`, `buddy_hidden`, `onboarded_at`.
 
 **subjects / chapters / topics**: ordered by `position`. A subtopic is a
 topic with `parent_topic_id`; a trigger keeps it to one level and in its
 topic's chapter, and moving a topic moves its subtopics. Topic `status` is
-`not_started | studied | revised` with `studied_at`. `subjects.exam_date`
+`not_started | in_progress | studied | revised` with `studied_at`. `subjects.exam_date`
 and `archived_at` support exam aspirants and finished subjects.
 
 **chapter_coverage / subject_coverage** (views): top-level topics count
@@ -152,7 +152,7 @@ and is published to Realtime.
 | --- | --- | --- |
 | `find_profile_by_username(text)` | this migration set | look up one person to befriend |
 | `join_group(text)` | this migration set | join a group by invite code, respecting its size |
-| `complete_topic`, `uncomplete_topic`, `complete_revision` | study loop | mark done and schedule or shift revisions atomically |
+| `start_topic`, `complete_topic`, `uncomplete_topic`, `complete_revision`, `uncomplete_revision` | study loop | mark done and schedule or shift revisions atomically |
 
 ## Decisions left for later phases
 

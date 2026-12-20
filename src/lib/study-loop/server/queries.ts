@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { addDays, localDate } from "../dates";
 import { buildRevisionInbox, type OpenRevision, type RevisionInbox } from "../revisions";
 import { timerFromRow, type OpenSession } from "../session";
+import { must, selectAll } from "./read";
 import { buildAgenda, buildDaySummary, type AgendaEntry, type DaySummary, type PlanItem } from "../today";
 
 type Client = SupabaseClient<Database>;
@@ -112,12 +113,20 @@ export async function loadToday(): Promise<TodayData> {
     supabase.from("subject_coverage").select("subject_id, chapters_total, chapters_studied, chapters_revised, topics_total, topics_studied, topics_revised"),
     supabase.from("subjects").select("id, name, position").is("archived_at", null).order("position").order("created_at"),
     loadOpenSession(supabase),
-    supabase.from("topics").select("id, name, parent_topic_id, chapters(name, subject_id, position)").order("position"),
+    selectAll((from, to) =>
+      supabase
+        .from("topics")
+        .select("id, name, parent_topic_id, chapters(name, subject_id, position)")
+        .order("position")
+        .order("created_at")
+        .order("id")
+        .range(from, to),
+    ),
     supabase.from("daily_targets").select("goal_minutes").eq("day", today).maybeSingle(),
   ]);
-  const goalMinutes = target.data?.goal_minutes ?? viewer.dailyGoalMinutes;
+  const goalMinutes = must(target)?.goal_minutes ?? viewer.dailyGoalMinutes;
 
-  const planItems: PlanItem[] = (plan.data ?? []).map((p) => ({
+  const planItems: PlanItem[] = (must(plan) ?? []).map((p) => ({
     id: p.id,
     kind: p.kind as PlanItem["kind"],
     title: p.title,
@@ -132,7 +141,7 @@ export async function loadToday(): Promise<TodayData> {
     topic: one(p.topics)?.name ?? null,
   }));
 
-  const open: OpenRevision[] = (revisions.data ?? []).map((r) => {
+  const open: OpenRevision[] = (must(revisions) ?? []).map((r) => {
     const topic = one(r.topics);
     const chapter = one(topic?.chapters);
     return {
@@ -147,7 +156,7 @@ export async function loadToday(): Promise<TodayData> {
     };
   });
 
-  const historyDays = (history.data ?? []).map((d) => ({
+  const historyDays = (must(history) ?? []).map((d) => ({
     day: d.day as string,
     focusMinutes: Number(d.focus_minutes) || 0,
     goalMinutes: Number(d.goal_minutes) || 0,
@@ -158,7 +167,7 @@ export async function loadToday(): Promise<TodayData> {
     timeZone,
     name: viewer.name,
     goalMinutes,
-    sessions: (sessions.data ?? []).map((s) => ({
+    sessions: (must(sessions) ?? []).map((s) => ({
       focusSeconds: s.focus_seconds,
       ended: s.ended_at != null,
       planItemId: s.plan_item_id,
@@ -173,8 +182,8 @@ export async function loadToday(): Promise<TodayData> {
     thisWeek.filter((d) => d.goalMinutes > 0 && d.focusMinutes >= d.goalMinutes).length +
     (day.status === "done" && day.doneMinutes > 0 ? 1 : 0);
 
-  const coverageById = new Map((coverage.data ?? []).map((c) => [c.subject_id, c]));
-  const subjects: WeekSubject[] = (subjectRows.data ?? []).map((s) => {
+  const coverageById = new Map((must(coverage) ?? []).map((c) => [c.subject_id, c]));
+  const subjects: WeekSubject[] = (must(subjectRows) ?? []).map((s) => {
     const c = coverageById.get(s.id);
     const chapters = Number(c?.chapters_total) || 0;
     const byChapters = chapters > 0 && chapters <= 40;
@@ -187,7 +196,7 @@ export async function loadToday(): Promise<TodayData> {
     };
   });
 
-  const choices = buildChoices(subjectRows.data ?? [], topicRows.data ?? []);
+  const choices = buildChoices(subjectRows.data ?? [], topicRows);
 
   return {
     viewerName: viewer.name,

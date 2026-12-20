@@ -41,6 +41,15 @@ import "./today-studio.css";
 
 /** Revisions run as one 25-minute focus block. */
 const REVISION_MINUTES = 25;
+/** Wait between automatic tries to save a session that has run out. */
+const AUTO_FINISH_RETRY_MS = 15_000;
+
+/** The timer a plan block runs: its own length, or a Pomodoro when it has none. */
+function blockPlan(p: AgendaEntry["planItem"]): Pick<StartSessionInput, "technique" | "segments"> {
+  if (p.kind === "break") return { technique: "custom", segments: [{ kind: "break", minutes: p.durationMinutes || 5 }] };
+  if (p.durationMinutes) return { technique: "custom", segments: customPlan(p.durationMinutes) };
+  return { technique: "pomodoro", segments: pomodoroPlan() };
+}
 
 interface Target extends StartSessionInput {
   subject?: string | null;
@@ -63,6 +72,8 @@ export function TodayStudio({ data }: { data: TodayData }) {
   const eventId = useRef(0);
   const finishing = useRef(false);
   const lastSegment = useRef<number | null>(null);
+  /** When the timer last tried to finish on its own, so a failed save is retried calmly, not every second. */
+  const autoFinish = useRef<{ id: string; at: number } | null>(null);
 
   const emit = useCallback((type: BuddyEvent["type"], say?: string) => {
     eventId.current += 1;
@@ -158,8 +169,14 @@ export function TodayStudio({ data }: { data: TodayData }) {
     const v = computeTimer(session.timer, serverClock.now());
     if (v.status !== "running") return;
     if (v.finished) {
-      chime();
-      notify("Session done", "Nice work. Your time is logged.");
+      const tried = autoFinish.current?.id === session.id ? autoFinish.current : null;
+      const at = serverClock.now();
+      if (tried && at - tried.at < AUTO_FINISH_RETRY_MS) return;
+      autoFinish.current = { id: session.id, at };
+      if (!tried) {
+        chime();
+        notify("Session done", "Nice work. Your time is being logged.");
+      }
       void finish();
       return;
     }
@@ -226,6 +243,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
   );
 
   const nextBlock = data.agenda.find((a) => a.status === "next");
+  const nextDue = data.inbox.due[0] ?? data.inbox.overdue[0];
 
   const names = (subjectId: string | null, topicId: string | null) => {
     const subj = data.choices.find((c) => c.id === subjectId);
@@ -262,23 +280,14 @@ export function TodayStudio({ data }: { data: TodayData }) {
       });
     }
     if (nextBlock) return startBlock(nextBlock);
-    const due = data.inbox.due[0] ?? data.inbox.overdue[0];
-    if (due) return startRevision(due);
+    if (nextDue) return startRevision(nextDue);
     return start({ technique: "pomodoro", segments: pomodoroPlan() });
   };
 
   const startBlock = (a: AgendaEntry) => {
     const p = a.planItem;
-    const minutes = p.durationMinutes ?? 0;
-    const segments =
-      p.kind === "break"
-        ? [{ kind: "break" as const, minutes: minutes || 5 }]
-        : minutes
-          ? customPlan(minutes)
-          : pomodoroPlan();
     return start({
-      technique: p.kind !== "break" && !minutes ? "pomodoro" : "custom",
-      segments,
+      ...blockPlan(p),
       subjectId: p.subjectId,
       topicId: p.topicId,
       planItemId: p.id,
@@ -333,23 +342,29 @@ export function TodayStudio({ data }: { data: TodayData }) {
   const [rainOn, toggleRain] = useRain();
 
   const idleNames = setup ? names(setup.subjectId, setup.topicId) : null;
-  const idleSubject = idleNames ? idleNames.subject : (nextBlock?.planItem.subject ?? data.inbox.due[0]?.subject);
+  const idleSubject = idleNames ? idleNames.subject : (nextBlock ? nextBlock.planItem.subject : nextDue?.subject);
   const idleTopic = idleNames
     ? idleNames.topic
     : nextBlock
       ? (nextBlock.planItem.topic ?? nextBlock.title)
-      : data.inbox.due[0]?.topic;
-  const idlePlan = setup ? planFor(setup) : pomodoroPlan();
-  const idleTechnique = setup?.technique ?? "pomodoro";
+      : nextDue?.topic;
+  // What Start would run, so the idle clock shows the length it will count down from.
+  const idle: Pick<StartSessionInput, "technique" | "segments"> = setup
+    ? { technique: setup.technique, segments: planFor(setup) }
+    : nextBlock
+      ? blockPlan(nextBlock.planItem)
+      : nextDue
+        ? { technique: "custom", segments: customPlan(REVISION_MINUTES) }
+        : { technique: "pomodoro", segments: pomodoroPlan() };
   const technique = session
     ? techniqueLabel(session.timer.technique, session.timer.segments)
-    : techniqueLabel(idleTechnique, idlePlan);
-  const idleRemaining = idlePlan.length ? idlePlan[0].minutes * 60 : 0;
+    : techniqueLabel(idle.technique, idle.segments);
+  const idleRemaining = idle.segments.length ? idle.segments[0].minutes * 60 : 0;
   const setupValue: FocusSetupValue = session
     ? { subjectId: session.subjectId, topicId: session.topicId, technique: session.timer.technique, minutes: 25 }
     : (setup ?? {
-        subjectId: nextBlock?.planItem.subjectId ?? data.inbox.due[0]?.subjectId ?? null,
-        topicId: nextBlock?.planItem.topicId ?? data.inbox.due[0]?.topicId ?? null,
+        subjectId: (nextBlock ? nextBlock.planItem.subjectId : nextDue?.subjectId) ?? null,
+        topicId: (nextBlock ? nextBlock.planItem.topicId : nextDue?.topicId) ?? null,
         technique: "pomodoro",
         minutes: 25,
       });

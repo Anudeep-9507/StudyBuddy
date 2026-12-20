@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { CalendarEntry } from "../calendar";
 import { localDate, type ISODate } from "../dates";
 import { DEFAULT_LADDER } from "../ladder";
+import { must, selectAll } from "./read";
 
 export interface CalendarTopic {
   id: string;
@@ -42,19 +43,25 @@ export async function loadCalendar(): Promise<CalendarData> {
   const [profile, subjects, chapters, topics, revisions] = await Promise.all([
     supabase.from("profiles").select("revision_ladder").eq("id", viewer.id).maybeSingle(),
     supabase.from("subjects").select("id, name").is("archived_at", null).order("position").order("created_at"),
-    supabase.from("chapters").select("id, subject_id").order("position"),
-    supabase.from("topics").select("id, chapter_id, name").order("position").order("created_at"),
-    supabase
-      .from("revisions")
-      .select("id, topic_id, round, total_rounds, due_on, completed_at, topics(name, chapters(subject_id, subjects(name)))")
-      .order("due_on")
-      .order("round"),
+    selectAll((from, to) => supabase.from("chapters").select("id, subject_id").order("position").order("id").range(from, to)),
+    selectAll((from, to) =>
+      supabase.from("topics").select("id, chapter_id, name").order("position").order("created_at").order("id").range(from, to),
+    ),
+    selectAll((from, to) =>
+      supabase
+        .from("revisions")
+        .select("id, topic_id, round, total_rounds, due_on, completed_at, topics(name, chapters(subject_id, subjects(name)))")
+        .order("due_on")
+        .order("round")
+        .order("id")
+        .range(from, to),
+    ),
   ]);
 
-  const subjectOfChapter = new Map((chapters.data ?? []).map((c) => [c.id as string, c.subject_id as string]));
-  const liveSubjects = new Set((subjects.data ?? []).map((s) => s.id as string));
+  const subjectOfChapter = new Map(chapters.map((c) => [c.id as string, c.subject_id as string]));
+  const liveSubjects = new Set((must(subjects) ?? []).map((s) => s.id as string));
 
-  const entries: CalendarEntry[] = ((revisions.data ?? []) as RevisionRow[]).map((r) => {
+  const entries: CalendarEntry[] = (revisions as RevisionRow[]).map((r) => {
     const topic = one(r.topics);
     const chapter = one(topic?.chapters);
     return {
@@ -70,13 +77,13 @@ export async function loadCalendar(): Promise<CalendarData> {
     };
   });
 
-  const ladder = (profile.data?.revision_ladder as number[] | null | undefined) ?? [...DEFAULT_LADDER];
+  const ladder = (must(profile)?.revision_ladder as number[] | null | undefined) ?? [...DEFAULT_LADDER];
 
   return {
     today,
     ladder: ladder.length ? ladder : [...DEFAULT_LADDER],
     subjects: (subjects.data ?? []).map((s) => ({ id: s.id as string, name: s.name as string })),
-    topics: (topics.data ?? [])
+    topics: topics
       .map((t) => ({ id: t.id as string, name: t.name as string, subjectId: subjectOfChapter.get(t.chapter_id as string) ?? "" }))
       .filter((t) => liveSubjects.has(t.subjectId)),
     entries,

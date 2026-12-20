@@ -1,6 +1,7 @@
 import { getViewer } from "@/lib/auth/viewer";
 import { createClient } from "@/lib/supabase/server";
 import { localDate } from "../dates";
+import { must, selectAll } from "./read";
 
 /** A topic's place on the Syllabus screen: To Study, In progress, or Mastered (studied, revisions scheduled or done). */
 export type TopicProgress = "todo" | "in-progress" | "done";
@@ -50,9 +51,21 @@ export async function loadSyllabus(): Promise<SyllabusSubject[]> {
       .is("archived_at", null)
       .order("position")
       .order("created_at"),
-    supabase.from("chapters").select("id, subject_id, name, position").order("position").order("created_at"),
-    supabase.from("topics").select("id, chapter_id, parent_topic_id, name, status, position").order("position").order("created_at"),
-    supabase.from("revisions").select("topic_id").is("completed_at", null).lte("due_on", today),
+    selectAll((from, to) =>
+      supabase.from("chapters").select("id, subject_id, name, position").order("position").order("created_at").order("id").range(from, to),
+    ),
+    selectAll((from, to) =>
+      supabase
+        .from("topics")
+        .select("id, chapter_id, parent_topic_id, name, status, position")
+        .order("position")
+        .order("created_at")
+        .order("id")
+        .range(from, to),
+    ),
+    selectAll((from, to) =>
+      supabase.from("revisions").select("topic_id").is("completed_at", null).lte("due_on", today).order("id").range(from, to),
+    ),
     supabase
       .from("plan_items")
       .select("topic_id, start_time")
@@ -62,14 +75,14 @@ export async function loadSyllabus(): Promise<SyllabusSubject[]> {
       .order("start_time", { nullsFirst: false }),
   ]);
 
-  const dueTopics = new Set((due.data ?? []).map((r) => r.topic_id));
+  const dueTopics = new Set(due.map((r) => r.topic_id));
   const planTags = new Map<string, string>();
-  for (const p of planned.data ?? []) {
+  for (const p of must(planned) ?? []) {
     if (!p.topic_id || planTags.has(p.topic_id)) continue;
     planTags.set(p.topic_id, p.start_time ? `Scheduled ${p.start_time.slice(0, 5)}` : "In focus today");
   }
 
-  const allTopics = topics.data ?? [];
+  const allTopics = topics;
   const toTopic = (t: (typeof allTopics)[number]): SyllabusTopic => ({
     id: t.id,
     name: t.name,
@@ -79,12 +92,12 @@ export async function loadSyllabus(): Promise<SyllabusSubject[]> {
     subtopics: allTopics.filter((s) => s.parent_topic_id === t.id).map(toTopic),
   });
 
-  return (subjects.data ?? []).map((s) => ({
+  return (must(subjects) ?? []).map((s) => ({
     id: s.id,
     name: s.name,
     examLabel: s.exam_label,
     examDate: s.exam_date,
-    chapters: (chapters.data ?? [])
+    chapters: chapters
       .filter((c) => c.subject_id === s.id)
       .map((c) => ({
         id: c.id,
