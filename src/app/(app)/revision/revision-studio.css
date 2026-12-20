@@ -1,0 +1,124 @@
+/* Spaced Revision, from the Stitch screen "StudyBuddy — Revision". Frame and tints come from styles/studio.css.
+   Each rule notes the Tailwind classes it reproduces. */
+.rv { display: contents; }
+.rv svg { flex-shrink: 0; }
+
+/* Page header row: flex flex-wrap items-center justify-between gap-4 */
+.rv-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.rv-head-title, .rv-head-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+/* text-2xl font-extrabold tracking-tight */
+.rv-h1 { margin: 0; font-size: 24px; line-height: 32px; font-weight: 800; letter-spacing: -0.025em; color: var(--ink); }
+/* h-7 px-3 rounded-full bg-streak-tint text-ink text-xs font-bold tabular-nums */
+.rv-summary { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: var(--radius-pill); background: var(--st-streak-tint); color: var(--ink); font-size: 12px; line-height: 16px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rv-dot { display: inline-block; width: 6px; height: 6px; border-radius: var(--radius-pill); background: currentColor; flex-shrink: 0; }
+.rv-summary .rv-dot { width: 8px; height: 8px; }
+.rv-dot-streak { background: var(--streak); }
+
+/* Search: h-10 pl-9 pr-4 w-56 sm:w-64 rounded-md bg-card border text-sm */
+.rv-search { position: relative; }
+.rv-search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--ink-muted); pointer-events: none; }
+.rv-input, .rv-field { font: inherit; font-size: 14px; line-height: 20px; color: var(--ink); border: 1px solid var(--border); box-sizing: border-box; outline: none; }
+.rv-input::placeholder, .rv-field::placeholder { color: var(--ink-muted); opacity: 1; }
+.rv-input:focus, .rv-field:focus { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.rv-search-input { height: 40px; width: 224px; padding: 0 16px 0 36px; border-radius: var(--radius-md); background: var(--surface-100); }
+@media (min-width: 640px) { .rv-search-input { width: 256px; } }
+
+/* Add Topic: h-10 px-4 rounded-md bg-brand text-card hover:bg-brand-deep text-sm font-bold gap-2 */
+.rv-add-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border: 0; border-radius: var(--radius-md); background: var(--primary); color: var(--on-primary); font: inherit; font-size: 14px; line-height: 20px; font-weight: 700; cursor: pointer; transition: background-color 150ms; }
+.rv-add-btn svg { width: 16px; height: 16px; }
+.rv-add-btn:hover:not(:disabled) { background: var(--primary-deep); }
+.rv-add-btn:disabled { opacity: 0.55; cursor: default; }
+
+/* Filter strip: flex flex-wrap items-center justify-between gap-3; pills gap-1.5 */
+.rv-filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.rv-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+/* px-3.5 h-9 rounded-full bg-card border text-ink-muted hover:text-ink text-xs font-semibold */
+.rv-pill, .rv-due-btn { display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: var(--radius-pill); background: var(--surface-100); border: 1px solid var(--border); color: var(--ink-muted); font: inherit; font-size: 12px; line-height: 16px; font-weight: 600; cursor: pointer; transition: background-color 150ms, color 150ms; box-sizing: border-box; }
+.rv-pill:hover, .rv-due-btn:hover { color: var(--ink); }
+/* active: bg-brand-tint text-brand font-bold (no border) */
+.rv-pill.is-active { background: var(--primary-tint); color: var(--primary); font-weight: 700; border: 0; }
+.rv-due-btn { gap: 8px; font-weight: 700; }
+.rv-due-btn svg { width: 14px; height: 14px; color: var(--streak); }
+/* active: bg-streak-tint text-ink border-streak */
+.rv-due-btn.is-active { background: var(--st-streak-tint); color: var(--ink); border-color: var(--streak); }
+
+/* Add form: bg-card border-brand/30 rounded-xl p-4 grid md:grid-cols-12 gap-3 */
+.rv-add-form { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: center; padding: 16px; background: var(--surface-100); border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent); border-radius: var(--st-radius-xl); }
+.rv-field { height: 40px; padding: 0 12px; border-radius: var(--radius-sm); background: var(--surface-200); width: 100%; }
+.rv-field-subject { font-weight: 600; }
+.rv-add-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+@media (min-width: 768px) {
+  .rv-add-form { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .rv-field-subject { grid-column: span 3; }
+  .rv-field-title { grid-column: span 4; }
+  .rv-field-note { grid-column: span 3; }
+  .rv-add-actions { grid-column: span 2; }
+}
+.rv-cancel, .rv-save { height: 40px; border: 0; border-radius: var(--radius-sm); font: inherit; font-size: 12px; line-height: 16px; cursor: pointer; transition: background-color 150ms, color 150ms; }
+.rv-cancel { padding: 0 12px; background: var(--surface-200); color: var(--ink-muted); font-weight: 600; }
+.rv-cancel:hover { color: var(--ink); }
+.rv-save { padding: 0 16px; background: var(--primary); color: var(--on-primary); font-weight: 700; }
+.rv-save:hover:not(:disabled) { background: var(--primary-deep); }
+.rv-save:disabled { opacity: 0.55; cursor: default; }
+
+/* Table card: bg-card border rounded-xl overflow-hidden */
+.rv-card { background: var(--surface-100); border: 1px solid var(--border); border-radius: var(--st-radius-xl); overflow: hidden; }
+.rv-scroll { overflow-x: auto; }
+.rv-table { width: 100%; text-align: left; border-collapse: collapse; }
+/* thead tr: border-b bg-canvas/60 text-[11px] font-extrabold uppercase tracking-wider text-ink-muted */
+.rv-table thead tr { border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--surface-200) 60%, transparent); }
+.rv-table th { padding: 14px 16px; white-space: nowrap; font-size: 11px; line-height: 16px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); }
+.rv-th-reps { display: flex; align-items: center; gap: 12px; }
+.rv-th-ladder { font-weight: 600; text-transform: none; letter-spacing: normal; }
+/* tbody divide-y text-sm; rows hover:bg-canvas/50 */
+.rv-table tbody tr + tr { border-top: 1px solid var(--border); }
+.rv-table tbody tr { transition: background-color 150ms; }
+.rv-table tbody tr:hover { background: color-mix(in srgb, var(--surface-200) 50%, transparent); }
+.rv-table td { padding: 14px 16px; font-size: 14px; line-height: 20px; color: var(--ink); vertical-align: middle; }
+.rv-table .rv-first { padding-left: 24px; padding-right: 16px; }
+.rv-table .rv-last { padding-left: 16px; padding-right: 24px; }
+.rv-nowrap { white-space: nowrap; }
+
+/* Subject pill: gap-1.5 px-2.5 h-6 rounded-full text-xs font-bold; dot w-1.5 */
+.rv-subject { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: var(--radius-pill); font-size: 12px; line-height: 16px; font-weight: 700; }
+.rv-subject.tone-brand { background: var(--primary-tint); color: var(--primary); }
+.rv-subject.tone-brand .rv-dot { background: var(--primary); }
+.rv-subject.tone-streak { background: var(--st-streak-tint); color: var(--ink); }
+.rv-subject.tone-streak .rv-dot { background: var(--streak); }
+.rv-subject.tone-sky { background: var(--surface-200); color: var(--ink); }
+.rv-subject.tone-sky .rv-dot { background: var(--sky); }
+.rv-subject.tone-success { background: var(--st-success-tint); color: var(--success); }
+.rv-subject.tone-success .rv-dot { background: var(--success); }
+
+/* font-bold text-ink min-w-[220px] */
+.rv-table .rv-topic { font-weight: 700; min-width: 220px; }
+/* text-xs font-semibold text-ink-muted tabular-nums */
+.rv-table .rv-learned { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+
+/* Reps: inline-flex items-center gap-1; joiner w-2 h-px bg-border-subtle */
+.rv-reps { display: inline-flex; align-items: center; gap: 4px; }
+.rv-rep-wrap { display: contents; }
+.rv-rep-link { width: 8px; height: 1px; background: var(--border); flex-shrink: 0; }
+/* w-7 h-7 rounded-sm border text-[11px] font-bold */
+.rv-rep { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-100); color: var(--ink-muted); font: inherit; font-size: 11px; line-height: 16px; font-weight: 700; cursor: pointer; transition: background-color 150ms, border-color 150ms, color 150ms; }
+.rv-rep svg { width: 14px; height: 14px; }
+.rv-rep:not(.is-done):not(.is-locked):hover { border-color: var(--primary); color: var(--primary); }
+.rv-rep.is-done { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.rv-rep.is-locked { cursor: default; }
+.rv-rep:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* Next Rep badges: px-2.5 h-6 rounded-full text-xs */
+.rv-next { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: var(--radius-pill); font-size: 12px; line-height: 16px; font-weight: 700; white-space: nowrap; }
+.rv-next.is-due, .rv-next.is-overdue { gap: 6px; background: var(--st-streak-tint); color: var(--ink); }
+.rv-next.is-mastered { gap: 4px; background: var(--st-success-tint); color: var(--success); }
+.rv-next.is-mastered svg { width: 12px; height: 12px; }
+.rv-next.is-upcoming { background: var(--surface-200); color: var(--ink-muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* text-xs font-medium text-ink-muted max-w-[240px] truncate */
+.rv-table .rv-note { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-muted); max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* py-10 text-center text-sm font-medium text-ink-muted */
+.rv-table .rv-empty { padding: 40px 16px; text-align: center; font-size: 14px; font-weight: 500; color: var(--ink-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .rv * { transition-duration: 0ms !important; }
+}
