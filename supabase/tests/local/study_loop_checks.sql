@@ -165,6 +165,25 @@ select pg_temp.check(
      and bool_and(total_rounds = 2)
    from revisions where topic_id = '3d000000-0000-0000-0000-000000000002'),
   'custom ladder used');
+
+-- In progress: started but not studied, so no revisions until marked done.
+insert into topics (id, chapter_id, name) values
+  ('3d000000-0000-0000-0000-000000000004', '2d000000-0000-0000-0000-000000000001', 'Calorimetry');
+select start_topic('3d000000-0000-0000-0000-000000000004');
+select pg_temp.check(
+  (select status = 'in_progress' and studied_at is null from topics where id = '3d000000-0000-0000-0000-000000000004')
+  and not exists (select 1 from revisions where topic_id = '3d000000-0000-0000-0000-000000000004'),
+  'start_topic marks in progress without revisions');
+select pg_temp.check(
+  (select (r ->> 'already_studied')::boolean = false from complete_topic('3d000000-0000-0000-0000-000000000004') r),
+  'an in-progress topic can be marked done');
+select pg_temp.check(
+  (select status = 'studied' and studied_at is not null from topics where id = '3d000000-0000-0000-0000-000000000004'),
+  'marking it done makes it studied');
+select start_topic('3d000000-0000-0000-0000-000000000004');
+select pg_temp.check(
+  (select status = 'studied' from topics where id = '3d000000-0000-0000-0000-000000000004'),
+  'start_topic leaves a studied topic alone');
 commit;
 
 -- Another user cannot touch Dev's topics or revisions.
@@ -175,6 +194,8 @@ select pg_temp.fails($$select complete_topic('3d000000-0000-0000-0000-0000000000
   'Asha cannot complete Dev''s topic');
 select pg_temp.fails($$select uncomplete_topic('3d000000-0000-0000-0000-000000000002')$$,
   'Asha cannot undo Dev''s topic');
+select pg_temp.fails($$select start_topic('3d000000-0000-0000-0000-000000000002')$$,
+  'Asha cannot start Dev''s topic');
 select pg_temp.fails(
   $$select complete_revision('00000000-0000-0000-0000-000000000000'::uuid)$$,
   'unknown revision rejected');

@@ -52,6 +52,23 @@ export async function addSyllabusItem(kind: AddKind, rawName: string, parentId?:
   return { ok: true, id: res.data.id };
 }
 
+/** Adds a subject with an optional exam or target line ("MCAT · May 18"). */
+export async function addSubject(rawName: string, rawExam: string): Promise<ActionResult<{ id: string }>> {
+  const clean = cleanName("subject", rawName);
+  if ("error" in clean) return { ok: false, error: clean.error };
+  const exam = rawExam.trim();
+  if (exam.length > 60) return { ok: false, error: "Keep the exam line under 60 characters." };
+  const supabase = await createClient();
+  const res = await supabase
+    .from("subjects")
+    .insert({ name: clean.name, exam_label: exam || null })
+    .select("id")
+    .single();
+  if (res.error || !res.data) return { ok: false, error: SAVE_FAILED };
+  refreshStudy();
+  return { ok: true, id: res.data.id };
+}
+
 export async function renameSyllabusItem(kind: ItemKind, id: string, rawName: string): Promise<ActionResult<object>> {
   const clean = cleanName(kind, rawName);
   if ("error" in clean) return { ok: false, error: clean.error };

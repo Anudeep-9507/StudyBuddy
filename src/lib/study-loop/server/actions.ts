@@ -52,6 +52,15 @@ export async function undoCompleteTopic(topicId: string): Promise<ActionResult<o
   return { ok: true };
 }
 
+/** Marks a not-started topic in progress. No revisions are scheduled until it is marked done. */
+export async function startTopic(topicId: string): Promise<ActionResult<object>> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("start_topic", { p_topic_id: topicId });
+  if (error) return fail(error);
+  refreshStudyScreens();
+  return { ok: true };
+}
+
 export async function completeRevision(
   revisionId: string,
   outcome: RevisionOutcome,
