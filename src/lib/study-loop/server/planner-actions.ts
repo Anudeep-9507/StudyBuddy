@@ -3,7 +3,9 @@
 import { refresh, revalidatePath } from "next/cache";
 import { getViewer } from "@/lib/auth/viewer";
 import { createClient } from "@/lib/supabase/server";
+import { localDate } from "../dates";
 import type { ActionResult } from "./actions";
+import { selectAll } from "./read";
 
 const SAVE_FAILED = "That didn\u2019t save. Check your connection and try again.";
 
@@ -72,7 +74,8 @@ export async function savePlanItem(input: BlockInput, id?: string): Promise<Acti
     duration_minutes: input.durationMinutes || null,
     subject_id: input.subjectId || null,
     topic_id: input.topicId || null,
-    due_at: dueAt,
+    // Left alone unless the form has a deadline field, so editing a block can't drop one.
+    ...(input.dueLocal === undefined ? {} : { due_at: dueAt }),
   };
   const res = id
     ? await supabase.from("plan_items").update(row).eq("id", id).select("id").single()
@@ -104,6 +107,41 @@ export async function setDayGoal(day: string, minutes: number | null): Promise<A
       .upsert({ user_id: viewer.id, day, goal_minutes: Math.round(minutes) }, { onConflict: "user_id,day" });
     if (error) return { ok: false, error: SAVE_FAILED };
   }
+  refreshPlan();
+  return { ok: true };
+}
+
+/**
+ * The usual daily goal, from today on. Past days without a goal of their own are judged by the profile's goal, so
+ * they are first pinned to the old one: changing the goal must not rewrite the streak.
+ */
+export async function setUsualGoal(minutes: number): Promise<ActionResult<object>> {
+  const goal = Math.round(minutes);
+  if (!Number.isFinite(goal) || goal < 1 || goal > 1440) return { ok: false, error: "Pick a goal between 1 minute and 24 hours." };
+  const [viewer, supabase] = await Promise.all([getViewer(), createClient()]);
+  const today = localDate(new Date(), viewer.timezone || "UTC");
+
+  let past: { day: string | null; goal_minutes: number | null }[];
+  try {
+    past = await selectAll((from, to) =>
+      supabase.from("daily_progress").select("day, goal_minutes").lt("day", today).order("day").range(from, to),
+    );
+  } catch {
+    return { ok: false, error: SAVE_FAILED };
+  }
+  const pins = past.flatMap((d) =>
+    d.day && d.goal_minutes != null ? [{ user_id: viewer.id, day: d.day, goal_minutes: Number(d.goal_minutes) }] : [],
+  );
+  if (pins.length) {
+    const { error } = await supabase.from("daily_targets").upsert(pins, { onConflict: "user_id,day", ignoreDuplicates: true });
+    if (error) return { ok: false, error: SAVE_FAILED };
+  }
+
+  const profile = await supabase.from("profiles").update({ daily_goal_minutes: goal }).eq("id", viewer.id).select("id").single();
+  if (profile.error) return { ok: false, error: SAVE_FAILED };
+  // A goal set just for today would hide the new one.
+  const own = await supabase.from("daily_targets").delete().eq("day", today);
+  if (own.error) return { ok: false, error: SAVE_FAILED };
   refreshPlan();
   return { ok: true };
 }

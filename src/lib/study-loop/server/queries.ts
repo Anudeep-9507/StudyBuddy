@@ -76,6 +76,9 @@ export async function loadChoices(supabase: Client): Promise<FocusChoice[]> {
   return buildChoices(subjects.data ?? [], topics.data ?? []);
 }
 
+/** Days that can be planned from Today, counting today. */
+const PLAN_DAYS = 7;
+
 export interface TodayData {
   viewerName: string;
   timeZone: string;
@@ -83,6 +86,8 @@ export interface TodayData {
   serverNow: number;
   day: DaySummary;
   agenda: AgendaEntry[];
+  /** The plan for the next six days. */
+  ahead: { date: string; agenda: AgendaEntry[] }[];
   inbox: RevisionInbox;
   openSession: OpenSession | null;
   week: { minutes: number; days: number; goalDays: number; subjects: WeekSubject[] };
@@ -100,8 +105,9 @@ export async function loadToday(): Promise<TodayData> {
   const [plan, revisions, sessions, history, coverage, subjectRows, openSession, topicRows, target] = await Promise.all([
     supabase
       .from("plan_items")
-      .select("id, kind, title, note, start_time, duration_minutes, status, position, subject_id, topic_id, subjects(name), topics(name)")
-      .eq("plan_date", today),
+      .select("id, plan_date, kind, title, note, start_time, duration_minutes, status, position, subject_id, topic_id, subjects(name), topics(name)")
+      .gte("plan_date", today)
+      .lte("plan_date", addDays(today, PLAN_DAYS - 1)),
     supabase
       .from("revisions")
       .select("id, topic_id, round, total_rounds, due_on, topics(name, chapters(subject_id, subjects(name)))")
@@ -126,7 +132,8 @@ export async function loadToday(): Promise<TodayData> {
   ]);
   const goalMinutes = must(target)?.goal_minutes ?? viewer.dailyGoalMinutes;
 
-  const planItems: PlanItem[] = (must(plan) ?? []).map((p) => ({
+  const planItems: (PlanItem & { planDate: string | null })[] = (must(plan) ?? []).map((p) => ({
+    planDate: p.plan_date,
     id: p.id,
     kind: p.kind as PlanItem["kind"],
     title: p.title,
@@ -205,7 +212,11 @@ export async function loadToday(): Promise<TodayData> {
     today,
     serverNow: now.getTime(),
     day,
-    agenda: buildAgenda(planItems, openSession?.planItemId),
+    agenda: buildAgenda(planItems.filter((p) => p.planDate === today), openSession?.planItemId),
+    ahead: Array.from({ length: PLAN_DAYS - 1 }, (_, i) => {
+      const date = addDays(today, i + 1);
+      return { date, agenda: buildAgenda(planItems.filter((p) => p.planDate === date)) };
+    }),
     inbox: buildRevisionInbox(open, today),
     openSession,
     week: { minutes: weekMinutes, days: weekDays, goalDays, subjects },

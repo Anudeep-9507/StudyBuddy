@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { BuddyEvent } from "@/components/buddy/BuddyCompanion";
 import { PerchedBuddy } from "@/components/shell/PerchedBuddy";
@@ -22,6 +21,7 @@ import {
   updateSessionFocus,
   type StartSessionInput,
 } from "@/lib/study-loop/server/actions";
+import { setDayGoal, setUsualGoal } from "@/lib/study-loop/server/planner-actions";
 import type { TodayData } from "@/lib/study-loop/server/queries";
 import type { OpenSession } from "@/lib/study-loop/session";
 import {
@@ -36,8 +36,11 @@ import {
 } from "@/lib/study-loop/timer";
 import type { AgendaEntry, DaySummary } from "@/lib/study-loop/today";
 import { FocusSetup, type FocusSetupValue } from "./FocusSetup";
+import { GoalForm, type GoalScope } from "./GoalForm";
 import { LiveRoom } from "./LiveRoom";
+import { Schedule } from "./Schedule";
 import "./today-studio.css";
+import "./plan-forms.css";
 
 /** Revisions run as one 25-minute focus block. */
 const REVISION_MINUTES = 25;
@@ -391,6 +394,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
     <main id="main" className="st-main st-today">
       <div className="st-today-top">
         <GoalCard
+          today={data.today}
           goalMinutes={day.goalMinutes}
           doneMinutes={doneMinutes}
           status={doneMinutes >= day.goalMinutes && day.goalMinutes > 0 ? "done" : day.status}
@@ -485,7 +489,14 @@ export function TodayStudio({ data }: { data: TodayData }) {
       </div>
 
       <div className="st-today-bottom">
-        <Schedule agenda={agenda} runningId={session?.planItemId ?? null} onStart={(a) => void startBlock(a)} />
+        <Schedule
+          today={data.today}
+          agenda={agenda}
+          ahead={data.ahead}
+          choices={data.choices}
+          runningId={session?.planItemId ?? null}
+          onStart={(a) => void startBlock(a)}
+        />
         <LiveRoom viewerName={data.viewerName} subject={subject} />
       </div>
     </main>
@@ -497,11 +508,6 @@ const RING_C = 2 * Math.PI * 70;
 /** Circumference of the goal ring (r = 26). */
 const GOAL_C = 2 * Math.PI * 26;
 
-/** "50m" under an hour, "1h 05m" above: the schedule's compact durations. */
-function shortMinutes(m: number): string {
-  return m < 60 ? `${Math.max(0, Math.round(m))}m` : formatMinutes(m);
-}
-
 const STATUS_WORD: Record<DaySummary["status"], string> = {
   "on-track": "On track",
   behind: "Behind plan",
@@ -510,18 +516,39 @@ const STATUS_WORD: Record<DaySummary["status"], string> = {
 };
 
 function GoalCard({
+  today,
   goalMinutes,
   doneMinutes,
   status,
   inProgress,
   onStart,
 }: {
+  today: string;
   goalMinutes: number;
   doneMinutes: number;
   status: DaySummary["status"];
   inProgress: boolean;
   onStart: () => void;
 }) {
+  const toaster = useToaster();
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const saveGoal = async (minutes: number, scope: GoalScope) => {
+    setSaving(true);
+    setError(null);
+    const res = scope === "today" ? await setDayGoal(today, minutes) : await setUsualGoal(minutes);
+    setSaving(false);
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+    setEditing(false);
+    toaster.show({
+      tone: "success",
+      title: scope === "today" ? `Today\u2019s goal is ${formatMinutes(minutes)}.` : `Your daily goal is ${formatMinutes(minutes)}.`,
+    });
+  };
   const goal = Math.max(0, goalMinutes);
   const share = goal ? Math.min(1, doneMinutes / goal) : 1;
   const left = Math.max(0, goal - doneMinutes);
@@ -545,6 +572,11 @@ function GoalCard({
           <span className="st-goal-sub">
             of {formatMinutes(goal)} daily target · {left ? `${formatMinutes(left)} left` : "goal met"}
           </span>
+          {!editing && (
+            <button type="button" className="st-goal-edit" onClick={() => setEditing(true)}>
+              Change goal
+            </button>
+          )}
         </div>
         <div className="st-goal-ring">
           <svg viewBox="0 0 64 64" aria-hidden="true">
@@ -565,6 +597,19 @@ function GoalCard({
         </div>
       </div>
 
+      {editing && (
+        <GoalForm
+          minutes={goal}
+          busy={saving}
+          error={error}
+          onSave={(m, scope) => void saveGoal(m, scope)}
+          onCancel={() => {
+            setEditing(false);
+            setError(null);
+          }}
+        />
+      )}
+
       <div className="st-goal-foot">
         <div className="st-goal-bars" style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }} aria-hidden="true">
           {Array.from({ length: count }, (_, i) => (
@@ -580,91 +625,6 @@ function GoalCard({
           <Icon name="play" size={16} />
           <span>Start next block</span>
         </button>
-      </div>
-    </section>
-  );
-}
-
-function Schedule({
-  agenda,
-  runningId,
-  onStart,
-}: {
-  agenda: AgendaEntry[];
-  runningId: string | null;
-  onStart: (a: AgendaEntry) => void;
-}) {
-  const done = agenda.filter((a) => a.status === "done").length;
-  const total = agenda.reduce((n, a) => n + (a.planItem.durationMinutes ?? 0), 0);
-  const stateOf = (a: AgendaEntry) => (a.id === runningId ? "now" : a.status === "now" && !runningId ? "next" : a.status);
-  return (
-    <section aria-label={"Today\u2019s schedule"} className="st-card st-schedule">
-      <div className="st-schedule-top">
-        <div className="st-schedule-head">
-          <h2 className="st-card-title">Today&rsquo;s Schedule</h2>
-          <span className="st-meta">
-            {agenda.length} {agenda.length === 1 ? "block" : "blocks"}
-          </span>
-        </div>
-
-        {agenda.length ? (
-          <ol className="st-timeline">
-            {agenda.map((a, i) => {
-              const state = stateOf(a);
-              const prev = i > 0 ? stateOf(agenda[i - 1]) : null;
-              const minutes = a.planItem.durationMinutes;
-              return (
-                <li key={a.id} className={`st-block is-${state}`}>
-                  <span className="st-block-time">{a.time}</span>
-                  <div className="st-block-rail">
-                    {i > 0 && <span aria-hidden="true" className={prev === "done" ? "st-rail-up is-lit" : "st-rail-up"} />}
-                    {i < agenda.length - 1 && (
-                      <span aria-hidden="true" className={state === "done" ? "st-rail-down is-lit" : "st-rail-down"} />
-                    )}
-                    <span className="st-block-node">
-                      {state === "done" && <Icon name="check" size={12} />}
-                      {state === "now" && <span className="st-block-pulse st-live-pulse" />}
-                    </span>
-                  </div>
-                  <div className="st-block-row">
-                    <span className="st-block-title">
-                      {a.title}
-                      <span className="sr-only">
-                        {state === "done" ? ", done" : state === "now" ? ", in focus" : state === "skipped" ? ", skipped" : ""}
-                      </span>
-                    </span>
-                    {state === "now" ? (
-                      <span className="st-block-pill">In focus</span>
-                    ) : state === "next" ? (
-                      <button type="button" className="st-btn st-btn-primary st-btn-h7" onClick={() => onStart(a)}>
-                        Start
-                      </button>
-                    ) : state === "skipped" ? (
-                      <span className="st-meta">Skipped</span>
-                    ) : (
-                      minutes != null && <span className="st-meta">{shortMinutes(minutes)}</span>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        ) : (
-          <p className="st-schedule-empty">
-            Nothing planned for today. Plan a few study blocks and they line up here, with the next one ready to start.
-          </p>
-        )}
-      </div>
-
-      <div className="st-schedule-foot">
-        <span>
-          {agenda.length
-            ? `${done} of ${agenda.length} blocks completed · ${total ? `${formatMinutes(total)} total` : "no durations set"}`
-            : "No blocks yet"}
-        </span>
-        <Link href="/planner" className="st-link">
-          {agenda.length ? "Open calendar" : "Plan today"}
-        </Link>
       </div>
     </section>
   );

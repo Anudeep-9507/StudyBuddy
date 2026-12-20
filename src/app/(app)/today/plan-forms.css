@@ -1,0 +1,26 @@
+/* Planning on Today: the block and goal forms, and the schedule's day picker. */
+.st-plan-form { display: flex; flex-direction: column; gap: 16px; padding: 16px; background: var(--surface-200); border: 1px solid var(--border); border-radius: var(--radius-lg); color: var(--ink); }
+.st-plan-form .sb-input { width: 100%; min-width: 0; box-sizing: border-box; }
+.st-plan-form .sb-field { min-width: 0; }
+.st-plan-form .st-btn-quiet { background: var(--surface-100); }
+.st-plan-kinds { display: flex; flex-wrap: wrap; gap: 8px; }
+.st-plan-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.st-plan-row.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 640px) {
+  .st-plan-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .st-plan-row.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.st-plan-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.st-plan-delete { margin-left: auto; }
+.st-plan-error { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--danger); }
+
+.st-goal-form { border: 0; background: var(--surface-100); }
+.st-goal-edit { align-self: flex-start; padding: 4px 0; border: 0; background: none; color: #ffffff; font: inherit; font-size: 12px; line-height: 16px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.st-goal-edit:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; border-radius: 4px; }
+
+.st-days { display: flex; gap: 8px; overflow-x: auto; padding: 2px; margin: -2px; scrollbar-width: none; }
+.st-days::-webkit-scrollbar { display: none; }
+.st-days > .st-btn { flex: none; }
+button.st-block-title { padding: 0; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; }
+button.st-block-title:hover { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+button.st-block-title:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
