@@ -24,6 +24,7 @@ import type { TodayData } from "@/lib/study-loop/server/queries";
 import type { OpenSession } from "@/lib/study-loop/session";
 import {
   BREAK_MINUTES,
+  LONG_BREAK_MINUTES,
   breakNote,
   breakView,
   canSkipBreak,
@@ -186,7 +187,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
         breakAlarm.current = { at: serverClock.now(), reminded: false };
         ringAlarm(4);
         notify("Break\u2019s over", "Your focus timer is waiting for you.");
-        toaster.show({ tone: "reminder", title: "Break\u2019s over.", body: "Press Resume when you\u2019re back, or take 5 more minutes." });
+        toaster.show({ tone: "reminder", title: "Break\u2019s over.", body: "Press Resume focus when you\u2019re back, or add more minutes." });
       } else if (alarm && !alarm.reminded && serverClock.now() - alarm.at >= BREAK_REMINDER_MS) {
         alarm.reminded = true;
         ringAlarm(2);
@@ -413,14 +414,22 @@ export function TodayStudio({ data }: { data: TodayData }) {
   const onBreak = !!rest || view?.mode === "break";
   const canResume = !!rest || (!!session && !!view && canSkipBreak(session.timer, view));
   const remaining = rest ? rest.remaining : view ? view.remaining : idleRemaining;
-  const ringShare = rest ? rest.progress : view ? (segment ? 1 - view.remaining / (segment.minutes * 60) : 1) : 0;
-  const faceLabel = !view ? "Ready to focus" : rest?.over ? "Break\u2019s over" : onBreak ? "Break Time" : "Focus Time";
+  // A focus ring fills up; a break ring drains.
+  const breakSeconds = segment ? segment.minutes * 60 : 0;
+  const ringShare = rest ? 1 - rest.progress : onBreak && view ? (breakSeconds ? view.remaining / breakSeconds : 0) : view ? (segment ? 1 - view.remaining / (segment.minutes * 60) : 1) : 0;
+  const faceLabel = !view ? "Ready to focus" : rest?.over ? "Break\u2019s over" : onBreak ? "Break time" : "Focus Time";
+  const breakOnly = !!session && !session.timer.segments.some((s) => s.kind === "focus") && session.timer.technique !== "stopwatch";
+  const breakEnds = new Date(
+    rest?.over && session?.timer.pausedAt != null
+      ? session.timer.pausedAt + (session.timer.breakMinutes ?? BREAK_MINUTES) * 60_000
+      : clock + remaining * 1000,
+  ).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: data.timeZone });
   const note = !session || !view
     ? ""
     : rest
       ? view.segmentIndex < 0
         ? `${formatClock(view.remaining)} of focus so far`
-        : `${formatClock(view.remaining)} of focus left when you resume`
+        : `${formatClock(view.remaining)} of focus left when you\u2019re back`
       : breakNote(session.timer, view, clock, data.timeZone);
   const runningIndex = session?.planItemId ? agenda.findIndex((a) => a.id === session.planItemId) : -1;
   const blockIndex = runningIndex >= 0 ? runningIndex : nextBlock ? agenda.indexOf(nextBlock) : -1;
@@ -444,18 +453,25 @@ export function TodayStudio({ data }: { data: TodayData }) {
           <div className="st-timer-buddy">
             <PerchedBuddy mood={view?.status === "running" && view.mode === "focus" ? "focused" : "idle"} event={buddyEvent} size={60} align="right" />
           </div>
-          <article className="st-card st-timer">
+          <article className={`st-card st-timer${onBreak ? " is-break" : ""}${rest?.over ? " is-over" : ""}`}>
             <div className="st-timer-head">
-              <button
-                type="button"
-                className="st-chip"
-                aria-expanded={setupOpen}
-                aria-label={subject ? `${subject}. Change subject and timer` : "Pick a subject and timer"}
-                onClick={() => setSetupOpen((o) => !o)}
-              >
-                {subject ?? "Pick a subject"}
-              </button>
-              <span className="st-meta st-nowrap">{blockLabel}</span>
+              {onBreak ? (
+                <span className="st-break-chip">
+                  <Icon name="coffee" size={14} />
+                  <span>On a break</span>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className="st-chip"
+                  aria-expanded={setupOpen}
+                  aria-label={subject ? `${subject}. Change subject and timer` : "Pick a subject and timer"}
+                  onClick={() => setSetupOpen((o) => !o)}
+                >
+                  {subject ?? "Pick a subject"}
+                </button>
+              )}
+              <span className="st-meta st-nowrap">{onBreak ? `${rest?.over ? "Ended" : "Ends"} at ${breakEnds}` : blockLabel}</span>
             </div>
 
             <div className="st-timer-body">
@@ -475,55 +491,70 @@ export function TodayStudio({ data }: { data: TodayData }) {
                   />
                 </svg>
                 <div className="st-ring-face" role="timer" aria-live="off" aria-label={`${faceLabel}, ${formatClock(remaining)}`}>
+                  {onBreak && <Icon name="coffee" size={20} className="st-ring-icon" />}
                   <span className="st-ring-label">{faceLabel}</span>
                   <span className="st-ring-time">{formatClock(remaining)}</span>
-                  {topic && <span className="st-ring-topic">{topic}</span>}
+                  {topic && !breakOnly && <span className="st-ring-topic">{onBreak && canResume ? `Next: ${topic}` : topic}</span>}
                 </div>
               </div>
 
-              <div className="st-timer-actions">
-                {session ? (
-                  <button type="button" className={canResume ? "st-tbtn st-tbtn-soft" : "st-tbtn st-tbtn-dark"} onClick={onRestart} disabled={busy}>
+              {onBreak ? (
+                <div className="st-break-actions" role="group" aria-label="Break controls">
+                  {canResume ? (
+                    <button type="button" className="st-tbtn st-tbtn-break is-wide" onClick={() => void change("resume")} disabled={busy}>
+                      <Icon name="play" size={16} />
+                      <span>Resume focus</span>
+                    </button>
+                  ) : (
+                    // The last break of the plan: nothing to go back to, so no focus is cut short.
+                    <button type="button" className="st-tbtn st-tbtn-break is-wide" onClick={() => void finish()} disabled={busy}>
+                      <Icon name="check" size={16} />
+                      <span>{breakOnly ? "End break" : "Finish session"}</span>
+                    </button>
+                  )}
+                  <button type="button" className="st-tbtn st-tbtn-rest" aria-label={`Add ${BREAK_MINUTES} minutes to the break`} onClick={() => void change("extend")} disabled={busy}>
+                    +{BREAK_MINUTES} min
+                  </button>
+                  <button type="button" className="st-tbtn st-tbtn-rest" aria-label={`Add ${LONG_BREAK_MINUTES} minutes to the break`} onClick={() => void change("extend-long")} disabled={busy}>
+                    +{LONG_BREAK_MINUTES} min
+                  </button>
+                  <button type="button" className="st-tbtn st-tbtn-rest st-break-restart" onClick={() => void change("restart")} disabled={busy}>
                     <Icon name="restart" size={16} />
-                    <span>Restart</span>
+                    <span>Restart break</span>
                   </button>
-                ) : (
-                  <button type="button" className="st-tbtn st-tbtn-dark" onClick={() => void startDefault()} disabled={busy}>
-                    <Icon name="play" size={16} />
-                    <span>Start</span>
-                  </button>
-                )}
-                {canResume ? (
-                  <button type="button" className="st-tbtn st-tbtn-dark" onClick={() => void change("resume")} disabled={busy}>
-                    <Icon name="play" size={16} />
-                    <span className="st-semibold">Resume</span>
-                  </button>
-                ) : (
-                  <button type="button" className="st-tbtn st-tbtn-soft" onClick={() => void change("break")} disabled={!session || onBreak || busy}>
+                </div>
+              ) : (
+                <div className="st-timer-actions">
+                  {session ? (
+                    <button type="button" className="st-tbtn st-tbtn-dark" onClick={onRestart} disabled={busy}>
+                      <Icon name="restart" size={16} />
+                      <span>Restart</span>
+                    </button>
+                  ) : (
+                    <button type="button" className="st-tbtn st-tbtn-dark" onClick={() => void startDefault()} disabled={busy}>
+                      <Icon name="play" size={16} />
+                      <span>Start</span>
+                    </button>
+                  )}
+                  <button type="button" className="st-tbtn st-tbtn-soft" onClick={() => void change("break")} disabled={!session || busy}>
                     <Icon name="coffee" size={16} />
                     <span className="st-semibold">Break</span>
                   </button>
-                )}
-                <button type="button" className="st-tbtn st-tbtn-finish" onClick={onFinish} disabled={!session || busy}>
-                  <Icon name="stop" size={16} />
-                  <span className="st-semibold">Finish</span>
-                </button>
-              </div>
+                  <button type="button" className="st-tbtn st-tbtn-finish" onClick={onFinish} disabled={!session || busy}>
+                    <Icon name="stop" size={16} />
+                    <span className="st-semibold">Finish</span>
+                  </button>
+                </div>
+              )}
             </div>
 
-            {(note || onBreak) && (
+            {note && (
               <div className="st-timer-note">
-                {note && <span className="st-meta">{note}</span>}
-                {onBreak && (
-                  <button type="button" className="st-btn st-btn-tint st-btn-h7" onClick={() => void change("extend")} disabled={busy}>
-                    <Icon name="plus" size={14} />
-                    <span>{BREAK_MINUTES} min more break</span>
-                  </button>
-                )}
+                <span className="st-meta">{note}</span>
               </div>
             )}
 
-            {setupOpen && (
+            {setupOpen && !onBreak && (
               <FocusSetup
                 choices={data.choices}
                 value={setupValue}
@@ -567,6 +598,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
           ahead={data.ahead}
           choices={data.choices}
           runningId={session?.planItemId ?? null}
+          onBreak={onBreak}
           onStart={(a) => void startBlock(a)}
         />
         <LiveRoom viewerName={data.viewerName} subject={subject} />

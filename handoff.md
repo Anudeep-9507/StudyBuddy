@@ -102,8 +102,11 @@ Behaviour to preserve:
 - A break stops the focus clock. When it ends an alarm rings and the timer waits for Resume, so rest is never logged as focus.
 - Restart starts over the clock on show; finished Pomodoro blocks stay logged. It asks first if a minute or more would be lost.
 - Reordering a day's blocks keeps its start time and gaps, and gives the blocks new times to match (`reorderBlocks`).
+- During a break the timer card turns red and shows break controls only: Resume focus, +5 min, +10 min and Restart break.
+  Finish comes back with focus (Anudeep, 21 Dec 2026).
 
 ## Not built yet
+  Rows keep their place in the page during a drag and only shift visually; the new order is saved on drop.
 
 - **Rename in Syllabus:** `renameSyllabusItem` exists on the server, but the rebuilt screen has no control for it.
 - **Subtopics:** the database, loader and `addSyllabusItem` support them and the screen lists existing ones, but there is

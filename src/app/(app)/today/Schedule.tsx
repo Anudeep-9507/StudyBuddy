@@ -16,6 +16,38 @@ function shortMinutes(m: number): string {
   return m < 60 ? `${Math.max(0, Math.round(m))}m` : formatMinutes(m);
 }
 
+/** A block being dragged. Rows keep their place in the page and only shift visually until it is dropped. */
+interface Drag {
+  id: string;
+  from: number;
+  to: number;
+  /** Pointer position in the page when it was picked up, and how far the block has moved since. */
+  startY: number;
+  dy: number;
+  rows: { top: number; height: number }[];
+  /** Let go, and gliding into its slot. */
+  settling: boolean;
+}
+
+const SETTLE_MS = 180;
+/** How far a mouse moves on a row before it counts as a drag rather than a click. */
+const DRAG_START_PX = 5;
+
+/** How far the dragged block sits from its old place once it is in slot `to`. */
+function slotOffset({ from, to, rows }: Drag): number {
+  const passed = to > from ? rows.slice(from + 1, to + 1) : rows.slice(to, from);
+  return passed.reduce((n, r) => n + r.height, 0) * (to > from ? 1 : -1);
+}
+
+/** Where a row is drawn during a drag, relative to its place in the page. */
+function shiftOf(d: Drag, i: number): number {
+  if (i === d.from) return d.settling ? slotOffset(d) : d.dy;
+  const height = d.rows[d.from].height;
+  if (i > d.from && i <= d.to) return -height;
+  if (i < d.from && i >= d.to) return height;
+  return 0;
+}
+
 /** The plan for today and the next six days: add, edit, reorder and delete blocks, and start today's next one. */
 export function Schedule({
   today,
@@ -23,6 +55,7 @@ export function Schedule({
   ahead,
   choices,
   runningId,
+  onBreak,
   onStart,
 }: {
   today: ISODate;
@@ -30,6 +63,8 @@ export function Schedule({
   ahead: TodayData["ahead"];
   choices: FocusChoice[];
   runningId: string | null;
+  /** The running block is paused for a break. */
+  onBreak: boolean;
   onStart: (a: AgendaEntry) => void;
 }) {
   const toaster = useToaster();
@@ -48,11 +83,16 @@ export function Schedule({
   // Reordering. The new order shows at once and falls back to the saved one if the save fails.
   const [, startSaving] = useTransition();
   const [saved, setSaved] = useOptimistic<{ date: ISODate; ids: string[] } | null>(null);
-  const [drag, setDrag] = useState<{ id: string; ids: string[] } | null>(null);
+  const [drag, setDrag] = useState<Drag | null>(null);
+  /** A mouse press on a row that may turn into a drag. */
+  const press = useRef<{ id: string; x: number; y: number } | null>(null);
+  /** Set by a drag so the click that ends it doesn't open the block. */
+  const swallowClick = useRef(false);
+  /** The block that just moved, lit up for a moment so the eye can find it. */
+  const [justMoved, setJustMoved] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const list = useRef<HTMLOListElement>(null);
-  const order = drag?.ids ?? (saved?.date === date ? saved.ids : null);
-  const agenda = order ? reorderAgenda(planned, order) : planned;
+  const agenda = saved?.date === date ? reorderAgenda(planned, saved.ids) : planned;
 
   const saveOrder = (ids: string[]) => {
     if (ids.every((id, i) => id === planned[i]?.id)) return;
@@ -67,27 +107,54 @@ export function Schedule({
     rest.splice(to, 0, id);
     return rest;
   };
-  const grab = (e: PointerEvent<HTMLButtonElement>, id: string) => {
-    if (e.button !== 0) return;
-    setDrag({ id, ids: agenda.map((a) => a.id) });
+  /** The day as it would be if the block were dropped now, so times update while it moves. */
+  const preview = drag ? reorderAgenda(planned, moved(agenda.map((a) => a.id), drag.id, drag.to)) : agenda;
+  const place = (ids: string[], a: AgendaEntry, to: number) => {
+    saveOrder(ids);
+    setJustMoved(a.id);
+    setAnnouncement(`${a.title}, now ${to + 1} of ${ids.length}.`);
   };
-  const dragOver = useEffectEvent((e: globalThis.PointerEvent) => {
-    if (!drag || !list.current) return;
-    // The slot under the pointer. Rows are measured each time because they trade places as the block moves.
-    const rows = [...list.current.children].map((el) => el.getBoundingClientRect());
-    const to = Math.max(0, rows.filter((r) => e.clientY > r.top).length - 1);
-    if (drag.ids[to] !== drag.id) setDrag({ ...drag, ids: moved(drag.ids, drag.id, to) });
+  const lift = (id: string, clientY: number) => {
+    const from = agenda.findIndex((a) => a.id === id);
+    if (drag || from < 0 || !list.current) return;
+    const rows = [...list.current.querySelectorAll<HTMLElement>(".st-block")].map((el) => ({ top: el.offsetTop, height: el.offsetHeight }));
+    setDrag({ id, from, to: from, startY: clientY + window.scrollY, dy: 0, rows, settling: false });
+  };
+  const pressRow = (e: PointerEvent<HTMLLIElement>, id: string) => {
+    swallowClick.current = false;
+    if (e.button !== 0 || agenda.length < 2) return;
+    const target = e.target as HTMLElement;
+    if (target.closest(".st-block-grip")) lift(id, e.clientY);
+    // With a mouse the whole row drags. Touch keeps to the grip, so a swipe still scrolls the page.
+    else if (e.pointerType === "mouse" && !target.closest(".st-btn")) press.current = { id, x: e.clientX, y: e.clientY };
+  };
+  const pointerMoved = useEffectEvent((e: globalThis.PointerEvent) => {
+    const p = press.current;
+    if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > DRAG_START_PX) {
+      press.current = null;
+      swallowClick.current = true;
+      lift(p.id, p.y);
+      return;
+    }
+    if (!drag || drag.settling) return;
+    const { from, rows } = drag;
+    const last = rows[rows.length - 1];
+    // Kept inside the list, with a little give at each end.
+    const dy = Math.min(last.top + last.height - rows[from].top - rows[from].height + 12, Math.max(rows[0].top - rows[from].top - 12, e.clientY + window.scrollY - drag.startY));
+    const top = rows[from].top + dy;
+    const bottom = top + rows[from].height;
+    const below = rows.filter((r, j) => j > from && bottom > r.top + r.height / 2).length;
+    const above = rows.filter((r, j) => j < from && top < r.top + r.height / 2).length;
+    setDrag({ ...drag, dy, to: from + below - above });
   });
   const drop = useEffectEvent((keep: boolean) => {
-    if (!drag) return;
-    setDrag(null);
-    if (keep) saveOrder(drag.ids);
+    press.current = null;
+    if (!drag || drag.settling) return;
+    setDrag({ ...drag, to: keep ? drag.to : drag.from, settling: true });
   });
-  // Listened for on the window: the grip itself moves in the page as rows trade places, which would end a capture.
-  const dragging = !!drag;
+  // Listened for on the window, so the drag goes on when the pointer leaves the row.
   useEffect(() => {
-    if (!dragging) return;
-    const move = (e: globalThis.PointerEvent) => dragOver(e);
+    const move = (e: globalThis.PointerEvent) => pointerMoved(e);
     const up = () => drop(true);
     const cancel = () => drop(false);
     const key = (e: globalThis.KeyboardEvent) => {
@@ -103,14 +170,26 @@ export function Schedule({
       window.removeEventListener("pointercancel", cancel);
       window.removeEventListener("keydown", key);
     };
-  }, [dragging]);
+  }, []);
+  // Once the block has glided into its slot, the page takes the new order.
+  const land = useEffectEvent(() => {
+    if (!drag) return;
+    setDrag(null);
+    const a = agenda.find((x) => x.id === drag.id);
+    if (a && drag.to !== drag.from) place(moved(agenda.map((x) => x.id), a.id, drag.to), a, drag.to);
+  });
+  const settling = !!drag?.settling;
+  useEffect(() => {
+    if (!settling) return;
+    const t = setTimeout(() => land(), SETTLE_MS);
+    return () => clearTimeout(t);
+  }, [settling]);
   const nudge = (e: KeyboardEvent<HTMLButtonElement>, a: AgendaEntry, i: number) => {
-    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    if (drag || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
     e.preventDefault();
     const to = i + (e.key === "ArrowUp" ? -1 : 1);
     if (to < 0 || to >= agenda.length) return;
-    saveOrder(moved(agenda.map((x) => x.id), a.id, to));
-    setAnnouncement(`${a.title}, now ${to + 1} of ${agenda.length}.`);
+    place(moved(agenda.map((x) => x.id), a.id, to), a, to);
   };
   const editing = open && open !== "new" ? open : undefined;
 
@@ -204,28 +283,44 @@ export function Schedule({
         )}
 
         {agenda.length ? (
-          <ol className="st-timeline" ref={list}>
+          <ol className={`st-timeline${agenda.length > 1 ? " is-sortable" : ""}${drag ? " is-sorting" : ""}`} ref={list}>
+            {drag && (
+              <li
+                aria-hidden="true"
+                className="st-drop-slot"
+                style={{ top: drag.rows[drag.from].top + slotOffset(drag), height: drag.rows[drag.from].height }}
+              />
+            )}
             {agenda.map((a, i) => {
               const state = stateOf(a);
-              const prev = i > 0 ? stateOf(agenda[i - 1]) : null;
+              // Its place in the order on show, which differs from its place in the page during a drag.
+              const at = drag ? preview.findIndex((x) => x.id === a.id) : i;
+              const prev = at > 0 ? stateOf(preview[at - 1]) : null;
+              const lifted = drag?.id === a.id;
+              const lit = !drag && justMoved === a.id;
               const minutes = a.planItem.durationMinutes;
               return (
-                <li key={a.id} className={`st-block is-${state}${drag?.id === a.id ? " is-dragging" : ""}`}>
+                <li
+                  key={a.id}
+                  className={`st-block is-${state}${lifted ? " is-dragging" : ""}${lifted && settling ? " is-settling" : ""}${lit ? " is-moved" : ""}`}
+                  style={drag ? { transform: `translateY(${shiftOf(drag, i)}px)` } : undefined}
+                  onPointerDown={(e) => pressRow(e, a.id)}
+                  onAnimationEnd={lit ? () => setJustMoved(null) : undefined}
+                >
                   {agenda.length > 1 && (
                     <button
                       type="button"
                       className="st-block-grip"
                       aria-label={`Move ${a.title}. Use the up and down arrow keys`}
-                      onPointerDown={(e) => grab(e, a.id)}
                       onKeyDown={(e) => nudge(e, a, i)}
                     >
                       <Icon name="grip" size={16} />
                     </button>
                   )}
-                  <span className="st-block-time">{a.time}</span>
+                  <span className="st-block-time">{preview[at]?.time ?? a.time}</span>
                   <div className="st-block-rail">
-                    {i > 0 && <span aria-hidden="true" className={prev === "done" ? "st-rail-up is-lit" : "st-rail-up"} />}
-                    {i < agenda.length - 1 && (
+                    {at > 0 && <span aria-hidden="true" className={prev === "done" ? "st-rail-up is-lit" : "st-rail-up"} />}
+                    {at < agenda.length - 1 && (
                       <span aria-hidden="true" className={state === "done" ? "st-rail-down is-lit" : "st-rail-down"} />
                     )}
                     <span className="st-block-node">
@@ -234,14 +329,14 @@ export function Schedule({
                     </span>
                   </div>
                   <div className="st-block-row">
-                    <button type="button" className="st-block-title" onClick={() => show(a)}>
+                    <button type="button" className="st-block-title" onClick={(e) => (e.detail === 0 || !swallowClick.current) && show(a)}>
                       {a.title}
                       <span className="sr-only">
-                        {state === "done" ? ", done" : state === "now" ? ", in focus" : state === "skipped" ? ", skipped" : ""}. Edit
+                        {state === "done" ? ", done" : state === "now" ? (onBreak ? ", on a break" : ", in focus") : state === "skipped" ? ", skipped" : ""}. Edit
                       </span>
                     </button>
                     {state === "now" ? (
-                      <span className="st-block-pill">In focus</span>
+                      <span className={onBreak ? "st-block-pill is-rest" : "st-block-pill"}>{onBreak ? "On a break" : "In focus"}</span>
                     ) : state === "next" ? (
                       <button type="button" className="st-btn st-btn-primary st-btn-h7" onClick={() => onStart(a)}>
                         Start
@@ -266,8 +361,10 @@ export function Schedule({
       </div>
 
       <div className="st-schedule-foot">
-        <span>
-          {agenda.length
+        <span className={drag ? "st-sort-hint" : undefined}>
+          {drag
+            ? `Drop at ${drag.to + 1} of ${agenda.length}${preview[drag.to]?.time ? `, starts ${preview[drag.to].time}` : ""}`
+            : agenda.length
             ? `${done} of ${agenda.length} blocks completed · ${total ? `${formatMinutes(total)} total` : "no durations set"}`
             : "No blocks yet"}
         </span>

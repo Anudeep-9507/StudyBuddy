@@ -25,11 +25,13 @@ export interface TimerSession {
   breakMinutes?: number | null;
 }
 
-/** A break the student started from the timer, or stretched with "+5 min". */
+/** A break the student started from the timer. "+5 min" adds as much again. */
 export const BREAK_MINUTES = 5;
+/** The bigger step for stretching a break. */
+export const LONG_BREAK_MINUTES = 10;
 
 /** What the timer's buttons do. The same change is applied in the browser at once and then on the server. */
-export type TimerChange = "break" | "resume" | "extend" | "restart";
+export type TimerChange = "break" | "resume" | "extend" | "extend-long" | "restart";
 
 export interface BreakView {
   /** Seconds left, 0 once it is over. */
@@ -115,8 +117,8 @@ export function canSkipBreak(s: TimerSession, view: TimerView): boolean {
  * Applies a button to the timer.
  * - break: stops the focus clock and starts a break beside it.
  * - resume: back to focus, right where it stopped. A planned break ends early.
- * - extend: five more minutes of break, counted from now if it is already over.
- * - restart: the clock on show starts over. Finished focus blocks stay logged.
+ * - extend, extend-long: 5 or 10 more minutes of break, counted from now if it is already over.
+ * - restart: the clock on show starts over, focus or break. Finished focus blocks stay logged.
  */
 export function changeTimer(s: TimerSession, change: TimerChange, now: number): TimerSession {
   const view = computeTimer(s, now);
@@ -135,10 +137,12 @@ export function changeTimer(s: TimerSession, change: TimerChange, now: number): 
       const taken = s.segments[view.segmentIndex].minutes - view.remaining / 60;
       return taken > 0 ? withMinutes(taken) : { ...s, segments: s.segments.filter((_, i) => i !== view.segmentIndex) };
     }
-    case "extend": {
-      if (!paused) return view.mode === "break" ? withMinutes(s.segments[view.segmentIndex].minutes + BREAK_MINUTES) : s;
+    case "extend":
+    case "extend-long": {
+      const more = change === "extend" ? BREAK_MINUTES : LONG_BREAK_MINUTES;
+      if (!paused) return view.mode === "break" ? withMinutes(s.segments[view.segmentIndex].minutes + more) : s;
       const gone = Math.max(0, now - (s.pausedAt ?? now)) / 60_000;
-      return { ...s, breakMinutes: Math.max(s.breakMinutes ?? BREAK_MINUTES, gone) + BREAK_MINUTES };
+      return { ...s, breakMinutes: Math.max(s.breakMinutes ?? BREAK_MINUTES, gone) + more };
     }
     case "restart": {
       if (s.pausedAt != null) return { ...s, pausedMs: s.pausedMs + Math.max(0, now - s.pausedAt), pausedAt: now };

@@ -91,6 +91,10 @@ describe("breaks and restart", () => {
     const s = changeTimer(pomo(), "break", t0);
     expect(breakView(changeTimer(s, "extend", t0 + 2 * min), t0 + 2 * min)?.remaining).toBe(8 * 60);
     expect(breakView(changeTimer(s, "extend", t0 + 20 * min), t0 + 20 * min)?.remaining).toBe(5 * 60);
+    expect(breakView(changeTimer(s, "extend-long", t0 + 2 * min), t0 + 2 * min)?.remaining).toBe(13 * 60);
+    // A planned break stretches too.
+    const planned = changeTimer(pomo(), "extend-long", t0 + 26 * min);
+    expect(computeTimer(planned, t0 + 26 * min)).toMatchObject({ mode: "break", remaining: 14 * 60 });
   });
 
   it("ends a planned break early", () => {

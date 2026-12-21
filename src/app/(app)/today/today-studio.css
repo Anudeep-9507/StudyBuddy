@@ -61,7 +61,7 @@
 .st-timer-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
 @media (min-width: 640px) { .st-timer-body { flex-direction: row; gap: 48px; } }
 .st-ring { position: relative; flex: none; display: flex; align-items: center; justify-content: center; width: 232px; height: 232px; }
-.st-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.st-ring > svg { width: 100%; height: 100%; transform: rotate(-90deg); }
 .st-ring-track { stroke: var(--border); }
 .st-ring-fill { stroke: var(--primary); transition: stroke-dashoffset 900ms linear; }
 .st-ring-face { position: absolute; inset: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: var(--radius-pill); background: var(--st-slab); color: var(--st-slab-ink); }
@@ -82,6 +82,26 @@
 .st-tbtn-soft:hover:not(:disabled) { background: var(--primary-tint); color: var(--primary); }
 .st-tbtn-finish { background: var(--surface-200); border-color: var(--border); color: var(--ink-muted); }
 .st-tbtn-finish:hover:not(:disabled) { background: var(--st-danger-tint); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 30%, transparent); }
+/* On a break the whole card turns red, so a glance tells rest from focus. The ring drains instead of filling. */
+.st-timer { transition: background-color 300ms, border-color 300ms; }
+.st-timer.is-break { --brk-face: color-mix(in srgb, var(--danger) 90%, #000000); --brk-ink: #ffffff; --brk-muted: #ffe6e3; --brk-tint: color-mix(in srgb, var(--danger) 10%, var(--surface-100)); background: color-mix(in srgb, var(--danger) 4%, var(--surface-100)); border-color: color-mix(in srgb, var(--danger) 35%, var(--surface-100)); }
+[data-theme="dark"] .st-timer.is-break { --brk-face: color-mix(in srgb, var(--danger) 30%, var(--surface-100)); --brk-ink: var(--ink); --brk-muted: #f6c9c9; --brk-tint: color-mix(in srgb, var(--danger) 16%, var(--surface-100)); }
+.st-break-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: var(--radius-pill); background: var(--brk-tint); color: var(--danger); font-size: 12px; line-height: 16px; font-weight: 700; white-space: nowrap; }
+.is-break .st-ring-track { stroke: color-mix(in srgb, var(--danger) 20%, var(--surface-100)); }
+.is-break .st-ring-fill { stroke: var(--danger); }
+.is-break .st-ring-face { background: var(--brk-face); color: var(--brk-ink); }
+.is-break .st-ring-label, .is-break .st-ring-topic, .st-ring-icon { color: var(--brk-muted); }
+.st-break-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.st-break-actions .st-tbtn { justify-content: center; gap: 8px; padding: 0 8px; white-space: nowrap; }
+.st-break-actions .is-wide, .st-break-restart { grid-column: 1 / -1; }
+@media (min-width: 640px) { .st-break-actions { width: 160px; gap: 12px 8px; } }
+.st-tbtn-break { background: var(--danger); color: var(--surface-100); }
+.st-tbtn-break:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 85%, var(--ink)); }
+.st-tbtn-rest { background: var(--brk-tint); border-color: color-mix(in srgb, var(--danger) 30%, var(--surface-100)); color: var(--danger); }
+.st-tbtn-rest:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 20%, var(--surface-100)); color: var(--ink); }
+.is-break .st-tbtn:focus-visible { outline-color: var(--danger); }
+.is-over .st-ring-face { animation: st-break-over 1.6s ease-in-out infinite; }
+@keyframes st-break-over { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 45%, transparent); } 50% { box-shadow: 0 0 0 12px transparent; } }
 .st-timer-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; margin: 0; text-align: center; }
 .st-timer .sl-setup { margin-top: 0; }
 
@@ -89,7 +109,7 @@
 .st-schedule { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; min-width: 0; }
 .st-schedule-top { display: flex; flex-direction: column; gap: 14px; }
 .st-schedule-head { display: flex; align-items: center; justify-content: space-between; }
-.st-timeline { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.st-timeline { position: relative; display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .st-block { display: flex; align-items: stretch; gap: 12px; padding: 0 4px; }
 .st-block-time { align-self: center; flex: none; width: 40px; font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .st-block.is-now .st-block-time { color: var(--primary); }
@@ -116,8 +136,27 @@
 .st-block:hover .st-block-grip, .st-block-grip:focus-visible { opacity: 1; }
 .st-block-grip:hover { background: var(--surface-200); }
 .st-block-grip:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-.st-block.is-dragging { position: relative; z-index: 2; border-radius: var(--radius-md); background: var(--surface-100); box-shadow: var(--shadow-raised); }
-.st-block.is-dragging .st-block-grip { opacity: 1; cursor: grabbing; }
+.st-block-row { cursor: default; user-select: none; -webkit-user-select: none; }
+@media (hover: hover) { .is-sortable .st-block-row { cursor: grab; } }
+/* Sorting: the lifted block follows the pointer, the others slide out of its way and a slot shows where it lands. */
+body:has(.st-timeline.is-sorting) { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+.st-timeline.is-sorting * { cursor: grabbing; }
+.is-sorting .st-block { position: relative; transition: transform 180ms cubic-bezier(0.2, 0, 0, 1), opacity 150ms; }
+.is-sorting .st-block:not(.is-dragging) { opacity: 0.7; }
+.is-sorting .st-block.is-dragging { z-index: 3; border-radius: var(--radius-md); background: var(--surface-100); box-shadow: var(--shadow-raised), 0 0 0 2px var(--primary); transition: none; }
+.is-sorting .st-block.is-dragging.is-settling { transition: transform 180ms cubic-bezier(0.2, 0, 0, 1); }
+.is-dragging .st-rail-up, .is-dragging .st-rail-down { display: none; }
+.is-dragging .st-block-grip { opacity: 1; color: var(--primary); }
+.st-block.is-dragging .st-block-time { color: var(--primary); }
+.st-drop-slot { position: absolute; left: 0; right: 0; z-index: 0; box-sizing: border-box; border: 2px dashed color-mix(in srgb, var(--primary) 55%, transparent); border-radius: var(--radius-md); background: var(--primary-tint); transition: top 180ms cubic-bezier(0.2, 0, 0, 1); }
+.st-block.is-moved { border-radius: var(--radius-md); animation: st-block-moved 1s ease-out; }
+@keyframes st-block-moved { from { background: var(--primary-tint); } to { background: transparent; } }
+.st-block-pill.is-rest { color: var(--danger); }
+.st-sort-hint { color: var(--primary); }
+@media (prefers-reduced-motion: reduce) {
+  .is-over .st-ring-face, .st-block.is-moved { animation: none; }
+  .is-sorting .st-block, .is-sorting .st-block.is-dragging.is-settling, .st-drop-slot, .st-timer { transition: none; }
+}
 .st-schedule-empty { margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
 .st-schedule-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 
