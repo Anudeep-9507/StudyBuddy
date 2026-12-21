@@ -125,7 +125,6 @@
 .rv-pick-subject, .rv-pick-new { display: flex; flex-direction: column; gap: 6px; }
 .rv-pick-subject { min-width: 220px; }
 .rv-pick-label { font-size: 11px; line-height: 16px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); }
-.rv-pick-ladder { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; margin-bottom: 6px; border-radius: var(--radius-pill); background: var(--primary-tint); color: var(--primary); font-size: 12px; line-height: 16px; font-weight: 700; }
 .rv-pick-list { display: grid; grid-template-columns: 1fr; gap: 10px; max-height: 340px; overflow-y: auto; padding-right: 4px; }
 @media (min-width: 768px) { .rv-pick-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .rv-pick-empty { margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
@@ -140,9 +139,10 @@
 .rv-pick-topics[data-depth="1"] { padding-left: 26px; }
 .rv-pick-tag { margin-left: auto; padding: 0 8px; height: 20px; display: inline-flex; align-items: center; border-radius: var(--radius-pill); background: var(--st-success-tint); color: var(--success); font-size: 11px; line-height: 16px; font-weight: 700; white-space: nowrap; }
 
-/* Revision schedule dialog: Balanced, Intensive or Custom, asked once per subject. */
-.rv-sched.sb-dialog { max-width: 480px; max-height: calc(100vh - 32px); overflow-y: auto; }
-.rv-sched-options { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+/* Revision schedule picker in the add panel: Balanced, Intensive or Custom; the subject's last choice is picked. */
+.rv-pick-sched { display: flex; flex-direction: column; gap: 8px; }
+.rv-sched-options { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 900px) { .rv-sched-options { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .rv-sched-option, .rv-sched-custom-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: 100%; text-align: left; font: inherit; color: var(--ink); }
 .rv-sched-option { box-sizing: border-box; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-100); cursor: pointer; transition: border-color 150ms, background-color 150ms; }
 div.rv-sched-option { cursor: default; }
@@ -170,7 +170,7 @@ div.rv-sched-option { cursor: default; }
 .rv-sched-add { gap: 6px; height: 36px; padding: 0 12px; border-radius: var(--radius-sm); background: var(--surface-100); border: 1px dashed var(--primary); color: var(--primary); font-size: 12px; line-height: 16px; font-weight: 700; }
 .rv-sched-add svg { width: 14px; height: 14px; }
 .rv-sched-add:disabled { opacity: 0.5; cursor: default; }
-.rv-sched-error { margin: 12px 0 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--danger); }
+.rv-sched-error { margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--danger); }
 
 @media (prefers-reduced-motion: reduce) {
   .rv * { transition-duration: 0ms !important; }

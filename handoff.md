@@ -95,9 +95,9 @@ npm run build
 Behaviour to preserve:
 
 - Finishing a topic in Syllabus does not schedule revisions. Topics are added to revision only from the Revision page
-  (Add Topic: pick a subject, then its chapters' topics). The first time a subject is added, the student picks its
-  schedule: Balanced (Day 1, 3, 7, 14, 30, recommended), Intensive (Day 1, 2, 4, 7, 14) or Custom intervals. It is
-  stored on `subjects.revision_ladder` (Anudeep, 21 Dec 2026).
+  (Add Topic: pick a subject, then its chapters' topics). Every add shows the schedules to pick from: Balanced (Day 1,
+  3, 7, 14, 30, recommended), Intensive (Day 1, 2, 4, 7, 14) or Custom intervals, with the subject's last choice
+  picked. The one used is saved on `subjects.revision_ladder` as that subject's default (Anudeep, 21 Dec 2026).
 - Rounds are completed in order. A shaky result brings the next round to tomorrow.
 - Un-marking a topic in Syllabus leaves its revision rounds alone.
 - Changing the usual daily goal does not rewrite past days or the streak.

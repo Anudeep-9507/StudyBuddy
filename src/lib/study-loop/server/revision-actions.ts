@@ -54,13 +54,13 @@ export interface AddToRevisionInput {
   topicIds: string[];
   /** A topic that isn't in the syllabus yet: it joins the subject's first chapter. */
   newTopic?: string;
-  /** The subject's revision schedule, when the student is picking it now. */
+  /** The revision schedule for these topics; it also becomes the subject's default. */
   schedule?: number[];
 }
 
 /**
- * Adds topics to revision. Their rounds follow the subject's schedule, saved first when the student just picked
- * it, and start today. Topics already in revision are left as they are.
+ * Adds topics to revision. Their rounds follow the chosen schedule, saved first as the subject's default, and start
+ * today. Topics already in revision are left as they are.
  */
 export async function addToRevision(input: AddToRevisionInput): Promise<ActionResult<{ added: number; firstDueOn: string | null }>> {
   const { subjectId, schedule } = input;
