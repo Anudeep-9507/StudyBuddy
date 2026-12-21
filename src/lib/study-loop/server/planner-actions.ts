@@ -5,6 +5,7 @@ import { getViewer } from "@/lib/auth/viewer";
 import { createClient } from "@/lib/supabase/server";
 import { localDate } from "../dates";
 import type { ActionResult } from "./actions";
+import { reorderBlocks, sortItems } from "../today";
 import { selectAll } from "./read";
 
 const SAVE_FAILED = "That didn\u2019t save. Check your connection and try again.";
@@ -65,7 +66,21 @@ export async function savePlanItem(input: BlockInput, id?: string): Promise<Acti
     const viewer = await getViewer();
     dueAt = zonedToUTC(input.dueLocal, viewer.timezone || "UTC");
   }
+  // A new block without a time goes after the others that have none.
+  let position: number | undefined;
+  if (!id && input.planDate) {
+    const last = await supabase
+      .from("plan_items")
+      .select("position")
+      .eq("plan_date", input.planDate)
+      .order("position", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (last.error) return { ok: false, error: SAVE_FAILED };
+    position = (last.data?.position ?? 0) + 1;
+  }
   const row = {
+    ...(position === undefined ? {} : { position }),
     kind: input.kind,
     title: input.title.trim(),
     note: input.note?.trim() || null,
@@ -83,6 +98,35 @@ export async function savePlanItem(input: BlockInput, id?: string): Promise<Acti
   if (res.error || !res.data) return { ok: false, error: SAVE_FAILED };
   refreshPlan();
   return { ok: true, id: res.data.id };
+}
+
+/** Puts a day's blocks in a new order. `ids` lists every block of the day; times follow the order (see reorderBlocks). */
+export async function reorderPlanItems(day: string, ids: string[]): Promise<ActionResult<object>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("plan_items")
+    .select("id, kind, title, start_time, duration_minutes, position")
+    .eq("plan_date", day);
+  if (error) return { ok: false, error: SAVE_FAILED };
+  const rows = new Map(data.map((r) => [r.id, r]));
+  if (rows.size !== ids.length || new Set(ids).size !== ids.length || ids.some((id) => !rows.has(id))) {
+    refreshPlan();
+    return { ok: false, error: "Your plan changed somewhere else. Try moving it again." };
+  }
+  const before = data
+    .map((r) => ({ id: r.id, startTime: r.start_time, durationMinutes: r.duration_minutes, position: r.position }))
+    .sort(sortItems);
+  // One upsert, so the whole order saves or none of it does. Kind and title are only there because inserts need them.
+  const saved = await supabase.from("plan_items").upsert(
+    reorderBlocks(before, ids).map((b) => {
+      const { kind, title } = rows.get(b.id)!;
+      return { id: b.id, kind, title, plan_date: day, start_time: b.startTime, position: b.position };
+    }),
+    { onConflict: "id" },
+  );
+  if (saved.error) return { ok: false, error: SAVE_FAILED };
+  refreshPlan();
+  return { ok: true };
 }
 
 export async function deletePlanItem(id: string): Promise<ActionResult<object>> {

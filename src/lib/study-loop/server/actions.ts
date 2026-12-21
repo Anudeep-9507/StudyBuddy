@@ -5,8 +5,8 @@ import { getViewer } from "@/lib/auth/viewer";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, localDate } from "../dates";
 import type { RevisionOutcome } from "../ladder";
-import { timerFromRow, type OpenSession } from "../session";
-import { computeTimer, type PlannedSegment, type Technique } from "../timer";
+import { storedSegments, timerFromRow, type OpenSession } from "../session";
+import { changeTimer, computeTimer, type PlannedSegment, type Technique, type TimerChange, type TimerSession } from "../timer";
 import { loadOpenSession } from "./queries";
 
 /**
@@ -113,36 +113,36 @@ export async function startSession(
   return { ok: true, session, serverNow: Date.now() };
 }
 
-export async function pauseSession(sessionId: string): Promise<ActionResult<{ pausedAt: number }>> {
-  const supabase = await createClient();
-  const now = new Date();
-  const { error } = await supabase
-    .from("study_sessions")
-    .update({ paused_at: now.toISOString() })
-    .eq("id", sessionId)
-    .is("ended_at", null)
-    .is("paused_at", null);
-  if (error) return fail(error);
-  return { ok: true, pausedAt: now.getTime() };
-}
-
-export async function resumeSession(sessionId: string): Promise<ActionResult<{ pausedMs: number }>> {
+/** Break, resume, extend or restart: applied to the stored timer, so every device agrees on the clock. */
+export async function changeSessionTimer(
+  sessionId: string,
+  change: TimerChange,
+): Promise<ActionResult<{ timer: TimerSession; serverNow: number }>> {
   const supabase = await createClient();
   const { data: row, error: readError } = await supabase
     .from("study_sessions")
-    .select("paused_ms, paused_at")
+    .select("id, technique, segments, started_at, paused_ms, paused_at, ended_at")
     .eq("id", sessionId)
     .is("ended_at", null)
-    .single();
-  if (readError || !row) return fail(readError, "That session has already ended. Start a new one.");
-  if (!row.paused_at) return { ok: true, pausedMs: Number(row.paused_ms) };
-  const pausedMs = Number(row.paused_ms) + Math.max(0, Date.now() - Date.parse(row.paused_at));
-  const { error } = await supabase
+    .maybeSingle();
+  if (readError) return fail(readError);
+  if (!row) return { ok: false, error: "That session has already ended. Start a new one." };
+  const now = Date.now();
+  const timer = changeTimer(timerFromRow(row), change, now);
+  const { data: saved, error } = await supabase
     .from("study_sessions")
-    .update({ paused_ms: pausedMs, paused_at: null })
-    .eq("id", sessionId);
+    .update({
+      segments: storedSegments(timer),
+      paused_ms: Math.round(timer.pausedMs),
+      paused_at: timer.pausedAt == null ? null : new Date(timer.pausedAt).toISOString(),
+    })
+    .eq("id", sessionId)
+    .is("ended_at", null)
+    .select("id")
+    .maybeSingle();
   if (error) return fail(error);
-  return { ok: true, pausedMs };
+  if (!saved) return { ok: false, error: "That session has already ended. Start a new one." };
+  return { ok: true, timer, serverNow: now };
 }
 
 /**

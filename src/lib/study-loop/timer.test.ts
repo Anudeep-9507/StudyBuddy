@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { storedSegments, timerFromRow } from "./session";
 import {
   breakNote,
+  breakView,
+  changeTimer,
   computeTimer,
   customPlan,
   isEarlyFinish,
   pauseTimer,
   pomodoroPlan,
+  restartLoss,
   resumeTimer,
   techniqueLabel,
   type TimerSession,
@@ -70,5 +74,60 @@ describe("timer", () => {
     const s = pomo();
     const now = t0 + 7 * min;
     expect(breakNote(s, computeTimer(s, now), now, "Asia/Kolkata")).toBe("5 min break at 17:55");
+  });
+});
+
+describe("breaks and restart", () => {
+  it("stops the focus clock for a break and picks it up where it was", () => {
+    let s = changeTimer(pomo(), "break", t0 + 10 * min);
+    expect(breakView(s, t0 + 12 * min)).toMatchObject({ remaining: 3 * 60, over: false });
+    expect(breakView(s, t0 + 40 * min)).toMatchObject({ remaining: 0, over: true });
+    s = changeTimer(s, "resume", t0 + 40 * min);
+    expect(breakView(s, t0 + 40 * min)).toBeNull();
+    expect(computeTimer(s, t0 + 41 * min).remaining).toBe(14 * 60);
+  });
+
+  it("extends a break, counting from now once it is over", () => {
+    const s = changeTimer(pomo(), "break", t0);
+    expect(breakView(changeTimer(s, "extend", t0 + 2 * min), t0 + 2 * min)?.remaining).toBe(8 * 60);
+    expect(breakView(changeTimer(s, "extend", t0 + 20 * min), t0 + 20 * min)?.remaining).toBe(5 * 60);
+  });
+
+  it("ends a planned break early", () => {
+    const s = changeTimer(pomo(), "resume", t0 + 27 * min);
+    const v = computeTimer(s, t0 + 28 * min);
+    expect(v.mode).toBe("focus");
+    expect(v.remaining).toBe(24 * 60);
+    expect(v.focusSeconds).toBe(26 * 60);
+    // The last break has no focus after it.
+    expect(changeTimer(pomo(), "resume", t0 + 57 * min)).toEqual(pomo());
+  });
+
+  it("restarts the clock on show and keeps finished blocks", () => {
+    const at = t0 + 40 * min;
+    expect(restartLoss(pomo(), computeTimer(pomo(), at))).toBe(10 * 60);
+    const v = computeTimer(changeTimer(pomo(), "restart", at), at);
+    expect(v.segmentIndex).toBe(2);
+    expect(v.remaining).toBe(25 * 60);
+    expect(v.focusSeconds).toBe(25 * 60);
+
+    const onBreak = changeTimer(pomo(), "break", t0 + 10 * min);
+    const again = changeTimer(onBreak, "restart", t0 + 13 * min);
+    expect(breakView(again, t0 + 13 * min)?.remaining).toBe(5 * 60);
+    expect(computeTimer(again, t0 + 13 * min).remaining).toBe(15 * 60);
+  });
+
+  it("keeps the break length when stored", () => {
+    const s = changeTimer(changeTimer(pomo(), "break", t0 + min), "extend", t0 + 2 * min);
+    const row = {
+      id: "s",
+      technique: s.technique,
+      segments: storedSegments(s),
+      started_at: new Date(s.startedAt).toISOString(),
+      paused_ms: s.pausedMs,
+      paused_at: new Date(s.pausedAt!).toISOString(),
+      ended_at: null,
+    };
+    expect(timerFromRow(row)).toEqual(s);
   });
 });

@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useOptimistic, useRef, useState, useTransition, type KeyboardEvent, type PointerEvent } from "react";
 import { useToaster } from "@/components/study-loop/Toaster";
 import { Dialog, Icon } from "@/components/ui";
 import { formatMinutes } from "@/lib/format";
 import { relativeDay, type ISODate } from "@/lib/study-loop/dates";
-import { deletePlanItem, savePlanItem, type BlockInput } from "@/lib/study-loop/server/planner-actions";
+import { deletePlanItem, reorderPlanItems, savePlanItem, type BlockInput } from "@/lib/study-loop/server/planner-actions";
 import type { FocusChoice, TodayData } from "@/lib/study-loop/server/queries";
-import type { AgendaEntry } from "@/lib/study-loop/today";
+import { reorderAgenda, type AgendaEntry } from "@/lib/study-loop/today";
 import { BlockForm, dayLabel } from "./BlockForm";
 
 /** "50m" under an hour, "1h 05m" above: the schedule's compact durations. */
@@ -16,7 +16,7 @@ function shortMinutes(m: number): string {
   return m < 60 ? `${Math.max(0, Math.round(m))}m` : formatMinutes(m);
 }
 
-/** The plan for today and the next six days: add, edit and delete blocks, and start today's next one. */
+/** The plan for today and the next six days: add, edit, reorder and delete blocks, and start today's next one. */
 export function Schedule({
   today,
   agenda: todayAgenda,
@@ -43,7 +43,75 @@ export function Schedule({
   const days = [today, ...ahead.map((d) => d.date)];
   const date = days.includes(picked) ? picked : today;
   const isToday = date === today;
-  const agenda = isToday ? todayAgenda : (ahead.find((d) => d.date === date)?.agenda ?? []);
+  const planned = isToday ? todayAgenda : (ahead.find((d) => d.date === date)?.agenda ?? []);
+
+  // Reordering. The new order shows at once and falls back to the saved one if the save fails.
+  const [, startSaving] = useTransition();
+  const [saved, setSaved] = useOptimistic<{ date: ISODate; ids: string[] } | null>(null);
+  const [drag, setDrag] = useState<{ id: string; ids: string[] } | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+  const list = useRef<HTMLOListElement>(null);
+  const order = drag?.ids ?? (saved?.date === date ? saved.ids : null);
+  const agenda = order ? reorderAgenda(planned, order) : planned;
+
+  const saveOrder = (ids: string[]) => {
+    if (ids.every((id, i) => id === planned[i]?.id)) return;
+    startSaving(async () => {
+      setSaved({ date, ids });
+      const res = await reorderPlanItems(date, ids);
+      if (!res.ok) toaster.show({ tone: "danger", title: res.error });
+    });
+  };
+  const moved = (ids: string[], id: string, to: number) => {
+    const rest = ids.filter((x) => x !== id);
+    rest.splice(to, 0, id);
+    return rest;
+  };
+  const grab = (e: PointerEvent<HTMLButtonElement>, id: string) => {
+    if (e.button !== 0) return;
+    setDrag({ id, ids: agenda.map((a) => a.id) });
+  };
+  const dragOver = useEffectEvent((e: globalThis.PointerEvent) => {
+    if (!drag || !list.current) return;
+    // The slot under the pointer. Rows are measured each time because they trade places as the block moves.
+    const rows = [...list.current.children].map((el) => el.getBoundingClientRect());
+    const to = Math.max(0, rows.filter((r) => e.clientY > r.top).length - 1);
+    if (drag.ids[to] !== drag.id) setDrag({ ...drag, ids: moved(drag.ids, drag.id, to) });
+  });
+  const drop = useEffectEvent((keep: boolean) => {
+    if (!drag) return;
+    setDrag(null);
+    if (keep) saveOrder(drag.ids);
+  });
+  // Listened for on the window: the grip itself moves in the page as rows trade places, which would end a capture.
+  const dragging = !!drag;
+  useEffect(() => {
+    if (!dragging) return;
+    const move = (e: globalThis.PointerEvent) => dragOver(e);
+    const up = () => drop(true);
+    const cancel = () => drop(false);
+    const key = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape") drop(false);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", cancel);
+    window.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("keydown", key);
+    };
+  }, [dragging]);
+  const nudge = (e: KeyboardEvent<HTMLButtonElement>, a: AgendaEntry, i: number) => {
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    e.preventDefault();
+    const to = i + (e.key === "ArrowUp" ? -1 : 1);
+    if (to < 0 || to >= agenda.length) return;
+    saveOrder(moved(agenda.map((x) => x.id), a.id, to));
+    setAnnouncement(`${a.title}, now ${to + 1} of ${agenda.length}.`);
+  };
   const editing = open && open !== "new" ? open : undefined;
 
   const show = (next: AgendaEntry | "new" | null) => {
@@ -136,13 +204,24 @@ export function Schedule({
         )}
 
         {agenda.length ? (
-          <ol className="st-timeline">
+          <ol className="st-timeline" ref={list}>
             {agenda.map((a, i) => {
               const state = stateOf(a);
               const prev = i > 0 ? stateOf(agenda[i - 1]) : null;
               const minutes = a.planItem.durationMinutes;
               return (
-                <li key={a.id} className={`st-block is-${state}`}>
+                <li key={a.id} className={`st-block is-${state}${drag?.id === a.id ? " is-dragging" : ""}`}>
+                  {agenda.length > 1 && (
+                    <button
+                      type="button"
+                      className="st-block-grip"
+                      aria-label={`Move ${a.title}. Use the up and down arrow keys`}
+                      onPointerDown={(e) => grab(e, a.id)}
+                      onKeyDown={(e) => nudge(e, a, i)}
+                    >
+                      <Icon name="grip" size={16} />
+                    </button>
+                  )}
                   <span className="st-block-time">{a.time}</span>
                   <div className="st-block-rail">
                     {i > 0 && <span aria-hidden="true" className={prev === "done" ? "st-rail-up is-lit" : "st-rail-up"} />}
@@ -195,6 +274,10 @@ export function Schedule({
         <Link href="/planner" className="st-link">
           Open calendar
         </Link>
+      </div>
+
+      <div className="sr-only" role="status">
+        {announcement}
       </div>
 
       <Dialog

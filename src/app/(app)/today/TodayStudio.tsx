@@ -6,17 +6,15 @@ import { PerchedBuddy } from "@/components/shell/PerchedBuddy";
 import { useToaster } from "@/components/study-loop/Toaster";
 import { Button, Dialog, Icon } from "@/components/ui";
 import { formatClock, formatMinutes } from "@/lib/format";
-import { askForNotifications, chime, notify } from "@/lib/study-loop/alarm";
+import { askForNotifications, everySecond, notify, ringAlarm, stopAlarm } from "@/lib/study-loop/alarm";
 import { serverClock, useServerClock } from "@/lib/study-loop/clock";
 import { relativeDay } from "@/lib/study-loop/dates";
 import type { RevisionOutcome } from "@/lib/study-loop/ladder";
-import { useRain } from "@/lib/study-loop/rain";
 import type { RevisionSlip } from "@/lib/study-loop/revisions";
 import {
+  changeSessionTimer,
   completeRevision,
   finishSession,
-  pauseSession,
-  resumeSession,
   startSession,
   updateSessionFocus,
   type StartSessionInput,
@@ -25,14 +23,18 @@ import { setDayGoal, setUsualGoal } from "@/lib/study-loop/server/planner-action
 import type { TodayData } from "@/lib/study-loop/server/queries";
 import type { OpenSession } from "@/lib/study-loop/session";
 import {
+  BREAK_MINUTES,
   breakNote,
+  breakView,
+  canSkipBreak,
+  changeTimer,
   computeTimer,
   customPlan,
   isEarlyFinish,
-  pauseTimer,
   pomodoroPlan,
-  resumeTimer,
+  restartLoss,
   techniqueLabel,
+  type TimerChange,
 } from "@/lib/study-loop/timer";
 import type { AgendaEntry, DaySummary } from "@/lib/study-loop/today";
 import { FocusSetup, type FocusSetupValue } from "./FocusSetup";
@@ -46,6 +48,8 @@ import "./plan-forms.css";
 const REVISION_MINUTES = 25;
 /** Wait between automatic tries to save a session that has run out. */
 const AUTO_FINISH_RETRY_MS = 15_000;
+/** A break that is over rings once more after this long, in case the first ring was missed. */
+const BREAK_REMINDER_MS = 60_000;
 
 /** The timer a plan block runs: its own length, or a Pomodoro when it has none. */
 function blockPlan(p: AgendaEntry["planItem"]): Pick<StartSessionInput, "technique" | "segments"> {
@@ -69,12 +73,15 @@ export function TodayStudio({ data }: { data: TodayData }) {
   const [session, setSession] = useState<OpenSession | null>(data.openSession);
   const [busy, setBusy] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [confirmRestart, setConfirmRestart] = useState(false);
   const [setupOpen, setSetupOpen] = useState(false);
   const [setup, setSetup] = useState<FocusSetupValue | null>(null);
   const [buddyEvent, setBuddyEvent] = useState<BuddyEvent | null>(null);
   const eventId = useRef(0);
   const finishing = useRef(false);
   const lastSegment = useRef<number | null>(null);
+  /** Where the current break's alarm stands: waiting to ring, or when it rang and whether the reminder has too. */
+  const breakAlarm = useRef<"waiting" | { at: number; reminded: boolean } | null>(null);
   /** When the timer last tried to finish on its own, so a failed save is retried calmly, not every second. */
   const autoFinish = useRef<{ id: string; at: number } | null>(null);
 
@@ -86,7 +93,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
   // Follow the server's view of the open session whenever the page re-renders with new data
   // (adjusting state during render rather than in an effect).
   const serverKey = data.openSession
-    ? `${data.openSession.id}:${data.openSession.timer.pausedAt}:${data.openSession.timer.pausedMs}`
+    ? `${data.openSession.id}:${JSON.stringify(data.openSession.timer)}`
     : "none";
   const [seenKey, setSeenKey] = useState(serverKey);
   if (seenKey !== serverKey) {
@@ -142,6 +149,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
     if (!session || finishing.current) return;
     finishing.current = true;
     setConfirmEnd(false);
+    setConfirmRestart(false);
     setBusy(true);
     const ended = session;
     const res = await finishSession(ended.id);
@@ -166,18 +174,34 @@ export function TodayStudio({ data }: { data: TodayData }) {
     }
   }, [session, toaster, emit, askOutcome]);
 
-  // Segment changes: chime, a reminder Toast and Buddy. When the plan runs out, finish on its own.
+  // Alarms: a focus block ends, a break ends, or the plan runs out (then the session finishes on its own).
   const onTick = useEffectEvent(() => {
     if (!session) return;
     const v = computeTimer(session.timer, serverClock.now());
-    if (v.status !== "running") return;
+    const rest = breakView(session.timer, serverClock.now());
+    if (rest) {
+      const alarm = breakAlarm.current;
+      if (!rest.over) breakAlarm.current = "waiting";
+      else if (alarm === "waiting") {
+        breakAlarm.current = { at: serverClock.now(), reminded: false };
+        ringAlarm(4);
+        notify("Break\u2019s over", "Your focus timer is waiting for you.");
+        toaster.show({ tone: "reminder", title: "Break\u2019s over.", body: "Press Resume when you\u2019re back, or take 5 more minutes." });
+      } else if (alarm && !alarm.reminded && serverClock.now() - alarm.at >= BREAK_REMINDER_MS) {
+        alarm.reminded = true;
+        ringAlarm(2);
+        notify("Still on a break?", "Your focus timer is waiting for you.");
+      }
+      return;
+    }
+    breakAlarm.current = null;
     if (v.finished) {
       const tried = autoFinish.current?.id === session.id ? autoFinish.current : null;
       const at = serverClock.now();
       if (tried && at - tried.at < AUTO_FINISH_RETRY_MS) return;
       autoFinish.current = { id: session.id, at };
       if (!tried) {
-        chime();
+        ringAlarm(3);
         notify("Session done", "Nice work. Your time is being logged.");
       }
       void finish();
@@ -186,7 +210,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
     const prev = lastSegment.current;
     lastSegment.current = v.segmentIndex;
     if (prev === null || prev === v.segmentIndex) return;
-    chime();
+    ringAlarm(session.timer.segments[v.segmentIndex].kind === "break" ? 2 : 4);
     const seg = session.timer.segments[v.segmentIndex];
     if (seg.kind === "break") {
       notify("Break time", `${seg.minutes} min. Look away from the screen.`);
@@ -194,14 +218,13 @@ export function TodayStudio({ data }: { data: TodayData }) {
       emit("break");
     } else {
       notify("Back to focus", `${seg.minutes} min of focus.`);
-      toaster.show({ tone: "reminder", title: "Back to focus.", body: `${seg.minutes} min, then you\u2019re done.` });
+      toaster.show({ tone: "reminder", title: "Back to focus.", body: `${seg.minutes} min on the clock.` });
     }
   });
   const sessionId = session?.id;
   useEffect(() => {
     if (!sessionId) return;
-    const id = window.setInterval(onTick, 1000);
-    return () => window.clearInterval(id);
+    return everySecond(() => onTick());
   }, [sessionId]);
 
   const focusing = view?.status === "running" && view.mode === "focus";
@@ -220,7 +243,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, [focusing, emit]);
 
-  // ----------------------------------------------------------------------------- starting and pausing
+  // ----------------------------------------------------------------------------- starting and breaks
 
   const start = useCallback(
     async (target: Target) => {
@@ -239,6 +262,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
       }
       serverClock.sync(res.serverNow);
       setSession({ ...res.session, subject: res.session.subject ?? subject ?? null, topic: res.session.topic ?? topic ?? null });
+      stopAlarm();
       lastSegment.current = 0;
       emit("session-start");
     },
@@ -310,27 +334,36 @@ export function TodayStudio({ data }: { data: TodayData }) {
       topic: r.topic,
     });
 
-  const togglePause = async () => {
-    if (!session || !view) return;
+  const change = async (kind: TimerChange) => {
+    if (!session || busy) return;
     const before = session;
-    const t = serverClock.now();
-    if (view.status === "running") {
-      setSession({ ...before, timer: pauseTimer(before.timer, t) });
-      const res = await pauseSession(before.id);
-      if (!res.ok) {
-        setSession(before);
-        toaster.show({ tone: "danger", title: res.error });
-      }
-    } else {
-      setSession({ ...before, timer: resumeTimer(before.timer, t) });
-      const res = await resumeSession(before.id);
-      if (!res.ok) {
-        setSession(before);
-        toaster.show({ tone: "danger", title: res.error });
-      } else {
-        setSession((s) => (s && s.id === before.id ? { ...s, timer: { ...s.timer, pausedMs: res.pausedMs, pausedAt: null } } : s));
-      }
+    stopAlarm();
+    // The student moved the clock, so the new segment is no surprise to ring about.
+    lastSegment.current = null;
+    setConfirmRestart(false);
+    setSession({ ...before, timer: changeTimer(before.timer, kind, serverClock.now()) });
+    setBusy(true);
+    const res = await changeSessionTimer(before.id, kind);
+    setBusy(false);
+    if (!res.ok) {
+      setSession(before);
+      toaster.show({ tone: "danger", title: res.error });
+      return;
     }
+    serverClock.sync(res.serverNow);
+    setSession((s) => (s && s.id === before.id ? { ...s, timer: res.timer } : s));
+    if (kind === "break") emit("break");
+    if (kind === "resume") {
+      toaster.dismiss();
+      emit("back");
+    }
+  };
+
+  const onRestart = () => {
+    if (!session || !view || busy) return;
+    // Under a minute there is nothing worth asking about.
+    if (restartLoss(session.timer, view) >= 60) setConfirmRestart(true);
+    else void change("restart");
   };
 
   const onFinish = () => {
@@ -342,7 +375,6 @@ export function TodayStudio({ data }: { data: TodayData }) {
   // ----------------------------------------------------------------------------- render
 
   const { day, agenda } = data;
-  const [rainOn, toggleRain] = useRain();
 
   const idleNames = setup ? names(setup.subjectId, setup.topicId) : null;
   const idleSubject = idleNames ? idleNames.subject : (nextBlock ? nextBlock.planItem.subject : nextDue?.subject);
@@ -377,18 +409,22 @@ export function TodayStudio({ data }: { data: TodayData }) {
   const subject = session ? session.subject : (idleSubject ?? null);
   const topic = session ? session.topic : (idleTopic ?? null);
   const segment = view && view.segmentIndex >= 0 ? session?.timer.segments[view.segmentIndex] : undefined;
-  const remaining = view ? view.remaining : idleRemaining;
-  const ringShare = view ? (segment ? 1 - view.remaining / (segment.minutes * 60) : 1) : 0;
-  const faceLabel = !view ? "Ready to focus" : view.status === "paused" ? "Paused" : view.mode === "break" ? "Break Time" : "Focus Time";
+  const rest = session ? breakView(session.timer, clock) : null;
+  const onBreak = !!rest || view?.mode === "break";
+  const canResume = !!rest || (!!session && !!view && canSkipBreak(session.timer, view));
+  const remaining = rest ? rest.remaining : view ? view.remaining : idleRemaining;
+  const ringShare = rest ? rest.progress : view ? (segment ? 1 - view.remaining / (segment.minutes * 60) : 1) : 0;
+  const faceLabel = !view ? "Ready to focus" : rest?.over ? "Break\u2019s over" : onBreak ? "Break Time" : "Focus Time";
+  const note = !session || !view
+    ? ""
+    : rest
+      ? view.segmentIndex < 0
+        ? `${formatClock(view.remaining)} of focus so far`
+        : `${formatClock(view.remaining)} of focus left when you resume`
+      : breakNote(session.timer, view, clock, data.timeZone);
   const runningIndex = session?.planItemId ? agenda.findIndex((a) => a.id === session.planItemId) : -1;
   const blockIndex = runningIndex >= 0 ? runningIndex : nextBlock ? agenda.indexOf(nextBlock) : -1;
   const blockLabel = agenda.length && blockIndex >= 0 ? `Block ${blockIndex + 1} of ${agenda.length}` : technique;
-
-  const onPrimary = () => {
-    if (busy) return;
-    if (session) void togglePause();
-    else void startDefault();
-  };
 
   return (
     <main id="main" className="st-main st-today">
@@ -446,14 +482,28 @@ export function TodayStudio({ data }: { data: TodayData }) {
               </div>
 
               <div className="st-timer-actions">
-                <button type="button" className="st-tbtn st-tbtn-dark" onClick={onPrimary} disabled={busy}>
-                  <Icon name={view?.status === "running" ? "pause" : "play"} size={16} />
-                  <span>{!session ? "Start" : view?.status === "running" ? "Pause" : "Resume"}</span>
-                </button>
-                <button type="button" className={rainOn ? "st-tbtn st-tbtn-soft is-on" : "st-tbtn st-tbtn-soft"} aria-pressed={rainOn} onClick={toggleRain}>
-                  <Icon name="cloud-rain" size={16} />
-                  <span className="st-semibold">{rainOn ? "Rain on" : "Rain"}</span>
-                </button>
+                {session ? (
+                  <button type="button" className={canResume ? "st-tbtn st-tbtn-soft" : "st-tbtn st-tbtn-dark"} onClick={onRestart} disabled={busy}>
+                    <Icon name="restart" size={16} />
+                    <span>Restart</span>
+                  </button>
+                ) : (
+                  <button type="button" className="st-tbtn st-tbtn-dark" onClick={() => void startDefault()} disabled={busy}>
+                    <Icon name="play" size={16} />
+                    <span>Start</span>
+                  </button>
+                )}
+                {canResume ? (
+                  <button type="button" className="st-tbtn st-tbtn-dark" onClick={() => void change("resume")} disabled={busy}>
+                    <Icon name="play" size={16} />
+                    <span className="st-semibold">Resume</span>
+                  </button>
+                ) : (
+                  <button type="button" className="st-tbtn st-tbtn-soft" onClick={() => void change("break")} disabled={!session || onBreak || busy}>
+                    <Icon name="coffee" size={16} />
+                    <span className="st-semibold">Break</span>
+                  </button>
+                )}
                 <button type="button" className="st-tbtn st-tbtn-finish" onClick={onFinish} disabled={!session || busy}>
                   <Icon name="stop" size={16} />
                   <span className="st-semibold">Finish</span>
@@ -461,8 +511,16 @@ export function TodayStudio({ data }: { data: TodayData }) {
               </div>
             </div>
 
-            {view && session && breakNote(session.timer, view, clock, data.timeZone) && (
-              <p className="st-meta st-timer-note">{breakNote(session.timer, view, clock, data.timeZone)}</p>
+            {(note || onBreak) && (
+              <div className="st-timer-note">
+                {note && <span className="st-meta">{note}</span>}
+                {onBreak && (
+                  <button type="button" className="st-btn st-btn-tint st-btn-h7" onClick={() => void change("extend")} disabled={busy}>
+                    <Icon name="plus" size={14} />
+                    <span>{BREAK_MINUTES} min more break</span>
+                  </button>
+                )}
+              </div>
             )}
 
             {setupOpen && (
@@ -484,6 +542,20 @@ export function TodayStudio({ data }: { data: TodayData }) {
             tone="danger"
             onCancel={() => setConfirmEnd(false)}
             onConfirm={() => void finish()}
+          />
+          <Dialog
+            open={confirmRestart}
+            title="Restart this timer?"
+            body={
+              session && view
+                ? `The clock starts over and the ${formatMinutes(Math.floor(restartLoss(session.timer, view) / 60))} on it won\u2019t be logged.`
+                : undefined
+            }
+            cancelLabel="Keep going"
+            confirmLabel="Restart"
+            tone="danger"
+            onCancel={() => setConfirmRestart(false)}
+            onConfirm={() => void change("restart")}
           />
         </section>
       </div>

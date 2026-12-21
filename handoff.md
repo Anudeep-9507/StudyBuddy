@@ -3,7 +3,7 @@
 Start here if you are an AI agent (Codex, Gemini, Claude or any other) or a person picking up this project. This file
 holds the standing rules, the current state and the known gaps. Details live in the documents linked below.
 
-Last updated: 20 December 2026. Check `git log` for anything newer.
+Last updated: 21 December 2026. Check `git log` for anything newer.
 
 ## What it is
 
@@ -83,7 +83,7 @@ npm run build
 
 | Screen | Route | State |
 | --- | --- | --- |
-| Today | `/today` | Focus timer (Pomodoro, custom, stopwatch), study blocks for today and the next six days, daily goal, streak. Its live room panel is sample data |
+| Today | `/today` | Focus timer (Pomodoro, custom, stopwatch), with restart, breaks and alarms, study blocks for today and the next six days that can be reordered, daily goal, streak. Its live room panel is sample data |
 | Syllabus | `/syllabus` | Add and delete subjects, chapters and topics; topics move through To Study, In progress and Done |
 | Revision | `/revision` | Table of studied topics and their revision rounds, with filters, search and Add Topic |
 | Calendar | `/planner` | Month view of revision rounds; mark as revised or schedule a round. The route kept its old name |
@@ -98,6 +98,9 @@ Behaviour to preserve:
 - Rounds are completed in order. A shaky result brings the next round to tomorrow.
 - Un-marking a topic removes its open rounds and keeps the completed ones.
 - Changing the usual daily goal does not rewrite past days or the streak.
+- A break stops the focus clock. When it ends an alarm rings and the timer waits for Resume, so rest is never logged as focus.
+- Restart starts over the clock on show; finished Pomodoro blocks stay logged. It asks first if a minute or more would be lost.
+- Reordering a day's blocks keeps its start time and gaps, and gives the blocks new times to match (`reorderBlocks`).
 
 ## Not built yet
 

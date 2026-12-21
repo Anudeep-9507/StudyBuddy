@@ -21,6 +21,23 @@ export interface TimerSession {
   pausedMs: number;
   /** Epoch ms when the current pause began, or null while running. */
   pausedAt: number | null;
+  /** Length of the break the student is taking (the pause), or null when no break is on. */
+  breakMinutes?: number | null;
+}
+
+/** A break the student started from the timer, or stretched with "+5 min". */
+export const BREAK_MINUTES = 5;
+
+/** What the timer's buttons do. The same change is applied in the browser at once and then on the server. */
+export type TimerChange = "break" | "resume" | "extend" | "restart";
+
+export interface BreakView {
+  /** Seconds left, 0 once it is over. */
+  remaining: number;
+  /** 0 to 1. */
+  progress: number;
+  /** Time is up, and the timer waits for Resume so rest is never logged as focus. */
+  over: boolean;
 }
 
 export interface TimerView {
@@ -55,7 +72,8 @@ export function techniqueLabel(technique: Technique, segments: readonly PlannedS
   if (technique === "stopwatch") return "Stopwatch";
   const focus = segments.find((s) => s.kind === "focus");
   const rest = segments.find((s) => s.kind === "break");
-  if (technique === "pomodoro" && focus && rest) return `Pomodoro ${focus.minutes} / ${rest.minutes}`;
+  // A break cut short or stretched keeps an uneven length.
+  if (technique === "pomodoro" && focus && rest) return `Pomodoro ${focus.minutes} / ${Math.max(1, Math.round(rest.minutes))}`;
   const total = segments.filter((s) => s.kind === "focus").reduce((n, s) => n + s.minutes, 0);
   return `Focus ${total} min`;
 }
@@ -75,7 +93,65 @@ export function pauseTimer(s: TimerSession, now: number): TimerSession {
 }
 
 export function resumeTimer(s: TimerSession, now: number): TimerSession {
-  return s.pausedAt == null ? s : { ...s, pausedMs: s.pausedMs + Math.max(0, now - s.pausedAt), pausedAt: null };
+  return s.pausedAt == null
+    ? s
+    : { ...s, pausedMs: s.pausedMs + Math.max(0, now - s.pausedAt), pausedAt: null, breakMinutes: null };
+}
+
+/** The break in progress, or null while the plan is running. */
+export function breakView(s: TimerSession, now: number): BreakView | null {
+  if (s.pausedAt == null) return null;
+  const total = (s.breakMinutes ?? BREAK_MINUTES) * 60;
+  const gone = Math.max(0, Math.floor((now - s.pausedAt) / 1000));
+  return { remaining: Math.max(0, total - gone), progress: Math.min(1, gone / total), over: gone >= total };
+}
+
+/** True during a planned break that has more focus after it, so "Resume" has something to go back to. */
+export function canSkipBreak(s: TimerSession, view: TimerView): boolean {
+  return view.mode === "break" && s.segments.slice(view.segmentIndex + 1).some((x) => x.kind === "focus");
+}
+
+/**
+ * Applies a button to the timer.
+ * - break: stops the focus clock and starts a break beside it.
+ * - resume: back to focus, right where it stopped. A planned break ends early.
+ * - extend: five more minutes of break, counted from now if it is already over.
+ * - restart: the clock on show starts over. Finished focus blocks stay logged.
+ */
+export function changeTimer(s: TimerSession, change: TimerChange, now: number): TimerSession {
+  const view = computeTimer(s, now);
+  const paused = s.pausedAt != null;
+  if (view.finished) return s;
+  const withMinutes = (minutes: number): TimerSession => ({
+    ...s,
+    segments: s.segments.map((x, i) => (i === view.segmentIndex ? { ...x, minutes } : x)),
+  });
+  switch (change) {
+    case "break":
+      return paused || view.mode === "break" ? s : { ...pauseTimer(s, now), breakMinutes: BREAK_MINUTES };
+    case "resume": {
+      if (paused) return resumeTimer(s, now);
+      if (!canSkipBreak(s, view)) return s;
+      const taken = s.segments[view.segmentIndex].minutes - view.remaining / 60;
+      return taken > 0 ? withMinutes(taken) : { ...s, segments: s.segments.filter((_, i) => i !== view.segmentIndex) };
+    }
+    case "extend": {
+      if (!paused) return view.mode === "break" ? withMinutes(s.segments[view.segmentIndex].minutes + BREAK_MINUTES) : s;
+      const gone = Math.max(0, now - (s.pausedAt ?? now)) / 60_000;
+      return { ...s, breakMinutes: Math.max(s.breakMinutes ?? BREAK_MINUTES, gone) + BREAK_MINUTES };
+    }
+    case "restart": {
+      if (s.pausedAt != null) return { ...s, pausedMs: s.pausedMs + Math.max(0, now - s.pausedAt), pausedAt: now };
+      const before = s.segments.slice(0, Math.max(0, view.segmentIndex)).reduce((n, x) => n + x.minutes * 60_000, 0);
+      return { ...s, pausedMs: s.pausedMs + Math.max(0, elapsedMs(s, now) - before) };
+    }
+  }
+}
+
+/** Focus seconds a restart would drop: the part of the current focus block studied so far. */
+export function restartLoss(s: TimerSession, view: TimerView): number {
+  if (view.status === "paused" || view.mode === "break") return 0;
+  return view.segmentIndex < 0 ? view.focusSeconds : s.segments[view.segmentIndex].minutes * 60 - view.remaining;
 }
 
 export function computeTimer(s: TimerSession, now: number): TimerView {

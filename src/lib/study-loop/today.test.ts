@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildAgenda, buildDaySummary, dayStatus, greetingFor, streakLength, type PlanItem } from "./today";
+import { buildAgenda, buildDaySummary, dayStatus, greetingFor, reorderBlocks, streakLength, type PlanItem } from "./today";
 
 describe("day summary", () => {
   it("greets by time of day with the first name", () => {
@@ -69,5 +69,20 @@ describe("agenda", () => {
 
   it("gives skipped blocks a note", () => {
     expect(buildAgenda([item("a", "09:00", "skipped")])[0].note).toBe("Skipped");
+  });
+});
+
+describe("reorderBlocks", () => {
+  const block = (id: string, startTime: string | null, durationMinutes: number | null) => ({ id, startTime, durationMinutes });
+
+  it("keeps the day's start and gaps while blocks follow their own lengths", () => {
+    const day = [block("a", "09:00:00", 25), block("b", "09:30:00", 90), block("c", "11:00:00", 60)];
+    expect(reorderBlocks(day, ["b", "a", "c"]).map((b) => b.startTime)).toEqual(["09:00", "10:35", "11:00"]);
+  });
+
+  it("gives an untimed block a time only when it moves ahead of a timed one", () => {
+    const day = [block("a", "09:00", 60), block("b", null, 30), block("c", null, null)];
+    expect(reorderBlocks(day, ["a", "c", "b"]).map((b) => b.startTime)).toEqual(["09:00", null, null]);
+    expect(reorderBlocks(day, ["b", "a", "c"]).map((b) => b.startTime)).toEqual(["09:00", "09:30", null]);
   });
 });

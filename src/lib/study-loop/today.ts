@@ -102,10 +102,53 @@ export function buildDaySummary(input: {
   };
 }
 
-function sortItems(a: PlanItem, b: PlanItem): number {
+type SortKey = Pick<PlanItem, "startTime" | "position">;
+
+export function sortItems(a: SortKey, b: SortKey): number {
   const ta = a.startTime ? timeToMinutes(a.startTime) : Number.POSITIVE_INFINITY;
   const tb = b.startTime ? timeToMinutes(b.startTime) : Number.POSITIVE_INFINITY;
+  // Both can be Infinity (no time), whose difference is NaN and falls through to the position.
   return ta - tb || (a.position ?? 0) - (b.position ?? 0);
+}
+
+/** The parts of a block that decide its place in the day. */
+export interface OrderedBlock {
+  id: string;
+  startTime?: string | null;
+  durationMinutes?: number | null;
+}
+
+/**
+ * Times and positions for a day's blocks after the student reorders them. `before` is the old order, `ids` the new
+ * one. The day still starts when it did, blocks follow each other by their own lengths, and the gaps between them
+ * stay where they were, so times never run backwards or overlap more than they already did. A block without a time
+ * gets one when it is moved ahead of a timed block.
+ */
+export function reorderBlocks(before: readonly OrderedBlock[], ids: readonly string[]): { id: string; startTime: string | null; position: number }[] {
+  const byId = new Map(before.map((b) => [b.id, b]));
+  const after = ids.flatMap((id) => byId.get(id) ?? []);
+  const timed = before.filter((b) => b.startTime);
+  const start = (b: OrderedBlock) => timeToMinutes(b.startTime as string);
+  const gaps = timed.slice(1).map((b, i) => start(b) - start(timed[i]) - (timed[i].durationMinutes ?? 0));
+  const lastTimed = after.reduce((last, b, i) => (b.startTime ? i : last), -1);
+  let at = timed.length ? start(timed[0]) : 0;
+  return after.map((b, i) => {
+    if (i > lastTimed) return { id: b.id, startTime: null, position: i + 1 };
+    if (i > 0) at = Math.max(at, at + (after[i - 1].durationMinutes ?? 0) + (gaps[i - 1] ?? 0));
+    const m = Math.min(at, 24 * 60 - 1);
+    const startTime = `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+    return { id: b.id, startTime, position: i + 1 };
+  });
+}
+
+/** The agenda as it will look once `ids` is saved: blocks in that order with their new times, and `next` moved along. */
+export function reorderAgenda(agenda: readonly AgendaEntry[], ids: readonly string[]): AgendaEntry[] {
+  const items = new Map(agenda.map((a) => [a.id, a.planItem]));
+  const running = agenda.find((a) => a.status === "now")?.id;
+  const placed = reorderBlocks(agenda.map((a) => a.planItem), ids).map(
+    ({ id, startTime, position }): PlanItem => ({ ...items.get(id)!, startTime, position }),
+  );
+  return buildAgenda(placed, running);
 }
 
 /**
