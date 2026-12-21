@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ChevronDown, ChevronRight, FolderPlus, Plus, Search, Trash2 } from "lucide-react";
-import { useState, type CSSProperties, type FormEvent } from "react";
+import { useOptimistic, useState, useTransition, type CSSProperties, type FormEvent } from "react";
 import { useToaster } from "@/components/study-loop/Toaster";
 import { Button, Dialog, Modal } from "@/components/ui";
 import { relativeDay } from "@/lib/study-loop/dates";
@@ -20,6 +20,10 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "in-progress", label: "In Progress" },
   { id: "done", label: "Mastered" },
 ];
+
+/** Topics whose new progress shows before the server has it. */
+type Pending = Record<string, TopicProgress>;
+const NOTHING_PENDING: Pending = {};
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const pct = (done: number, total: number) => (total === 0 ? 0 : Math.round((done / total) * 100));
@@ -61,8 +65,9 @@ export function SyllabusStudio({ subjects, today }: { subjects: SyllabusSubject[
   const [addingSubject, setAddingSubject] = useState(false);
   const [addingChapter, setAddingChapter] = useState(false);
   const [toggled, setToggled] = useState<Set<string>>(() => new Set());
-  const [optimistic, setOptimistic] = useState<Record<string, TopicProgress>>({});
-  const [busy, setBusy] = useState<string | null>(null);
+  // Held until the refreshed syllabus is on screen, so a tick never falls back to its old state on the way.
+  const [, startMarking] = useTransition();
+  const [pending, setPending] = useOptimistic(NOTHING_PENDING, (now, next: Pending) => ({ ...now, ...next }));
   const [deleting, setDeleting] = useState<{ kind: ItemKind; id: string; name: string } | null>(null);
 
   // Apply optimistic progress before any counting, so bars move with the click.
@@ -71,7 +76,7 @@ export function SyllabusStudio({ subjects, today }: { subjects: SyllabusSubject[
     chapters: s.chapters.map((c) => ({
       ...c,
       topics: c.topics.map(function apply(t: SyllabusTopic): SyllabusTopic {
-        return { ...t, progress: optimistic[t.id] ?? t.progress, subtopics: t.subtopics.map(apply) };
+        return { ...t, progress: pending[t.id] ?? t.progress, subtopics: t.subtopics.map(apply) };
       }),
     })),
   }));
@@ -92,56 +97,48 @@ export function SyllabusStudio({ subjects, today }: { subjects: SyllabusSubject[
       return next;
     });
 
-  const cycle = async (topic: SyllabusTopic) => {
-    const from = topic.progress;
-    const to: TopicProgress = from === "todo" ? "in-progress" : from === "in-progress" ? "done" : "todo";
-    setBusy(topic.id);
-    setOptimistic((o) => ({ ...o, [topic.id]: to }));
-    const settle = () => {
-      setBusy(null);
-      setOptimistic((o) => {
-        const next = { ...o };
-        delete next[topic.id];
-        return next;
-      });
-    };
-    if (to === "in-progress") {
-      const res = await startTopic(topic.id);
-      settle();
-      if (!res.ok) toaster.show({ tone: "danger", title: res.error });
-      return;
-    }
-    if (to === "done") {
-      const res = await completeTopic(topic.id);
-      settle();
-      if (!res.ok) return toaster.show({ tone: "danger", title: res.error });
+  /** Shows `to` at once and keeps it there while `save` runs. A failed save falls back. */
+  const mark = <R extends { ok: true } | { ok: false; error: string }>(id: string, to: TopicProgress, save: () => Promise<R>, onSaved?: (res: R & { ok: true }) => void) =>
+    startMarking(async () => {
+      setPending({ [id]: to });
+      const res = await save();
+      if (res.ok) onSaved?.(res as R & { ok: true });
+      else toaster.show({ tone: "danger", title: res.error });
+    });
+
+  /** To Study, then In progress, then Mastered, then back to To Study. */
+  const cycle = (topic: SyllabusTopic) => {
+    if (topic.progress === "todo") return mark(topic.id, "in-progress", () => startTopic(topic.id));
+    if (topic.progress === "in-progress")
+      return mark(topic.id, "done", () => completeTopic(topic.id), (res) =>
+        toaster.show({
+          tone: "success",
+          title: `${topic.name} mastered.`,
+          body: res.firstDueOn ? `Next revision ${relativeDay(res.firstDueOn, today)}.` : "Add it to revision from the Revision page when you\u2019re ready.",
+          action: (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                toaster.dismiss();
+                mark(topic.id, "in-progress", async () => {
+                  const undone = await undoCompleteTopic(topic.id);
+                  return undone.ok ? startTopic(topic.id) : undone;
+                });
+              }}
+            >
+              Undo
+            </Button>
+          ),
+        }),
+      );
+    return mark(topic.id, "todo", () => undoCompleteTopic(topic.id), () =>
       toaster.show({
         tone: "success",
-        title: `${topic.name} mastered.`,
-        body: res.firstDueOn ? `Next revision ${relativeDay(res.firstDueOn, today)}.` : "Add it to revision from the Revision page when you\u2019re ready.",
-        action: (
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => {
-              toaster.dismiss();
-              void undoCompleteTopic(topic.id).then(() => startTopic(topic.id));
-            }}
-          >
-            Undo
-          </Button>
-        ),
-      });
-      return;
-    }
-    const res = await undoCompleteTopic(topic.id);
-    settle();
-    if (!res.ok) return toaster.show({ tone: "danger", title: res.error });
-    toaster.show({
-      tone: "success",
-      title: `${topic.name} moved back to To Study.`,
-      body: "Its revisions on the Revision page are kept.",
-    });
+        title: `${topic.name} moved back to To Study.`,
+        body: "Its revisions on the Revision page are kept.",
+      }),
+    );
   };
 
   const confirmDelete = async () => {
@@ -266,8 +263,7 @@ export function SyllabusStudio({ subjects, today }: { subjects: SyllabusSubject[
                       topics={topics}
                       expanded={isExpanded(c)}
                       onToggle={() => toggleChapter(c.id)}
-                      busy={busy}
-                      onCycle={(t) => void cycle(t)}
+                      onCycle={cycle}
                       onDelete={(kind, id, name) => setDeleting({ kind, id, name })}
                     />
                   );
@@ -490,7 +486,6 @@ function ChapterCard({
   topics,
   expanded,
   onToggle,
-  busy,
   onCycle,
   onDelete,
 }: {
@@ -498,7 +493,6 @@ function ChapterCard({
   topics: SyllabusTopic[];
   expanded: boolean;
   onToggle: () => void;
-  busy: string | null;
   onCycle: (t: SyllabusTopic) => void;
   onDelete: (kind: ItemKind, id: string, name: string) => void;
 }) {
@@ -547,9 +541,9 @@ function ChapterCard({
           ) : (
             topics.map((t) => (
               <div key={t.id} style={{ display: "contents" }}>
-                <TopicRow topic={t} busy={busy === t.id} onCycle={onCycle} onDelete={onDelete} />
+                <TopicRow topic={t} onCycle={onCycle} onDelete={onDelete} />
                 {t.subtopics.map((s) => (
-                  <TopicRow key={s.id} topic={s} sub busy={busy === s.id} onCycle={onCycle} onDelete={onDelete} />
+                  <TopicRow key={s.id} topic={s} sub onCycle={onCycle} onDelete={onDelete} />
                 ))}
               </div>
             ))
@@ -570,13 +564,11 @@ const CIRCLE_LABEL: Record<TopicProgress, string> = {
 function TopicRow({
   topic,
   sub,
-  busy,
   onCycle,
   onDelete,
 }: {
   topic: SyllabusTopic;
   sub?: boolean;
-  busy: boolean;
   onCycle: (t: SyllabusTopic) => void;
   onDelete: (kind: ItemKind, id: string, name: string) => void;
 }) {
@@ -586,7 +578,6 @@ function TopicRow({
       <button
         type="button"
         className="sy-topic-main"
-        disabled={busy}
         aria-label={`${topic.name}: ${CIRCLE_LABEL[topic.progress]}`}
         onClick={() => onCycle(topic)}
       >
