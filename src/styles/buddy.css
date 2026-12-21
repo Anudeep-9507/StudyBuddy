@@ -80,14 +80,92 @@
 @keyframes bd-zfloat { 0% { transform: translate(0, 4px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(6px, -10px); opacity: 0; } }
 @keyframes bd-squish { 0%, 100% { transform: scale(1, 1); } 30% { transform: scale(1.08, .92); } 60% { transform: scale(.96, 1.05) translateY(-3px); } }
 
-/* Fidgets (one-shot, about 1.2s) */
-.bd-act-look .bd-eyes { animation: bd-look 1.2s ease-in-out; }
-.bd-act-flap .bd-pages { animation: bd-turn 1.2s ease-in-out; animation-delay: -4.8s; }
-.bd-act-hop .bd-float { animation: bd-hop .9s cubic-bezier(.3, 0, .3, 1); }
-.bd-act-stretch .bd-body { animation: bd-stretch 1.2s ease-in-out; }
-.bd-act-spin .bd-sparks { animation: bd-spin 1s ease-in-out; transform-origin: 105px 20px; transform-box: view-box; }
-@keyframes bd-look { 0%, 100% { transform: translateX(0); } 25%, 40% { transform: translateX(-3px); } 60%, 80% { transform: translateX(3px); } }
-@keyframes bd-stretch { 0%, 100% { transform: scale(1, 1); } 40%, 60% { transform: scale(.94, 1.1); } 80% { transform: scale(1.04, .96); } }
+/* Fidgets: one-shot acts. The whole of him moves, and .bd-float carries the hands along.
+   Three classes so they win over a mood's own timing. Lengths match ACTS in Buddy.tsx. */
+[class*="bd-act-"] .bd-float, [class*="bd-act-"] .bd-feet { transform-box: view-box; transform-origin: 64px 108px; }
+[class*="bd-act-"] .bd-shadow { transform-origin: center; }
+
+/* look: leans out one way, then the other, peering */
+.bd-anim.bd-act-look .bd-float { animation: bd-lean 1.9s ease-in-out; }
+.bd-anim.bd-act-look .bd-eyes { animation: bd-look 1.9s ease-in-out; }
+@keyframes bd-lean { 0%, 100% { transform: none; } 18%, 42% { transform: translateX(-4px) rotate(-8deg); } 58%, 84% { transform: translateX(4px) rotate(8deg); } }
+@keyframes bd-look { 0%, 100% { transform: none; } 18%, 42% { transform: translateX(-4px); } 58%, 84% { transform: translateX(4px); } }
+
+/* flap: his pages are wings, and he flutters off the ground */
+.bd-anim.bd-act-flap .bd-float, .bd-anim.bd-act-flap .bd-feet { animation: bd-flutter 1.7s ease-in-out; }
+.bd-anim.bd-act-flap .bd-pages { animation: bd-wingbeat .17s ease-in-out 10 alternate; }
+.bd-anim.bd-act-flap .bd-shadow { animation: bd-shadow-up 1.7s ease-in-out; }
+@keyframes bd-flutter { 0%, 100% { transform: none; } 12% { transform: translateY(2px); } 35% { transform: translateY(-15px) rotate(-3deg); } 55% { transform: translateY(-11px) rotate(3deg); } 75% { transform: translateY(-15px) rotate(-2deg); } }
+@keyframes bd-wingbeat { from { transform: scaleY(1); } to { transform: scaleY(1.45); } }
+@keyframes bd-shadow-up { 0%, 12%, 100% { transform: none; opacity: 1; } 35%, 75% { transform: scale(.65); opacity: .55; } }
+
+/* hop: crouch, one big jump, one small */
+.bd-anim.bd-act-hop .bd-float { animation: bd-hop-twice 1.3s cubic-bezier(.3, 0, .4, 1); }
+.bd-anim.bd-act-hop .bd-feet { animation: bd-hop-feet 1.3s cubic-bezier(.3, 0, .4, 1); }
+.bd-anim.bd-act-hop .bd-shadow { animation: bd-hop-shadow 1.3s ease-in-out; }
+@keyframes bd-hop-twice { 0%, 100% { transform: none; } 12% { transform: scale(1.1, .86); } 34% { transform: translateY(-20px) scale(.95, 1.07); } 54% { transform: scale(1.09, .88); } 72% { transform: translateY(-9px) scale(.98, 1.03); } 88% { transform: scale(1.04, .95); } }
+@keyframes bd-hop-feet { 0%, 12%, 54%, 88%, 100% { transform: none; } 34% { transform: translateY(-16px); } 72% { transform: translateY(-7px); } }
+@keyframes bd-hop-shadow { 0%, 12%, 54%, 88%, 100% { transform: none; } 34% { transform: scale(.6); } 72% { transform: scale(.82); } }
+
+/* stretch: a long, tall yawn, then a little shake */
+.bd-anim.bd-act-stretch .bd-body { animation: bd-stretch 2s ease-in-out; }
+.bd-anim.bd-act-stretch .bd-mouth { animation: bd-yawn 2s ease-in-out; transform-origin: center; }
+@keyframes bd-stretch { 0%, 100% { transform: none; } 14% { transform: scale(1.06, .9); } 40% { transform: scale(.9, 1.2) rotate(-2deg); } 66% { transform: scale(.9, 1.2) rotate(3deg); } 80% { transform: scale(1.05, .95); } 86% { transform: rotate(-3deg); } 93% { transform: rotate(3deg); } }
+@keyframes bd-yawn { 0%, 14%, 80%, 100% { transform: scale(.8); } 40%, 66% { transform: scale(1.7, 1.9); } }
+
+/* spin: two full turns, showing his back cover, then a dizzy wobble */
+.bd-anim.bd-act-spin .bd-float { animation: bd-turn-round .68s 2; }
+.bd-anim.bd-act-spin .bd-feet { animation: bd-turn-round .68s 2; }
+.bd-anim.bd-act-spin .bd-face { animation: bd-face-round .68s linear 2; }
+.bd-anim.bd-act-spin .bd-body { animation: bd-dizzy .5s ease-out 1.36s; }
+@keyframes bd-turn-round { 0% { transform: scaleX(1); animation-timing-function: cubic-bezier(.36, 0, .64, .36); } 25% { transform: scaleX(.04); animation-timing-function: cubic-bezier(.36, .64, .64, 1); } 50% { transform: scaleX(-1); animation-timing-function: cubic-bezier(.36, 0, .64, .36); } 75% { transform: scaleX(-.04); animation-timing-function: cubic-bezier(.36, .64, .64, 1); } 100% { transform: scaleX(1); } }
+@keyframes bd-face-round { 0%, 25% { opacity: 1; } 25.1%, 75% { opacity: 0; } 75.1%, 100% { opacity: 1; } }
+@keyframes bd-dizzy { 0%, 100% { transform: none; } 25% { transform: rotate(7deg); } 55% { transform: rotate(-5deg); } 80% { transform: rotate(2deg); } }
+
+/* wave: tips towards you and bounces */
+.bd-anim.bd-act-wave .bd-float { animation: bd-greet 1.8s ease-in-out; }
+@keyframes bd-greet { 0%, 100% { transform: none; } 15%, 85% { transform: rotate(-7deg); } 32%, 66% { transform: rotate(-7deg) translateY(-3px); } 49% { transform: rotate(-5deg); } }
+
+/* scratch: head on one side, eyes up at the itch, pages ruffled */
+.bd-anim.bd-act-scratch .bd-float { animation: bd-puzzle 1.8s ease-in-out; }
+.bd-anim.bd-act-scratch .bd-eyes { animation: bd-eyes-up-l 1.8s ease-in-out; }
+.bd-anim.bd-act-scratch .bd-pages { animation: bd-ruffle .2s ease-in-out 8 alternate; }
+@keyframes bd-puzzle { 0%, 100% { transform: none; } 18%, 82% { transform: rotate(9deg); } }
+@keyframes bd-eyes-up-l { 0%, 100% { transform: none; } 18%, 82% { transform: translate(-3px, -3px); } }
+@keyframes bd-ruffle { from { transform: skewX(-3deg); } to { transform: skewX(4deg) scaleY(1.06); } }
+
+/* nod: three bows of the head, each smaller */
+.bd-anim.bd-act-nod .bd-body { animation: bd-nod 1.5s ease-in-out; }
+.bd-anim.bd-act-nod .bd-face { animation: bd-nod-face 1.5s ease-in-out; }
+@keyframes bd-nod { 0%, 30%, 60%, 100% { transform: none; } 15% { transform: scale(1.04, .84); } 45% { transform: scale(1.03, .88); } 75% { transform: scale(1.01, .94); } }
+@keyframes bd-nod-face { 0%, 30%, 60%, 100% { transform: none; } 15% { transform: translateY(10px); } 45% { transform: translateY(8px); } 75% { transform: translateY(4px); } }
+
+/* read: turns one of his own pages and follows it with his eyes */
+.bd-leaf { stroke: var(--buddy-shade); stroke-width: 1.4; stroke-linejoin: round; }
+.bd-anim .bd-leaf { transform-box: view-box; transform-origin: 66px 48px; animation: bd-leaf 1.8s ease-in-out both; }
+.bd-anim.bd-act-read .bd-eyes { animation: bd-follow 1.8s ease-in-out; }
+.bd-anim.bd-act-read .bd-body { animation: bd-breathe 1.8s ease-in-out; }
+@keyframes bd-leaf { 0%, 18% { transform: none; } 45% { transform: scale(.08, 1.4); } 72%, 100% { transform: scale(-1, 1); } }
+@keyframes bd-follow { 0%, 100% { transform: none; } 18% { transform: translate(4px, -4px); } 45% { transform: translate(0, -5px); } 72%, 86% { transform: translate(-4px, -4px); } }
+
+/* think: taps his cheek, looks up, and the sparks light up with an idea */
+.bd-anim.bd-act-think .bd-float { animation: bd-idea 2.3s ease-in-out; }
+.bd-anim.bd-act-think .bd-eyes { animation: bd-eyes-up-r 2.3s ease-in-out; }
+.bd-anim.bd-act-think .bd-spark { animation: bd-idea-spark 2.3s ease-out; }
+.bd-mouth-late { opacity: 0; }
+.bd-anim.bd-act-think .bd-mouth { animation: bd-until-idea 2.3s linear; }
+.bd-anim.bd-act-think .bd-mouth-late { animation: bd-from-idea 2.3s linear; }
+@keyframes bd-until-idea { 0%, 66% { opacity: 1; } 66.1%, 100% { opacity: 0; } }
+@keyframes bd-from-idea { 0%, 66% { opacity: 0; } 66.1%, 100% { opacity: 1; } }
+@keyframes bd-idea { 0%, 100% { transform: none; } 15%, 62% { transform: rotate(-5deg); } 72% { transform: translateY(-9px); } 84% { transform: scale(1.04, .95); } }
+@keyframes bd-eyes-up-r { 0%, 100% { transform: none; } 15%, 62% { transform: translate(3px, -4px); } 72% { transform: translateY(-1px); } }
+@keyframes bd-idea-spark { 0% { opacity: 1; transform: none; } 15%, 60% { opacity: .25; transform: scale(.6); } 72%, 86% { opacity: 1; transform: scale(1.6); } 100% { opacity: 1; transform: none; } }
+
+/* dance: rocks from foot to foot */
+.bd-anim.bd-act-dance .bd-float { animation: bd-groove 1s ease-in-out 2; }
+.bd-anim.bd-act-dance .bd-foot-l { animation: bd-step 1s ease-in-out 2; }
+.bd-anim.bd-act-dance .bd-foot-r { animation: bd-step 1s ease-in-out .5s 2; }
+@keyframes bd-groove { 0%, 50%, 100% { transform: translateY(1px) scale(1.02, .97); } 25% { transform: translate(5px, -2px) rotate(9deg); } 75% { transform: translate(-5px, -2px) rotate(-9deg); } }
 
 /* Hands: white mittens that pop out for a mood or a fidget and tuck away after it */
 .bd-mitt { fill: var(--buddy-page); stroke: var(--buddy-shade); stroke-width: 1.7; stroke-linejoin: round; }
@@ -108,18 +186,27 @@
 .bd-anim .bd-hands-chin .bd-hand { animation: bd-pat 1.2s ease-in-out infinite; }
 .bd-anim .bd-hands-clasp .bd-hand-l { animation: bd-pat 2.2s ease-in-out infinite; }
 .bd-anim .bd-hands-fists .bd-hand { animation: bd-pump .2s ease-in-out infinite alternate; }
-.bd-anim .bd-hands-visor .bd-hand { animation: bd-peer 1.2s ease-in-out; }
-.bd-anim .bd-hands-page .bd-hand { animation: bd-page-turn 1.2s ease-in-out; }
-.bd-anim .bd-hands-reach .bd-hand { animation: bd-reach 1.2s ease-in-out; }
-.bd-anim .bd-hands-twirl .bd-hand { animation: bd-twirl .6s linear 2; }
-.bd-anim .bd-hands-scratch .bd-hand { animation: bd-scratch .2s ease-in-out 6 alternate; }
+.bd-anim .bd-hands-visor .bd-hand { animation: bd-pat .95s ease-in-out 2; }
+.bd-anim .bd-hands-page .bd-hand { animation: bd-page-turn 1.8s ease-in-out both; }
+.bd-anim .bd-hands-reach .bd-hand { animation: bd-reach 2s ease-in-out both; }
+.bd-anim .bd-hands-twirl .bd-hand { animation: bd-pat .34s ease-in-out infinite; }
+.bd-anim .bd-hands-wings .bd-hand-l { animation: bd-wing-l .17s ease-in-out infinite alternate; }
+.bd-anim .bd-hands-wings .bd-hand-r { animation: bd-wing-r .17s ease-in-out infinite alternate; }
+.bd-anim .bd-hands-jump .bd-hand { animation: bd-swing 1.3s ease-in-out both; }
+.bd-anim .bd-hands-tap .bd-hand { animation: bd-tap-cheek 2.3s ease-in-out both; }
+.bd-anim .bd-hands-sway .bd-hand { animation: bd-sway-hand 1s ease-in-out infinite; }
+.bd-anim .bd-hands-sway .bd-hand-l { animation-delay: -.5s; }
+.bd-anim .bd-hands-scratch .bd-hand { animation: bd-scratch .13s ease-in-out infinite alternate; }
+@keyframes bd-page-turn { 0%, 18% { transform: none; } 45% { transform: translate(-35px, -16px) rotate(-20deg); } 72%, 100% { transform: translate(-66px, 0) rotate(-46deg); } }
+@keyframes bd-reach { 0%, 14% { transform: translateY(30px); } 40%, 66% { transform: translateY(-20px); } 80%, 100% { transform: translateY(22px); } }
+@keyframes bd-wing-l { from { transform: rotate(26deg); } to { transform: rotate(-26deg); } }
+@keyframes bd-wing-r { from { transform: rotate(-26deg); } to { transform: rotate(26deg); } }
+@keyframes bd-swing { 0%, 12%, 54% { transform: translateY(16px); } 34% { transform: translateY(-12px); } 72% { transform: translateY(-4px); } 100% { transform: translateY(8px); } }
+@keyframes bd-tap-cheek { 0%, 14%, 24%, 34%, 44%, 54% { transform: none; } 19%, 29%, 39%, 49% { transform: rotate(14deg); } 72%, 100% { transform: translate(24px, -46px) rotate(30deg); } }
+@keyframes bd-sway-hand { 0%, 100% { transform: translateY(8px); } 50% { transform: translateY(-12px); } }
 @keyframes bd-wave { from { transform: rotate(-14deg); } to { transform: rotate(16deg); } }
 @keyframes bd-pump { from { transform: translateY(2px); } to { transform: translateY(-4px); } }
 @keyframes bd-pat { 0%, 100% { transform: none; } 50% { transform: translateY(-2px); } }
-@keyframes bd-peer { 0%, 100% { transform: none; } 25%, 40% { transform: translateX(-2px); } 60%, 80% { transform: translateX(3px); } }
-@keyframes bd-page-turn { 0%, 15%, 100% { transform: none; } 50%, 65% { transform: translate(-20px, -4px) rotate(-16deg); } }
-@keyframes bd-reach { 0%, 100% { transform: translateY(12px); } 40%, 65% { transform: translateY(-8px); } }
-@keyframes bd-twirl { 0%, 100% { transform: translate(0, -2px); } 25% { transform: translate(3px, 0); } 50% { transform: translate(0, 2px); } 75% { transform: translate(-3px, 0); } }
 @keyframes bd-scratch { from { transform: translate(-2px, 1px); } to { transform: translate(2px, -1px) rotate(-6deg); } }
 
 /* Timer on: the glasses go on by hand, then the pointer taps his palm. Four taps, a long rest, again. */

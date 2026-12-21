@@ -440,7 +440,7 @@ React components with these names and props make up the system. Interactive ones
 
 Buddy is the open book from the logo, alive. He lives in the app like a pet on a desk: he wanders along the bottom of the screen, fidgets, naps when you leave, and reacts to how your studying goes. Draw him as an SVG built from the logo's shapes (a `colors.buddy.shade` back cover, white pages peeking above, a `colors.buddy.body` front cover with a `colors.buddy.face` face, three `colors.buddy.spark` sparks top-right) plus two small navy feet.
 
-- **Buddy** (the character): `mood`, `size` (default 96px), `action` (look | flap | hop | stretch | spin | wave | scratch | adjust; one-shot, about 1.2s), `walking`, `strict` (a focus timer is running), `flip`, `trackPointer`, `look`.
+- **Buddy** (the character): `mood`, `size` (default 96px), `action` (look | flap | hop | stretch | spin | wave | scratch | nod | read | think | dance | adjust; one-shot, 1.3 to 2.3s), `walking`, `strict` (a focus timer is running), `flip`, `trackPointer`, `look`.
 - **BuddyCompanion** (the living pet): `mood` (app base mood), `event` {type, id, say?}, `say` and `sayId`, `size`, `height`, `roam`, `startX`, `muted`, `chattiness` (minimum ms between unprompted lines, default 45000), `idleTimeout` (default 60000), `onPet`. It fills its parent's width.
 
 **Ten moods:**
@@ -458,7 +458,26 @@ Buddy is the open book from the logo, alive. He lives in the app like a pet on a
 | `sleepy` | closed eyes; sways, floating Zs |
 | `love` | happy eyes, blush; squishes, hearts float |
 
-**Hands:** two floating white mittens (`colors.buddy.page` with a `colors.buddy.shade` outline, a cuff, no arms). He has none at rest: they pop out for a mood or a fidget and tuck away after it. Happy waves, cheer pumps two fists, celebrate throws both hands up, curious holds his chin, sad clasps them, angry shakes his fists, love pats his cheeks. Fidgets use them too (shading his eyes, turning a page, stretching, waving, scratching his head).
+**Hands:** two floating white mittens (`colors.buddy.page` with a `colors.buddy.shade` outline, a cuff, no arms). He has none at rest: they pop out for a mood or a fidget and tuck away after it. Happy waves, cheer pumps two fists, celebrate throws both hands up, curious holds his chin, sad clasps them, angry shakes his fists, love pats his cheeks.
+
+**Fidgets:** each is a small act with its own body move, face and hands; no two may look alike, and he never does the same one twice in a row. They only run in the calm moods.
+
+| action | what he does |
+| --- | --- |
+| `look` | wide eyes, hand over his brow, leans out one way and then the other |
+| `flap` | his pages beat like wings and he flutters off the ground |
+| `hop` | crouches, one big jump, one small, hands flung up |
+| `stretch` | eyes shut, a tall yawn with both hands overhead, then a shake |
+| `spin` | two full turns showing his back cover, then a dizzy wobble |
+| `wave` | tips towards you, beams and waves |
+| `scratch` | head on one side, one brow up, scratches his pages |
+| `nod` | eyes shut, three bows of the head |
+| `read` | turns one of his own pages and follows it with his eyes |
+| `think` | taps his cheek, looks up, then the sparks flare: an idea |
+| `dance` | rocks from foot to foot, fists pumping in turn |
+| `adjust` | timer only: nudges his glasses up |
+
+While the timer runs only `adjust`, `look`, `nod` and `read` play, because his hands hold the pointer.
 
 **Strict while the timer runs:** he puts his glasses on with both hands (1.7s), then holds a yellow pointer and taps it in his palm: four taps, a long rest, repeat every 7s. Now and then he nudges his glasses up. If the student switches tab he frowns and taps faster. A break or the end of the session puts it all away. The sternness is playful; his words stay kind.
 

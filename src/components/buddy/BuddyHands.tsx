@@ -13,6 +13,10 @@ export type HandPose =
   | "page"
   | "reach"
   | "twirl"
+  | "wings"
+  | "jump"
+  | "tap"
+  | "sway"
   | "scratch"
   | "specs"
   | "stick";
@@ -91,15 +95,39 @@ const POSES: Record<HandPose, ReactNode> = {
       <Hand side="r" x={117} y={84} turn={-24} fist />
     </>
   ),
-  visor: <Hand side="r" x={93} y={53} turn={-72} mirror />,
-  page: <Hand side="r" x={101} y={35} turn={-30} />,
+  visor: <Hand side="r" x={94} y={50} turn={-72} mirror />,
+  page: <Hand side="r" x={101} y={34} turn={-24} />,
   reach: (
     <>
       <Hand side="l" x={17} y={42} turn={-10} />
       <Hand side="r" x={114} y={44} turn={10} />
     </>
   ),
-  twirl: <Hand side="r" x={118} y={46} turn={-6} />,
+  twirl: (
+    <>
+      <Hand side="l" x={13} y={72} turn={-68} />
+      <Hand side="r" x={119} y={70} turn={68} />
+    </>
+  ),
+  wings: (
+    <>
+      <Hand side="l" x={15} y={72} turn={-58} />
+      <Hand side="r" x={118} y={70} turn={58} />
+    </>
+  ),
+  jump: (
+    <>
+      <Hand side="l" x={14} y={62} turn={-22} />
+      <Hand side="r" x={118} y={60} turn={22} />
+    </>
+  ),
+  tap: <Hand side="r" x={92} y={92} turn={-24} />,
+  sway: (
+    <>
+      <Hand side="l" x={16} y={68} turn={-16} fist />
+      <Hand side="r" x={117} y={66} turn={16} fist />
+    </>
+  ),
   scratch: <Hand side="l" x={27} y={42} turn={30} />,
   specs: (
     <>

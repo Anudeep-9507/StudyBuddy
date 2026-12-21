@@ -6,7 +6,19 @@ import { BuddyHands, type HandPose } from "./BuddyHands";
 import { useReducedMotion } from "./useReducedMotion";
 
 export type BuddyMood = "idle" | "happy" | "cheer" | "celebrate" | "focused" | "curious" | "sad" | "angry" | "sleepy" | "love";
-export type BuddyAction = "look" | "flap" | "hop" | "stretch" | "spin" | "wave" | "scratch" | "adjust";
+export type BuddyAction = 
+  | "look"
+  | "flap"
+  | "hop"
+  | "stretch"
+  | "spin"
+  | "wave"
+  | "scratch"
+  | "nod"
+  | "read"
+  | "think"
+  | "dance"
+  | "adjust";
 
 type Eyes = "open" | "happy" | "closed" | "focus" | "wide";
 type Mouth = "grin" | "smile" | "flat" | "frown" | "huff" | "o";
@@ -48,15 +60,25 @@ const MOOD_HANDS: Partial<Record<BuddyMood, HandPose>> = {
   angry: "fists",
   love: "cheeks",
 };
-const ACTION_HANDS: Partial<Record<BuddyAction, HandPose>> = {
-  look: "visor",
-  flap: "page",
-  hop: "cheer",
-  stretch: "reach",
-  spin: "twirl",
-  wave: "wave",
-  scratch: "scratch",
+/* Each fidget is a small act of its own: a body move (buddy.css), hands to match and a face to go with it. */
+const ACTS: Record<BuddyAction, { ms: number; hands?: HandPose; eyes?: Eyes; mouth?: Mouth; brows?: "quizzical" }> = {
+  look: { ms: 1900, hands: "visor", eyes: "wide", mouth: "o" },
+  flap: { ms: 1700, hands: "wings", eyes: "happy", mouth: "grin" },
+  hop: { ms: 1300, hands: "jump", eyes: "wide", mouth: "grin" },
+  stretch: { ms: 2000, hands: "reach", eyes: "closed", mouth: "o" },
+  spin: { ms: 1900, hands: "twirl", eyes: "happy", mouth: "grin" },
+  wave: { ms: 1800, hands: "wave", eyes: "happy", mouth: "grin" },
+  scratch: { ms: 1800, hands: "scratch", mouth: "flat", brows: "quizzical" },
+  nod: { ms: 1500, eyes: "closed", mouth: "smile" },
+  read: { ms: 1800, hands: "page", mouth: "smile" },
+  think: { ms: 2300, hands: "tap", mouth: "flat", brows: "quizzical" },
+  dance: { ms: 2000, hands: "sway", eyes: "happy", mouth: "smile" },
+  adjust: { ms: 1300 },
 };
+/** How long a fidget runs. */
+export const actionMs = (action: BuddyAction): number => ACTS[action].ms;
+/** While strict his hands are busy with the pointer, so only these fit. */
+export const STRICT_ACTIONS: BuddyAction[] = ["adjust", "look", "nod", "read"];
 const PUT_ON_MS = 1700;
 const HANDS_LEAVE_MS = 180;
 
@@ -170,8 +192,11 @@ export interface BuddyProps {
 
 export function Buddy({ mood: moodProp, size = 96, action, walking, strict = false, flip, trackPointer, look: fixedLook, className }: BuddyProps) {
   const mood: BuddyMood = moodProp && FACE[moodProp] ? moodProp : "idle";
-  const face = FACE[mood];
   const reduce = useReducedMotion();
+  // Strong moods have moves of their own; fidgets belong to the calm ones.
+  const fits = strict ? mood === "focused" && STRICT_ACTIONS.includes(action ?? "hop") : mood === "idle" || mood === "happy";
+  const act = action && !reduce && fits ? action : null;
+  const face = act && !strict ? { ...FACE[mood], ...ACTS[act] } : FACE[mood];
   const [blink, setBlink] = useState(false);
   const [pointerLook, setPointerLook] = useState<[number, number] | null>(null);
   const ref = useRef<SVGSVGElement>(null);
@@ -196,7 +221,7 @@ export function Buddy({ mood: moodProp, size = 96, action, walking, strict = fal
       ? "specs"
       : strict
         ? "stick"
-        : (MOOD_HANDS[mood] ?? (action && !reduce ? ACTION_HANDS[action] : null) ?? null);
+        : ((act ? ACTS[act].hands : MOOD_HANDS[mood]) ?? null);
   const [shown, setShown] = useState<HandPose | null>(wanted);
   useEffect(() => {
     if (wanted === shown) return;
@@ -266,7 +291,7 @@ export function Buddy({ mood: moodProp, size = 96, action, walking, strict = fal
     "bd",
     `bd-${mood}`,
     !reduce && "bd-anim",
-    action && !reduce && `bd-act-${action}`,
+    act && `bd-act-${act}`,
     walking && !reduce && "is-walking",
     strict && "is-strict",
     className,
@@ -298,47 +323,57 @@ export function Buddy({ mood: moodProp, size = 96, action, walking, strict = fal
           <path className="bd-back" d="M30 41 C23 43 19 47 20 54 L27 98 C28 104 32 107 38 106 C46 105 54 106 62 109 L36 48 Z" />
           <g className="bd-pages">
             <path className="bd-page" d="M31 48 C30 36 35 30 43 30 C53 30 61 35 66 45 C71 35 80 27 91 26 C98 26 100 30 100 36 L100 48 Z" />
+            {act === "read" && <path className="bd-page bd-leaf" d="M66 48 L66 45 C71 35 80 27 91 26 C98 26 100 30 100 36 L100 48 Z" />}
           </g>
           <path
             className="bd-cover"
             d="M28 50 C27 44 31 41 38 41 C50 41 59 45 66 51 C73 45 84 40 95 40 C101 40 104 43 104 49 L107 93 C107 99 103 102 97 102 C86 103 77 105 70 110 C68 111.5 65.5 111.5 63.5 110 C56 105 46 103 36 104 C31 104 28 101 28 96 Z"
           />
-          <g className={cx("bd-eyes", blink && "is-blink")}>
-            {eye(face.eyes, EYE_L, 0, eyesLook)}
-            {eye(face.eyes, EYE_R, 1, eyesLook)}
+          <g className="bd-face">
+            <g className={cx("bd-eyes", blink && "is-blink")}>
+              {eye(face.eyes, EYE_L, 0, eyesLook)}
+              {eye(face.eyes, EYE_R, 1, eyesLook)}
+            </g>
+            {brows === "sad" && (
+              <g>
+                <path className="bd-stroke bd-thin" d="M48 59 L58 56" />
+                <path className="bd-stroke bd-thin" d="M76 54 L86 56" />
+              </g>
+            )}
+            {brows === "strict" && (
+              <g>
+                <path className="bd-stroke bd-thin" d="M46.5 57 L58 59.5" />
+                <path className="bd-stroke bd-thin" d="M75 57 L87 52.5" />
+              </g>
+            )}
+            {brows === "quizzical" && (
+              <g>
+                <path className="bd-stroke bd-thin" d="M48 59.5 L58 59" />
+                <path className="bd-stroke bd-thin bd-brow-up" d="M75 54 Q81 49 87 52" />
+              </g>
+            )}
+            {brows === "angry" && (
+              <g>
+                <path className="bd-stroke bd-thin" d="M48 56 L59 60" />
+                <path className="bd-stroke bd-thin" d="M75 58 L86 53" />
+              </g>
+            )}
+            {glasses && (
+              <g className={cx("bd-glasses", wanted === "specs" && "is-going-on")}>
+                <circle cx={EYE_L[0]} cy={EYE_L[1] + 1} r={7.5} />
+                <circle cx={EYE_R[0]} cy={EYE_R[1] + 1} r={7.5} />
+                <path d="M61.5 68 Q67 64.5 72.5 66" />
+              </g>
+            )}
+            {face.blush && (
+              <g className="bd-blush">
+                <ellipse cx={45} cy={79} rx={4.5} ry={2.6} />
+                <ellipse cx={89} cy={75} rx={4.5} ry={2.6} />
+              </g>
+            )}
+            <g className="bd-mouth">{mouth(face.mouth)}</g>
+            {act === "think" && <g className="bd-mouth-late">{mouth("grin")}</g>}
           </g>
-          {brows === "sad" && (
-            <g>
-              <path className="bd-stroke bd-thin" d="M48 59 L58 56" />
-              <path className="bd-stroke bd-thin" d="M76 54 L86 56" />
-            </g>
-          )}
-          {brows === "strict" && (
-            <g>
-              <path className="bd-stroke bd-thin" d="M46.5 57 L58 59.5" />
-              <path className="bd-stroke bd-thin" d="M75 57 L87 52.5" />
-            </g>
-          )}
-          {brows === "angry" && (
-            <g>
-              <path className="bd-stroke bd-thin" d="M48 56 L59 60" />
-              <path className="bd-stroke bd-thin" d="M75 58 L86 53" />
-            </g>
-          )}
-          {glasses && (
-            <g className={cx("bd-glasses", wanted === "specs" && "is-going-on")}>
-              <circle cx={EYE_L[0]} cy={EYE_L[1] + 1} r={7.5} />
-              <circle cx={EYE_R[0]} cy={EYE_R[1] + 1} r={7.5} />
-              <path d="M61.5 68 Q67 64.5 72.5 66" />
-            </g>
-          )}
-          {face.blush && (
-            <g className="bd-blush">
-              <ellipse cx={45} cy={79} rx={4.5} ry={2.6} />
-              <ellipse cx={89} cy={75} rx={4.5} ry={2.6} />
-            </g>
-          )}
-          {mouth(face.mouth)}
         </g>
         {extras(mood)}
         {shown && <BuddyHands pose={shown} leaving={wanted !== shown} />}

@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { cx } from "@/lib/cx";
-import { Buddy, type BuddyAction, type BuddyMood } from "./Buddy";
+import { actionMs, Buddy, STRICT_ACTIONS, type BuddyAction, type BuddyMood } from "./Buddy";
 import { useReducedMotion } from "./useReducedMotion";
 
 export type BuddyEventType =
@@ -57,7 +57,7 @@ const EVENTS: Record<BuddyEventType, { mood: BuddyMood; ms: number; lines: strin
   streak: { mood: "cheer", ms: 3000, lines: ["Another day on the streak. Keep it going!"] },
 };
 
-const FIDGETS: BuddyAction[] = ["look", "flap", "hop", "stretch", "spin", "wave", "scratch"];
+const FIDGETS: BuddyAction[] = ["look", "flap", "hop", "stretch", "spin", "wave", "scratch", "nod", "read", "think", "dance"];
 const pick = <T,>(list: T[]): T => list[Math.floor(Math.random() * list.length)];
 
 /** Buddy with a life of his own: wanders, fidgets, naps, reacts and speaks. Fills its parent's width. */
@@ -122,6 +122,7 @@ export function BuddyCompanion({
     grumpyUntil: 0,
     asleep: false,
     seq: 0,
+    lastAct: null as BuddyAction | null,
   });
   const [x, setX] = useState(startX);
   const [dir, setDir] = useState(1);
@@ -134,7 +135,6 @@ export function BuddyCompanion({
 
   const mood: BuddyMood = reaction ? reaction.mood : asleep ? "sleepy" : baseMood;
   const strict = mood === "focused" || baseMood === "focused";
-  const quiet = baseMood === "focused" && !reaction;
 
   // Plain functions for event handlers; Effect Events wrap them for use inside effects and timers.
   function sayLine(text: string | undefined | null, force: boolean) {
@@ -147,6 +147,7 @@ export function BuddyCompanion({
   function startReaction(m: BuddyMood, ms: number, text?: string | null) {
     setReaction({ mood: m, ms, key: ++life.current.seq });
     setWalking(false);
+    setAction(null);
     if (text) sayLine(text, true);
   }
   function wakeUp() {
@@ -231,9 +232,12 @@ export function BuddyCompanion({
     let alive = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let raf = 0;
-    const fidget = (a: BuddyAction) => {
+    // Never the same fidget twice in a row.
+    const fidget = (from: BuddyAction[]) => {
+      const a = pick(from.filter((x) => x !== life.current.lastAct));
+      life.current.lastAct = a;
       setAction(a);
-      setTimeout(() => setAction(null), 1300);
+      setTimeout(() => setAction(null), actionMs(a));
     };
     const schedule = (ms: number) => {
       timer = setTimeout(step, ms);
@@ -270,7 +274,7 @@ export function BuddyCompanion({
       if (reaction || life.current.asleep) return schedule(1500);
       const r = Math.random();
       if (baseMood === "focused") {
-        if (r < 0.35) fidget(r < 0.2 ? "adjust" : "look");
+        if (r < 0.35) fidget(STRICT_ACTIONS);
         return schedule(4000 + Math.random() * 4000);
       }
       if (roam && width > size * 1.6 && r < 0.45) {
@@ -284,7 +288,7 @@ export function BuddyCompanion({
         setWalking(true);
         return walk();
       }
-      if (r < 0.8) fidget(pick(FIDGETS));
+      if (r < 0.8) fidget(FIDGETS);
       else if (baseMood === "idle" || baseMood === "happy") speak(pick(LINES.idle), false);
       schedule(2500 + Math.random() * 4500);
     }
@@ -336,7 +340,7 @@ export function BuddyCompanion({
         <Buddy
           mood={mood}
           size={size}
-          action={quiet && action !== "look" && action !== "adjust" ? null : action}
+          action={action}
           walking={walking}
           strict={strict}
           flip={dir < 0}
