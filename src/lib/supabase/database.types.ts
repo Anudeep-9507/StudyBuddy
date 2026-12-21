@@ -15,6 +15,7 @@ export type Database = {
           title: string
           detail: string | null
           created_at: string
+          plan_item_id: string | null
         }
         Insert: {
           id?: string
@@ -24,6 +25,7 @@ export type Database = {
           title: string
           detail?: string | null
           created_at?: string
+          plan_item_id?: string | null
         }
         Update: {
           id?: string
@@ -33,6 +35,7 @@ export type Database = {
           title?: string
           detail?: string | null
           created_at?: string
+          plan_item_id?: string | null
         }
         Relationships: [
           {

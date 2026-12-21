@@ -28,6 +28,8 @@ export interface ActivityEntry {
   kind: ActivityKind;
   title: string;
   detail?: string | null;
+  /** The plan block the line is about, so the block can show its own timeline. */
+  planItemId?: string | null;
 }
 
 type Client = Awaited<ReturnType<typeof createClient>>;
@@ -42,6 +44,7 @@ export async function logActivity(supabase: Client, entries: ActivityEntry | Act
     kind: e.kind,
     title: e.title.trim().slice(0, 300) || "Untitled",
     detail: e.detail ? e.detail.slice(0, 300) : null,
+    plan_item_id: e.planItemId ?? null,
   }));
   if (!rows.length) return;
   try {

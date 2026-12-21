@@ -10,7 +10,7 @@ import { deletePlanItem, reorderPlanItems, savePlanItem, type BlockInput } from 
 import type { FocusChoice, TodayData } from "@/lib/study-loop/server/queries";
 import { reorderAgenda, type AgendaEntry } from "@/lib/study-loop/today";
 import { BlockForm, dayLabel } from "./BlockForm";
-import { ScheduleHistory } from "./ScheduleHistory";
+import { BlockHistory, ScheduleHistory } from "./ScheduleHistory";
 
 /** "50m" under an hour, "1h 05m" above: the schedule's compact durations. */
 function shortMinutes(m: number): string {
@@ -276,28 +276,38 @@ export function Schedule({
 
         <Modal
           open={!!open}
-          title={editing ? "Edit block" : "Add a block"}
+          title={editing ? editing.title : "Add a block"}
+          size={editing ? "lg" : "md"}
           description={
             editing
-              ? "Change what it covers, when it starts or how long it runs."
+              ? "Its timeline so far, and what it covers, when it starts and how long it runs."
               : `Plan a study block, task or break for ${days.indexOf(date) < 2 ? dayLabel(date, days.indexOf(date)).toLowerCase() : dayLabel(date, days.indexOf(date))}.`
           }
           onClose={() => show(null)}
         >
           {open && (
-            <BlockForm
-              key={editing?.id ?? `new-${date}`}
-              item={editing?.planItem}
-              date={date}
-              days={days}
-              choices={choices}
-              running={!!editing && editing.id === runningId}
-              busy={busy}
-              error={error}
-              onSave={(input) => void save(input)}
-              onDelete={editing ? () => setConfirmDelete(true) : undefined}
-              onCancel={() => show(null)}
-            />
+            <div className={editing ? "st-block-modal" : undefined}>
+              {editing && (
+                <BlockHistory
+                  planItemId={editing.id}
+                  today={today}
+                  version={`${editing.status}|${editing.time}|${runningId === editing.id}|${onBreak}`}
+                />
+              )}
+              <BlockForm
+                key={editing?.id ?? `new-${date}`}
+                item={editing?.planItem}
+                date={date}
+                days={days}
+                choices={choices}
+                running={!!editing && editing.id === runningId}
+                busy={busy}
+                error={error}
+                onSave={(input) => void save(input)}
+                onDelete={editing ? () => setConfirmDelete(true) : undefined}
+                onCancel={() => show(null)}
+              />
+            </div>
           )}
         </Modal>
 

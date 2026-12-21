@@ -118,6 +118,7 @@ export async function startSession(
   await logActivity(supabase, {
     day: localDate(new Date(), viewer.timezone || "UTC"),
     kind: "timer_started",
+    planItemId: input.planItemId ?? null,
     title: block ?? ([session.subject, session.topic].filter(Boolean).join(" \u00b7 ") || "Focus session"),
     detail: `${input.revisionId ? "Revision, " : ""}${techniqueLabel(input.technique, input.segments)}`,
   });
@@ -133,7 +134,7 @@ export async function changeSessionTimer(
   const supabase = await createClient();
   const { data: row, error: readError } = await supabase
     .from("study_sessions")
-    .select("id, technique, segments, started_at, paused_ms, paused_at, ended_at")
+    .select("id, technique, segments, started_at, paused_ms, paused_at, ended_at, plan_item_id")
     .eq("id", sessionId)
     .is("ended_at", null)
     .maybeSingle();
@@ -155,7 +156,10 @@ export async function changeSessionTimer(
   if (error) return fail(error);
   if (!saved) return { ok: false, error: "That session has already ended. Start a new one." };
   const viewer = await getViewer();
-  await logActivity(supabase, timerLine(change, row.paused_at != null, localDate(new Date(now), viewer.timezone || "UTC")));
+  await logActivity(supabase, {
+    ...timerLine(change, row.paused_at != null, localDate(new Date(now), viewer.timezone || "UTC")),
+    planItemId: row.plan_item_id,
+  });
   return { ok: true, timer, serverNow: now };
 }
 
@@ -226,6 +230,7 @@ export async function finishSession(
   await logActivity(supabase, {
     day: localDate(new Date(now), viewer.timezone || "UTC"),
     kind: "timer_finished",
+    planItemId: row.plan_item_id,
     title: block ? `Finished ${block}` : "Session finished",
     detail: `${minutes ? `${lengthText(minutes)} logged` : "Under a minute logged"}${block ? ", block marked done" : ""}`,
   });
@@ -252,6 +257,7 @@ export async function setPlanItemStatus(
       day: item.plan_date ?? localDate(new Date(), viewer.timezone || "UTC"),
       kind: status === "skipped" ? "block_skipped" : status === "done" ? "block_done" : "block_edited",
       title: item.title,
+      planItemId,
       detail: status === "planned" ? "Back to planned" : null,
     });
   }
@@ -279,8 +285,8 @@ export async function movePlanItem(
   const fromDay = row.plan_date ?? today;
   if (fromDay !== planDate) {
     await logActivity(supabase, [
-      { day: planDate, kind: "block_moved", title: row.title, detail: `Moved here from ${dayText(fromDay, today)}` },
-      { day: fromDay, kind: "block_moved", title: row.title, detail: `Moved to ${dayText(planDate, today)}` },
+      { day: planDate, kind: "block_moved", title: row.title, detail: `Moved here from ${dayText(fromDay, today)}`, planItemId },
+      { day: fromDay, kind: "block_moved", title: row.title, detail: `Moved to ${dayText(planDate, today)}`, planItemId },
     ]);
   }
   refreshStudyScreens();
@@ -294,11 +300,12 @@ export async function updateSessionFocus(
   topicId: string | null,
 ): Promise<ActionResult<object>> {
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("study_sessions")
     .update({ subject_id: subjectId, topic_id: topicId })
     .eq("id", sessionId)
-    .is("ended_at", null);
+    .is("ended_at", null)
+    .select("plan_item_id");
   if (error) return fail(error);
   const [viewer, subject, topic] = await Promise.all([
     getViewer(),
@@ -309,6 +316,7 @@ export async function updateSessionFocus(
   await logActivity(supabase, {
     day: localDate(new Date(), viewer.timezone || "UTC"),
     kind: "timer_focus_changed",
+    planItemId: updated?.[0]?.plan_item_id ?? null,
     title: names ? `Switched focus to ${names}` : "Cleared the subject",
   });
   refresh();

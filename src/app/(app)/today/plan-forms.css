@@ -47,3 +47,21 @@ button.st-block-title:focus-visible { outline: 2px solid var(--primary); outline
 .sb-modal .sl-setup { margin-top: 0; padding: 0; background: none; }
 .sb-modal .st-goal-form { background: none; }
 .sb-modal .st-plan-form .st-btn-quiet { background: var(--surface-200); }
+
+/* History as a timeline: a rail joins the icons, newest at the top. */
+.st-timeline-log { display: flex; flex-direction: column; gap: 12px; }
+.st-history-day { margin: 0 0 2px; font-size: 11px; line-height: 16px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-muted); }
+.st-history-item + .st-history-item { border-top: 0; }
+.st-history-item:not(:last-child)::before { content: ""; position: absolute; left: 13px; top: 38px; bottom: -10px; width: 2px; border-radius: 1px; background: var(--border); }
+
+/* Clicking a block: its timeline beside the edit form (stacked on narrow screens, timeline first). */
+.st-block-modal { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.st-block-history { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: var(--radius-lg); background: var(--surface-200); }
+.st-block-history .st-history-icon { background: var(--surface-100); }
+.st-block-history .st-history-item.is-rest .st-history-icon { background: var(--surface-100); }
+.st-block-history-title { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; line-height: 18px; font-weight: 800; color: var(--ink); }
+.st-block-history .st-history-empty { padding: 4px 0; }
+@media (min-width: 768px) {
+  .st-block-modal { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .st-block-modal > .st-block-history { order: 2; max-height: 460px; overflow-y: auto; }
+}

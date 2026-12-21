@@ -101,7 +101,11 @@ export async function savePlanItem(input: BlockInput, id?: string): Promise<Acti
     : await supabase.from("plan_items").insert(row).select("id").single();
   if (res.error || !res.data) return { ok: false, error: SAVE_FAILED };
   const today = localDate(new Date(), viewer.timezone || "UTC");
-  await logActivity(supabase, blockChanges(old, { ...row, plan_date: row.plan_date ?? today }, today));
+  const blockId = res.data.id;
+  await logActivity(
+    supabase,
+    blockChanges(old, { ...row, plan_date: row.plan_date ?? today }, today).map((l) => ({ ...l, planItemId: blockId })),
+  );
   refreshPlan();
   return { ok: true, id: res.data.id };
 }
@@ -179,6 +183,7 @@ export async function reorderPlanItems(day: string, ids: string[]): Promise<Acti
       day,
       kind: "block_reordered",
       title: movedRow.title,
+      planItemId: movedId,
       detail: `Moved to ${at + 1} of ${ids.length}${start ? `, now starts ${start}` : ""}`,
     });
   } else {
@@ -199,6 +204,7 @@ export async function deletePlanItem(id: string): Promise<ActionResult<object>> 
       day: gone.plan_date ?? localDate(new Date(), viewer.timezone || "UTC"),
       kind: "block_deleted",
       title: gone.title,
+      planItemId: id,
       detail: when || null,
     });
   }
