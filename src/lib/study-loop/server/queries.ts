@@ -92,6 +92,29 @@ export interface TodayData {
   openSession: OpenSession | null;
   week: { minutes: number; days: number; goalDays: number; subjects: WeekSubject[] };
   choices: FocusChoice[];
+  /** The daily routine, when the student repeats a schedule every day. */
+  routine: Routine | null;
+}
+
+export interface Routine {
+  /** The first day it repeats on. */
+  startsOn: string;
+  /** How many blocks it lays onto each day. */
+  blocks: number;
+}
+
+/**
+ * Lays the daily routine onto the days Today shows that it hasn't reached yet, and says whether there is one.
+ * Best effort: Today still loads if this fails.
+ */
+async function fillRoutine(supabase: Client, today: string): Promise<Routine | null> {
+  const { data, error } = await supabase.rpc("fill_routine", { p_today: today, p_through: addDays(today, PLAN_DAYS - 1) });
+  if (error) {
+    console.warn("fill_routine failed:", error.message);
+    return null;
+  }
+  const r = data as { active: boolean; starts_on?: string; blocks?: number } | null;
+  return r?.active && r.starts_on ? { startsOn: r.starts_on, blocks: r.blocks ?? 0 } : null;
 }
 
 /** Everything the Today screen shows, read in parallel as the signed-in student. */
@@ -101,6 +124,8 @@ export async function loadToday(): Promise<TodayData> {
   const timeZone = viewer.timezone || "UTC";
   const today = localDate(now, timeZone);
   const weekStart = addDays(today, -6);
+  // Before the plan is read, so the routine's blocks show on the days it just reached.
+  const routine = await fillRoutine(supabase, today);
 
   const [plan, revisions, sessions, history, coverage, subjectRows, openSession, topicRows, target] = await Promise.all([
     supabase
@@ -220,5 +245,6 @@ export async function loadToday(): Promise<TodayData> {
     inbox: buildRevisionInbox(open, today),
     openSession,
     week: { minutes: weekMinutes, days: weekDays, goalDays, subjects },
+    routine,
   };
 }

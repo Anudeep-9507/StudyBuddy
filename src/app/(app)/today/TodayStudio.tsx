@@ -609,6 +609,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
           runningId={session?.planItemId ?? null}
           onBreak={onBreak}
           onStart={(a) => void startBlock(a)}
+          routine={data.routine}
         />
         <LiveRoom viewerName={data.viewerName} subject={subject} />
       </div>

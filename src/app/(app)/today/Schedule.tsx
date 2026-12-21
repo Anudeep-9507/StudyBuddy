@@ -5,11 +5,12 @@ import { useEffect, useEffectEvent, useOptimistic, useRef, useState, useTransiti
 import { useToaster } from "@/components/study-loop/Toaster";
 import { Dialog, Icon, Modal } from "@/components/ui";
 import { formatMinutes } from "@/lib/format";
-import { relativeDay, type ISODate } from "@/lib/study-loop/dates";
+import { addDays, relativeDay, type ISODate } from "@/lib/study-loop/dates";
 import { deletePlanItem, reorderPlanItems, savePlanItem, type BlockInput } from "@/lib/study-loop/server/planner-actions";
-import type { FocusChoice, TodayData } from "@/lib/study-loop/server/queries";
+import type { FocusChoice, Routine, TodayData } from "@/lib/study-loop/server/queries";
 import { reorderAgenda, type AgendaEntry } from "@/lib/study-loop/today";
 import { BlockForm, dayLabel } from "./BlockForm";
+import { RepeatSchedule } from "./RepeatSchedule";
 import { BlockHistory, ScheduleHistory } from "./ScheduleHistory";
 
 /** "50m" under an hour, "1h 05m" above: the schedule's compact durations. */
@@ -58,6 +59,7 @@ export function Schedule({
   runningId,
   onBreak,
   onStart,
+  routine,
 }: {
   today: ISODate;
   agenda: AgendaEntry[];
@@ -67,6 +69,8 @@ export function Schedule({
   /** The running block is paused for a break. */
   onBreak: boolean;
   onStart: (a: AgendaEntry) => void;
+  /** The daily routine, when the student repeats a schedule every day. */
+  routine: Routine | null;
 }) {
   const toaster = useToaster();
   const [picked, setPicked] = useState<ISODate>(today);
@@ -74,6 +78,7 @@ export function Schedule({
   const [open, setOpen] = useState<AgendaEntry | "new" | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [repeatOpen, setRepeatOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -246,6 +251,17 @@ export function Schedule({
         <div className="st-schedule-head">
           <h2 className="st-card-title">{isToday ? "Today\u2019s Schedule" : "Schedule"}</h2>
           <div className="st-schedule-tools">
+            {(planned.length > 0 || routine) && (
+              <button
+                type="button"
+                className={`st-btn st-btn-quiet st-btn-h8${routine ? " is-repeating" : ""}`}
+                aria-haspopup="dialog"
+                onClick={() => setRepeatOpen(true)}
+              >
+                <Icon name="restart" size={14} />
+                <span>{routine ? "Repeats daily" : "Repeat"}</span>
+              </button>
+            )}
             <button type="button" className="st-btn st-btn-quiet st-btn-h8" aria-haspopup="dialog" onClick={() => setHistoryOpen(true)}>
               <Icon name="later" size={14} />
               <span>History</span>
@@ -405,6 +421,17 @@ export function Schedule({
       <div className="sr-only" role="status">
         {announcement}
       </div>
+
+      <RepeatSchedule
+        open={repeatOpen}
+        date={date}
+        today={today}
+        blocks={planned.length}
+        nextDayBlocks={(ahead.find((d) => d.date === addDays(date, 1))?.agenda ?? []).filter((a) => a.planItem.status === "planned").length}
+        routine={routine}
+        onClose={() => setRepeatOpen(false)}
+        onRepeated={(d) => days.includes(d) && setPicked(d)}
+      />
 
       <ScheduleHistory
         open={historyOpen}

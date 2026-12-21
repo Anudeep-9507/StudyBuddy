@@ -694,6 +694,22 @@ export type Database = {
         Args: { p_topic_id: string }
         Returns: undefined
       }
+      copy_plan_day: {
+        Args: { p_from: string; p_to: string; p_replace?: boolean }
+        Returns: number
+      }
+      fill_routine: {
+        Args: { p_today: string; p_through: string }
+        Returns: Json
+      }
+      set_routine: {
+        Args: { p_from: string; p_today: string }
+        Returns: number
+      }
+      stop_routine: {
+        Args: { p_today: string }
+        Returns: undefined
+      }
       find_profile_by_username: {
         Args: { p_username: string }
         Returns: {

@@ -16,3 +16,4 @@ done
 psql -X -d "$db" -f "$here/rls_checks.sql"
 psql -X -d "$db" -f "$here/study_loop_checks.sql"
 psql -X -d "$db" -f "$here/revision_table_checks.sql"
+psql -X -d "$db" -f "$here/routine_checks.sql"
