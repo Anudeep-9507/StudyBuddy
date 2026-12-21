@@ -24,3 +24,26 @@
 button.st-block-title { padding: 0; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; }
 button.st-block-title:hover { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
 button.st-block-title:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+
+/* Forms inside a modal: the modal is the surface, so the form drops its own panel. */
+.sb-modal .st-plan-form { padding: 0; border: 0; background: none; }
+.sb-modal .st-plan-actions { padding-top: 4px; }
+.st-schedule-tools { display: flex; align-items: center; gap: 8px; }
+
+/* Schedule history. */
+.st-history { display: flex; flex-direction: column; gap: 16px; }
+.st-history-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.st-history-item { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 10px 0; }
+.st-history-item + .st-history-item { border-top: 1px solid var(--border); }
+.st-history-icon { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-pill); background: var(--primary-tint); color: var(--primary); }
+.st-history-item.is-success .st-history-icon { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+.st-history-item.is-danger .st-history-icon { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+.st-history-item.is-rest .st-history-icon { background: var(--surface-200); color: var(--ink-muted); }
+.st-history-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.st-history-title { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+.st-history-detail { font-size: 13px; line-height: 18px; color: var(--ink-muted); overflow-wrap: anywhere; }
+.st-history-time { padding-top: 2px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.st-history-empty { margin: 0; padding: 12px 0; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
+.sb-modal .sl-setup { margin-top: 0; padding: 0; background: none; }
+.sb-modal .st-goal-form { background: none; }
+.sb-modal .st-plan-form .st-btn-quiet { background: var(--surface-200); }

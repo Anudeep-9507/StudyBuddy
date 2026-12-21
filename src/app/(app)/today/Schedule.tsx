@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useEffect, useEffectEvent, useOptimistic, useRef, useState, useTransition, type KeyboardEvent, type PointerEvent } from "react";
 import { useToaster } from "@/components/study-loop/Toaster";
-import { Dialog, Icon } from "@/components/ui";
+import { Dialog, Icon, Modal } from "@/components/ui";
 import { formatMinutes } from "@/lib/format";
 import { relativeDay, type ISODate } from "@/lib/study-loop/dates";
 import { deletePlanItem, reorderPlanItems, savePlanItem, type BlockInput } from "@/lib/study-loop/server/planner-actions";
 import type { FocusChoice, TodayData } from "@/lib/study-loop/server/queries";
 import { reorderAgenda, type AgendaEntry } from "@/lib/study-loop/today";
 import { BlockForm, dayLabel } from "./BlockForm";
+import { ScheduleHistory } from "./ScheduleHistory";
 
 /** "50m" under an hour, "1h 05m" above: the schedule's compact durations. */
 function shortMinutes(m: number): string {
@@ -72,6 +73,7 @@ export function Schedule({
   /** The block being edited, "new" for the add form, or null. */
   const [open, setOpen] = useState<AgendaEntry | "new" | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -243,10 +245,16 @@ export function Schedule({
       <div className="st-schedule-top">
         <div className="st-schedule-head">
           <h2 className="st-card-title">{isToday ? "Today\u2019s Schedule" : "Schedule"}</h2>
-          <button type="button" className="st-btn st-btn-tint st-btn-h8" aria-expanded={open === "new"} onClick={() => show(open === "new" ? null : "new")}>
-            <Icon name="plus" size={14} />
-            <span>Add block</span>
-          </button>
+          <div className="st-schedule-tools">
+            <button type="button" className="st-btn st-btn-quiet st-btn-h8" aria-haspopup="dialog" onClick={() => setHistoryOpen(true)}>
+              <Icon name="later" size={14} />
+              <span>History</span>
+            </button>
+            <button type="button" className="st-btn st-btn-tint st-btn-h8" aria-haspopup="dialog" onClick={() => show("new")}>
+              <Icon name="plus" size={14} />
+              <span>Add block</span>
+            </button>
+          </div>
         </div>
 
         <div className="st-days" role="group" aria-label="Day to plan">
@@ -266,21 +274,32 @@ export function Schedule({
           ))}
         </div>
 
-        {open && (
-          <BlockForm
-            key={editing?.id ?? `new-${date}`}
-            item={editing?.planItem}
-            date={date}
-            days={days}
-            choices={choices}
-            running={!!editing && editing.id === runningId}
-            busy={busy}
-            error={error}
-            onSave={(input) => void save(input)}
-            onDelete={editing ? () => setConfirmDelete(true) : undefined}
-            onCancel={() => show(null)}
-          />
-        )}
+        <Modal
+          open={!!open}
+          title={editing ? "Edit block" : "Add a block"}
+          description={
+            editing
+              ? "Change what it covers, when it starts or how long it runs."
+              : `Plan a study block, task or break for ${days.indexOf(date) < 2 ? dayLabel(date, days.indexOf(date)).toLowerCase() : dayLabel(date, days.indexOf(date))}.`
+          }
+          onClose={() => show(null)}
+        >
+          {open && (
+            <BlockForm
+              key={editing?.id ?? `new-${date}`}
+              item={editing?.planItem}
+              date={date}
+              days={days}
+              choices={choices}
+              running={!!editing && editing.id === runningId}
+              busy={busy}
+              error={error}
+              onSave={(input) => void save(input)}
+              onDelete={editing ? () => setConfirmDelete(true) : undefined}
+              onCancel={() => show(null)}
+            />
+          )}
+        </Modal>
 
         {agenda.length ? (
           <ol className={`st-timeline${agenda.length > 1 ? " is-sortable" : ""}${drag ? " is-sorting" : ""}`} ref={list}>
@@ -376,6 +395,14 @@ export function Schedule({
       <div className="sr-only" role="status">
         {announcement}
       </div>
+
+      <ScheduleHistory
+        open={historyOpen}
+        day={date}
+        today={today}
+        version={planned.map((a) => `${a.id}:${a.status}:${a.time}`).join(",") + `|${runningId ?? ""}|${onBreak}`}
+        onClose={() => setHistoryOpen(false)}
+      />
 
       <Dialog
         open={confirmDelete}

@@ -6,6 +6,44 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      activity_log: {
+        Row: {
+          id: string
+          user_id: string
+          day: string
+          kind: string
+          title: string
+          detail: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id?: string
+          day: string
+          kind: string
+          title: string
+          detail?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          day?: string
+          kind?: string
+          title?: string
+          detail?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activity_log_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chapters: {
         Row: {
           id: string

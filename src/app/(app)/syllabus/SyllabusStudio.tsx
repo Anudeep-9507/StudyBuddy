@@ -3,7 +3,7 @@
 import { Check, ChevronDown, ChevronRight, FolderPlus, Plus, Search, Trash2 } from "lucide-react";
 import { useState, type CSSProperties, type FormEvent } from "react";
 import { useToaster } from "@/components/study-loop/Toaster";
-import { Button, Dialog } from "@/components/ui";
+import { Button, Dialog, Modal } from "@/components/ui";
 import { relativeDay } from "@/lib/study-loop/dates";
 import { completeTopic, startTopic, undoCompleteTopic } from "@/lib/study-loop/server/actions";
 import type { SyllabusChapter, SyllabusSubject, SyllabusTopic, TopicProgress } from "@/lib/study-loop/server/syllabus";
@@ -228,15 +228,6 @@ export function SyllabusStudio({ subjects, today }: { subjects: SyllabusSubject[
             </div>
           )}
 
-          {addingSubject && (
-            <AddSubjectForm
-              onClose={() => setAddingSubject(false)}
-              onAdded={(id) => {
-                setActiveId(id);
-                setAddingSubject(false);
-              }}
-            />
-          )}
         </aside>
 
         <section aria-label="Chapters and topics" className="sy-detail">
@@ -287,6 +278,22 @@ export function SyllabusStudio({ subjects, today }: { subjects: SyllabusSubject[
         </section>
       </div>
 
+      <Modal
+        open={addingSubject}
+        title="Add a subject"
+        description="Name it, and add the exam or target date it\u2019s for. Chapters and topics come next."
+        size="sm"
+        onClose={() => setAddingSubject(false)}
+      >
+        <AddSubjectForm
+          onClose={() => setAddingSubject(false)}
+          onAdded={(id) => {
+            setActiveId(id);
+            setAddingSubject(false);
+          }}
+        />
+      </Modal>
+
       <Dialog
         open={!!deleting}
         title={deleting ? `Delete ${deleting.name}?` : ""}
@@ -315,41 +322,43 @@ function AddSubjectForm({ onClose, onAdded }: { onClose: () => void; onAdded: (i
     onAdded(res.id);
   };
   return (
-    <form className="sy-new-subject" onSubmit={submit} onKeyDown={(e) => e.key === "Escape" && onClose()}>
-      <div className="sy-row">
-        <span className="sy-new-label">New Subject</span>
-        <button type="button" className="sy-link" onClick={onClose}>
-          Cancel
-        </button>
-      </div>
-      <input
-        className="sy-field"
-        type="text"
-        required
-        autoFocus
-        maxLength={80}
-        placeholder="e.g. Biochemistry"
-        aria-label="Subject name"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-      />
-      <input
-        className="sy-field"
-        type="text"
-        maxLength={60}
-        placeholder="Exam or target (e.g. MCAT · May 18)"
-        aria-label="Exam or target"
-        value={exam}
-        onChange={(e) => setExam(e.target.value)}
-      />
+    <form className="sy-modal-form" onSubmit={submit}>
+      <label className="sy-modal-field">
+        <span className="sy-new-label">Subject name</span>
+        <input
+          className="sy-field"
+          type="text"
+          required
+          maxLength={80}
+          placeholder="e.g. Biochemistry"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+      </label>
+      <label className="sy-modal-field">
+        <span className="sy-new-label">Exam or target (optional)</span>
+        <input
+          className="sy-field"
+          type="text"
+          maxLength={60}
+          placeholder="e.g. MCAT · May 18"
+          value={exam}
+          onChange={(e) => setExam(e.target.value)}
+        />
+      </label>
       {error && (
         <p className="sy-error" role="alert">
           {error}
         </p>
       )}
-      <button type="submit" className="sy-btn sy-btn-primary sy-btn-sm" disabled={saving}>
-        {saving ? "Creating\u2026" : "Create Subject"}
-      </button>
+      <div className="sy-modal-actions">
+        <button type="button" className="sy-btn sy-btn-quiet" onClick={onClose}>
+          Cancel
+        </button>
+        <button type="submit" className="sy-btn sy-btn-primary sy-btn-sm" style={{ padding: "0 16px" }} disabled={saving}>
+          {saving ? "Creating\u2026" : "Create Subject"}
+        </button>
+      </div>
     </form>
   );
 }
@@ -404,7 +413,7 @@ function ActiveSubject({
           <button type="button" className="sy-trash" aria-label={`Delete ${subject.name}`} onClick={onDelete}>
             <Trash2 aria-hidden="true" />
           </button>
-          <button type="button" className="sy-btn sy-btn-tint" onClick={() => onAdding(true)}>
+          <button type="button" className="sy-btn sy-btn-tint" aria-haspopup="dialog" onClick={() => onAdding(true)}>
             <FolderPlus aria-hidden="true" />
             Add Chapter
           </button>
@@ -434,32 +443,44 @@ function ActiveSubject({
         <span className="sy-hint">Click a topic circle to update progress</span>
       </div>
 
-      {adding && (
-        <form className="sy-add-chapter" onSubmit={submit} onKeyDown={(e) => e.key === "Escape" && onAdding(false)}>
-          <input
-            className="sy-field sy-field-canvas"
-            type="text"
-            required
-            autoFocus
-            maxLength={110}
-            placeholder="Chapter title (e.g. Carbonyl Chemistry)"
-            aria-label="Chapter title"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-          <button type="submit" className="sy-btn sy-btn-primary sy-btn-sm" style={{ padding: "0 16px" }} disabled={saving}>
-            {saving ? "Saving\u2026" : "Save Chapter"}
-          </button>
-          <button type="button" className="sy-btn sy-btn-quiet" onClick={() => onAdding(false)}>
-            Cancel
-          </button>
+      <Modal
+        open={adding}
+        title="Add a chapter"
+        description={`It goes after the ${plural(subject.chapters.length, "chapter")} in ${subject.name}. Add its topics once it\u2019s there.`}
+        size="sm"
+        onClose={() => {
+          onAdding(false);
+          setError(undefined);
+        }}
+      >
+        <form className="sy-modal-form" onSubmit={submit}>
+          <label className="sy-modal-field">
+            <span className="sy-new-label">Chapter title</span>
+            <input
+              className="sy-field"
+              type="text"
+              required
+              maxLength={110}
+              placeholder="e.g. Carbonyl Chemistry"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          </label>
           {error && (
-            <p className="sy-error" role="alert" style={{ flexBasis: "100%" }}>
+            <p className="sy-error" role="alert">
               {error}
             </p>
           )}
+          <div className="sy-modal-actions">
+            <button type="button" className="sy-btn sy-btn-quiet" onClick={() => onAdding(false)}>
+              Cancel
+            </button>
+            <button type="submit" className="sy-btn sy-btn-primary sy-btn-sm" style={{ padding: "0 16px" }} disabled={saving}>
+              {saving ? "Saving\u2026" : "Save Chapter"}
+            </button>
+          </div>
         </form>
-      )}
+      </Modal>
     </div>
   );
 }

@@ -6,7 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { addDays, localDate } from "../dates";
 import type { RevisionOutcome } from "../ladder";
 import { storedSegments, timerFromRow, type OpenSession } from "../session";
-import { changeTimer, computeTimer, type PlannedSegment, type Technique, type TimerChange, type TimerSession } from "../timer";
+import { changeTimer, computeTimer, techniqueLabel, type PlannedSegment, type Technique, type TimerChange, type TimerSession } from "../timer";
+import { dayText, lengthText, logActivity, type ActivityEntry } from "./activity";
 import { loadOpenSession } from "./queries";
 
 /**
@@ -109,6 +110,17 @@ export async function startSession(
   }
   const session = await loadOpenSession(supabase);
   if (!session) return fail(null);
+  let block: string | null = null;
+  if (input.planItemId) {
+    const p = await supabase.from("plan_items").select("title").eq("id", input.planItemId).maybeSingle();
+    block = p.data?.title ?? null;
+  }
+  await logActivity(supabase, {
+    day: localDate(new Date(), viewer.timezone || "UTC"),
+    kind: "timer_started",
+    title: block ?? ([session.subject, session.topic].filter(Boolean).join(" \u00b7 ") || "Focus session"),
+    detail: `${input.revisionId ? "Revision, " : ""}${techniqueLabel(input.technique, input.segments)}`,
+  });
   refresh();
   return { ok: true, session, serverNow: Date.now() };
 }
@@ -142,7 +154,27 @@ export async function changeSessionTimer(
     .maybeSingle();
   if (error) return fail(error);
   if (!saved) return { ok: false, error: "That session has already ended. Start a new one." };
+  const viewer = await getViewer();
+  await logActivity(supabase, timerLine(change, row.paused_at != null, localDate(new Date(now), viewer.timezone || "UTC")));
   return { ok: true, timer, serverNow: now };
+}
+
+/** The history line for a timer change. `onBreak`: the timer was paused for a break before the change. */
+function timerLine(change: TimerChange, onBreak: boolean, day: string): ActivityEntry {
+  if (typeof change !== "string") {
+    const minutes = (change as { breakMinutes?: number }).breakMinutes;
+    return { day, kind: "timer_break_set", title: minutes ? `Break set to ${lengthText(minutes)}` : "Break length changed" };
+  }
+  switch (change) {
+    case "break":
+      return { day, kind: "timer_break", title: "Took a break" };
+    case "resume":
+      return { day, kind: "timer_resumed", title: "Back to focus" };
+    case "restart":
+      return { day, kind: "timer_restarted", title: onBreak ? "Break restarted" : "Timer restarted", detail: onBreak ? null : "The clock started over" };
+    default:
+      return { day, kind: "timer_extended", title: "Break made longer", detail: change === "extend-long" ? "Long break" : null };
+  }
 }
 
 /**
@@ -179,13 +211,24 @@ export async function finishSession(
     .is("ended_at", null);
   if (error) return fail(error);
 
+  let block: string | null = null;
   if (row.plan_item_id) {
-    await supabase
+    const done = await supabase
       .from("plan_items")
       .update({ status: "done", completed_at: new Date(now).toISOString() })
       .eq("id", row.plan_item_id)
-      .eq("status", "planned");
+      .eq("status", "planned")
+      .select("title");
+    block = done.data?.[0]?.title ?? null;
   }
+  const viewer = await getViewer();
+  const minutes = Math.round(focusSeconds / 60);
+  await logActivity(supabase, {
+    day: localDate(new Date(now), viewer.timezone || "UTC"),
+    kind: "timer_finished",
+    title: block ? `Finished ${block}` : "Session finished",
+    detail: `${minutes ? `${lengthText(minutes)} logged` : "Under a minute logged"}${block ? ", block marked done" : ""}`,
+  });
   refreshStudyScreens();
   return { ok: true, focusSeconds, revisionId: row.revision_id, planItemId: row.plan_item_id };
 }
@@ -196,12 +239,22 @@ export async function setPlanItemStatus(
   planItemId: string,
   status: "planned" | "done" | "skipped",
 ): Promise<ActionResult<object>> {
-  const supabase = await createClient();
-  const { error } = await supabase
+  const [supabase, viewer] = await Promise.all([createClient(), getViewer()]);
+  const { data, error } = await supabase
     .from("plan_items")
     .update({ status, completed_at: status === "done" ? new Date().toISOString() : null })
-    .eq("id", planItemId);
+    .eq("id", planItemId)
+    .select("title, plan_date");
   if (error) return fail(error);
+  const item = data?.[0];
+  if (item) {
+    await logActivity(supabase, {
+      day: item.plan_date ?? localDate(new Date(), viewer.timezone || "UTC"),
+      kind: status === "skipped" ? "block_skipped" : status === "done" ? "block_done" : "block_edited",
+      title: item.title,
+      detail: status === "planned" ? "Back to planned" : null,
+    });
+  }
   refreshStudyScreens();
   return { ok: true };
 }
@@ -216,13 +269,20 @@ export async function movePlanItem(
   const today = localDate(new Date(), viewer.timezone);
   const { data: row, error: readError } = await supabase
     .from("plan_items")
-    .select("plan_date")
+    .select("plan_date, title")
     .eq("id", planItemId)
     .single();
   if (readError || !row) return fail(readError, "That block no longer exists. Refresh and try again.");
   const planDate = toDate ?? addDays(row.plan_date ?? today, 1);
   const { error } = await supabase.from("plan_items").update({ plan_date: planDate }).eq("id", planItemId);
   if (error) return fail(error);
+  const fromDay = row.plan_date ?? today;
+  if (fromDay !== planDate) {
+    await logActivity(supabase, [
+      { day: planDate, kind: "block_moved", title: row.title, detail: `Moved here from ${dayText(fromDay, today)}` },
+      { day: fromDay, kind: "block_moved", title: row.title, detail: `Moved to ${dayText(planDate, today)}` },
+    ]);
+  }
   refreshStudyScreens();
   return { ok: true, planDate, fromDate: row.plan_date };
 }
@@ -240,6 +300,17 @@ export async function updateSessionFocus(
     .eq("id", sessionId)
     .is("ended_at", null);
   if (error) return fail(error);
+  const [viewer, subject, topic] = await Promise.all([
+    getViewer(),
+    subjectId ? supabase.from("subjects").select("name").eq("id", subjectId).maybeSingle() : null,
+    topicId ? supabase.from("topics").select("name").eq("id", topicId).maybeSingle() : null,
+  ]);
+  const names = [subject?.data?.name, topic?.data?.name].filter(Boolean).join(" \u00b7 ");
+  await logActivity(supabase, {
+    day: localDate(new Date(), viewer.timezone || "UTC"),
+    kind: "timer_focus_changed",
+    title: names ? `Switched focus to ${names}` : "Cleared the subject",
+  });
   refresh();
   return { ok: true };
 }

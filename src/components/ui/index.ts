@@ -24,6 +24,7 @@ export * from "./RoomPreview";
 export * from "./EmptyState";
 export * from "./Skeleton";
 export * from "./Dialog";
+export * from "./Modal";
 export * from "./Toast";
 export * from "../buddy/Buddy";
 export * from "../buddy/BuddyCompanion";

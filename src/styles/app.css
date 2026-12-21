@@ -81,3 +81,28 @@ a.sb-btn { text-decoration: none; }
 .sl-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); align-items: start; }
 .sl-settings > :first-child { grid-column: 1 / -1; }
 @media (max-width: 719px) { .sl-settings { grid-template-columns: minmax(0, 1fr); } }
+
+/* Modal: a sheet over the page for adding and editing. Sits under a confirmation Dialog (.sb-scrim, z 50). */
+.sb-modal-scrim { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; padding: var(--space-4); background: rgba(16, 34, 61, .45); overflow-y: auto; animation: sb-modal-fade .16s ease-out; }
+.sb-modal { position: relative; display: flex; flex-direction: column; width: 100%; max-height: calc(100dvh - 2 * var(--space-4)); box-sizing: border-box; background: var(--surface-100); color: var(--ink); border-radius: var(--radius-lg); box-shadow: var(--shadow-raised); animation: sb-modal-rise .2s ease-out; }
+.sb-modal.is-sm { max-width: 420px; }
+.sb-modal.is-md { max-width: 560px; }
+.sb-modal.is-lg { max-width: 720px; }
+.sb-modal-head { display: flex; align-items: flex-start; gap: var(--space-4); padding: var(--space-6) var(--space-6) var(--space-4); }
+.sb-modal-heading { flex: 1; min-width: 0; }
+.sb-modal-title { margin: 0; font-size: 20px; line-height: 28px; font-weight: 700; color: var(--ink); }
+.sb-modal-lead { margin: 4px 0 0; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
+.sb-modal-close { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; margin: -4px -8px 0 0; border: 0; border-radius: var(--radius-pill); background: none; color: var(--ink-muted); cursor: pointer; }
+.sb-modal-close:hover { background: var(--surface-200); color: var(--ink); }
+.sb-modal-close:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.sb-modal-body { padding: 0 var(--space-6) var(--space-6); overflow-y: auto; }
+@media (max-width: 639px) {
+  .sb-modal-scrim { place-items: end stretch; padding: 0; }
+  .sb-modal, .sb-modal.is-sm, .sb-modal.is-md, .sb-modal.is-lg { max-width: none; max-height: 92dvh; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .sb-modal-head { padding: var(--space-4) var(--space-4) 12px; }
+  .sb-modal-body { padding: 0 var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom)); }
+}
+@keyframes sb-modal-fade { from { opacity: 0; } }
+@keyframes sb-modal-rise { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { .sb-modal-scrim, .sb-modal { animation: none; } }
+[data-theme="dark"] .sb-modal { border: 1px solid var(--border); }

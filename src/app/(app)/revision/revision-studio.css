@@ -175,3 +175,9 @@ div.rv-sched-option { cursor: default; }
 @media (prefers-reduced-motion: reduce) {
   .rv * { transition-duration: 0ms !important; }
 }
+
+/* Add to revision in a modal: the modal is the surface, and its body scrolls instead of the topic list. */
+.sb-modal .rv-add-form.rv-pick { padding: 0; border: 0; border-radius: 0; background: none; }
+.sb-modal .rv-pick-list { max-height: none; overflow: visible; padding-right: 0; }
+.sb-modal .rv-add-actions { position: sticky; bottom: 0; margin: 0 calc(-1 * var(--space-6)) calc(-1 * var(--space-6)); padding: 12px var(--space-6) var(--space-6); background: var(--surface-100); border-top: 1px solid var(--border); }
+@media (max-width: 639px) { .sb-modal .rv-add-actions { margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-4)); padding: 12px var(--space-4) var(--space-4); } }

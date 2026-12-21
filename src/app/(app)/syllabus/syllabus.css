@@ -151,3 +151,10 @@
   .sy * { transition-duration: 0ms !important; }
 }
 .sy-chapter-head .sy-trash, .sy-active-actions .sy-trash { margin: -2px 0; }
+
+/* Add subject and add chapter, inside a modal. */
+.sy-modal-form { display: flex; flex-direction: column; gap: 16px; }
+.sy-modal-field { display: flex; flex-direction: column; gap: 6px; }
+.sy-modal-field .sy-new-label { color: var(--ink-muted); }
+.sy-modal-field .sy-field { height: 40px; box-sizing: border-box; }
+.sy-modal-actions { display: flex; justify-content: flex-end; gap: 8px; }

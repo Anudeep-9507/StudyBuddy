@@ -3,6 +3,7 @@
 import { Check, Clock, Plus, Search } from "lucide-react";
 import { useOptimistic, useState, useTransition } from "react";
 import { useToaster } from "@/components/study-loop/Toaster";
+import { Modal } from "@/components/ui";
 import { cx } from "@/lib/cx";
 import {
   dueCount,
@@ -80,7 +81,7 @@ export function RevisionStudio({ data }: { data: RevisionTableData }) {
               className="rv-input rv-search-input"
             />
           </div>
-          <button type="button" className="rv-add-btn" onClick={() => setAdding((v) => !v)} disabled={!data.subjects.length}>
+          <button type="button" className="rv-add-btn" aria-haspopup="dialog" onClick={() => setAdding(true)} disabled={!data.subjects.length}>
             <Plus aria-hidden="true" />
             Add Topic
           </button>
@@ -109,14 +110,20 @@ export function RevisionStudio({ data }: { data: RevisionTableData }) {
       </div>
 
       {/* Add to revision: subject, then its chapters' topics; the subject's schedule is asked for once */}
-      {adding && (
+      <Modal
+        open={adding}
+        title="Add topics to revision"
+        description="Pick a subject and the topics to revise, then how often they come back."
+        size="lg"
+        onClose={() => setAdding(false)}
+      >
         <AddToRevision
           key={subjectId}
           data={data}
           initialSubjectId={subjectId !== "all" ? subjectId : (data.subjects[0]?.id ?? "")}
           onClose={() => setAdding(false)}
         />
-      )}
+      </Modal>
 
       {/* The spaced-repetition table */}
       <section aria-label="Spaced repetition schedule" className="rv-card">

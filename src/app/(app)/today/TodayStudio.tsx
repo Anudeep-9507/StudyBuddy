@@ -4,7 +4,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import type { BuddyEvent } from "@/components/buddy/BuddyCompanion";
 import { PerchedBuddy } from "@/components/shell/PerchedBuddy";
 import { useToaster } from "@/components/study-loop/Toaster";
-import { Button, Dialog, Icon } from "@/components/ui";
+import { Button, Dialog, Icon, Modal } from "@/components/ui";
 import { formatClock, formatMinutes } from "@/lib/format";
 import { askForNotifications, everySecond, notify, ringAlarm, stopAlarm } from "@/lib/study-loop/alarm";
 import { serverClock, useServerClock } from "@/lib/study-loop/clock";
@@ -466,7 +466,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
                 <button
                   type="button"
                   className="st-chip"
-                  aria-expanded={setupOpen}
+                  aria-haspopup="dialog"
                   aria-label={subject ? `${subject}. Change subject and timer` : "Pick a subject and timer"}
                   onClick={() => setSetupOpen((o) => !o)}
                 >
@@ -553,16 +553,26 @@ export function TodayStudio({ data }: { data: TodayData }) {
               </div>
             )}
 
-            {setupOpen && !onBreak && (
-              <FocusSetup
-                choices={data.choices}
-                value={setupValue}
-                running={!!session}
-                onSave={(v) => void saveSetup(v)}
-                onCancel={() => setSetupOpen(false)}
-              />
-            )}
           </article>
+          <Modal
+            open={setupOpen && !onBreak}
+            title={session ? "Change what you\u2019re studying" : "Set up your focus"}
+            description={
+              session
+                ? "Switch the subject or topic. The clock keeps running."
+                : "Pick a subject and topic, and how the timer should run."
+            }
+            size="sm"
+            onClose={() => setSetupOpen(false)}
+          >
+            <FocusSetup
+              choices={data.choices}
+              value={setupValue}
+              running={!!session}
+              onSave={(v) => void saveSetup(v)}
+              onCancel={() => setSetupOpen(false)}
+            />
+          </Modal>
           <Dialog
             open={confirmEnd}
             title="End this session early?"
@@ -711,11 +721,9 @@ function GoalCard({
           <span className="st-goal-sub">
             of {formatMinutes(goal)} daily target · {left ? `${formatMinutes(left)} left` : "goal met"}
           </span>
-          {!editing && (
-            <button type="button" className="st-goal-edit" onClick={() => setEditing(true)}>
-              Change goal
-            </button>
-          )}
+          <button type="button" className="st-goal-edit" aria-haspopup="dialog" onClick={() => setEditing(true)}>
+            Change goal
+          </button>
         </div>
         <div className="st-goal-ring">
           <svg viewBox="0 0 64 64" aria-hidden="true">
@@ -736,7 +744,16 @@ function GoalCard({
         </div>
       </div>
 
-      {editing && (
+      <Modal
+        open={editing}
+        title="Change your daily goal"
+        description="How much focus time you aim for. Set it for every day, or just today."
+        size="sm"
+        onClose={() => {
+          setEditing(false);
+          setError(null);
+        }}
+      >
         <GoalForm
           minutes={goal}
           busy={saving}
@@ -747,7 +764,7 @@ function GoalCard({
             setError(null);
           }}
         />
-      )}
+      </Modal>
 
       <div className="st-goal-foot">
         <div className="st-goal-bars" style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }} aria-hidden="true">
