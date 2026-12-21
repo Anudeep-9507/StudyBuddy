@@ -52,4 +52,13 @@ next-env.d.ts
 !.env.example
 
 # agent skills: restored from skills-lock.json with `npx skills install`
-/.claude/skills/
+/.claude/skills/*
+# except Caveman, committed so cloud sessions have it
+!/.claude/skills/cavecrew/
+!/.claude/skills/caveman/
+!/.claude/skills/caveman-commit/
+!/.claude/skills/caveman-compress/
+!/.claude/skills/caveman-help/
+!/.claude/skills/caveman-review/
+!/.claude/skills/caveman-stats/
+!/.claude/skills/compress/

@@ -25,7 +25,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - `cacheComponents` is on: keep navigation hooks, `Date.now()` and `Math.random()` out of render in client components
   (use effects, event handlers or a Suspense boundary).
 - Supabase clients belong in `src/lib/supabase` (see its README). Never deploy to production without the owner's approval.
-- Agent skills are pinned in `skills-lock.json` and not committed. If `.claude/skills/` is missing, run
+- Agent skills are pinned in `skills-lock.json` and not committed, except Caveman (terse replies,
+  `/caveman`), which is committed in `.claude/skills/` and `.agents/skills/`. If the others are missing, run
   `npx skills install` (about 30 s). Design skills (ui-ux-pro-max, web-design-guidelines, impeccable,
   design-taste-frontend, taste-copywriting, MengTo's set) are for reviewing and refining work inside the existing
   design system; `docs/DESIGN.md` and the kit win over their defaults.

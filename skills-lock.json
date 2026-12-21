@@ -728,6 +728,62 @@
       "source": "MengTo/Skills",
       "sourceType": "github"
     },
+    "cavecrew": {
+      "commit": "ef6050c5e1848b6880ff47c32ade1a608a64f85e",
+      "computedHash": "06d45a7308d8603365313decf400020106b985cb5ce500ee169bfba9c71dd147",
+      "installMode": "copy",
+      "skillPath": "skills/cavecrew/SKILL.md",
+      "source": "JuliusBrussee/caveman",
+      "sourceType": "github"
+    },
+    "caveman": {
+      "commit": "ef6050c5e1848b6880ff47c32ade1a608a64f85e",
+      "computedHash": "259cb6ef69b4e9eeb07155c925ce9895ed509b0feb6a7e29cbc9e70d3c7bcfb2",
+      "installMode": "copy",
+      "skillPath": "caveman/SKILL.md",
+      "source": "JuliusBrussee/caveman",
+      "sourceType": "github"
+    },
+    "caveman-commit": {
+      "commit": "ef6050c5e1848b6880ff47c32ade1a608a64f85e",
+      "computedHash": "76994afc39b68f4dbe098df76262b68d9928a23ee0f6aaebb11ba0e0f55bfa13",
+      "installMode": "copy",
+      "skillPath": "skills/caveman-commit/SKILL.md",
+      "source": "JuliusBrussee/caveman",
+      "sourceType": "github"
+    },
+    "caveman-compress": {
+      "commit": "ef6050c5e1848b6880ff47c32ade1a608a64f85e",
+      "computedHash": "25520dcbf1cc98a372ea9e53abc6a5be20ebf1c7bcbc2008cdc9a118de0311c6",
+      "installMode": "copy",
+      "skillPath": "caveman-compress/SKILL.md",
+      "source": "JuliusBrussee/caveman",
+      "sourceType": "github"
+    },
+    "caveman-help": {
+      "commit": "ef6050c5e1848b6880ff47c32ade1a608a64f85e",
+      "computedHash": "3cd5f7d3f88c8ef7b16a6555dc61f5a11b14151386697609ab6887ab8b5f059d",
+      "installMode": "copy",
+      "skillPath": "skills/caveman-help/SKILL.md",
+      "source": "JuliusBrussee/caveman",
+      "sourceType": "github"
+    },
+    "caveman-review": {
+      "commit": "ef6050c5e1848b6880ff47c32ade1a608a64f85e",
+      "computedHash": "1dc59e7e896bc9dd449e43116c4c8b2e656b88c3370df91848330c17347af3d0",
+      "installMode": "copy",
+      "skillPath": "skills/caveman-review/SKILL.md",
+      "source": "JuliusBrussee/caveman",
+      "sourceType": "github"
+    },
+    "caveman-stats": {
+      "commit": "ef6050c5e1848b6880ff47c32ade1a608a64f85e",
+      "computedHash": "d45d54b5d4dc0372476bbb9245a412a7ad6b2495f7435321ff0b18a16be3465c",
+      "installMode": "copy",
+      "skillPath": "skills/caveman-stats/SKILL.md",
+      "source": "JuliusBrussee/caveman",
+      "sourceType": "github"
+    },
     "character-rig": {
       "commit": "edf092b8dcd15d886a0e0c213bde7f0bb5d34d33",
       "computedHash": "66943fb3247dc20b1061bf5e7c858c3abbc71d326644145273933d7c30e4a3ef",
@@ -798,6 +854,14 @@
       "installMode": "copy",
       "skillPath": "agent-skills/web-design/compose-a-woodland-landing-page/SKILL.md",
       "source": "MengTo/Skills",
+      "sourceType": "github"
+    },
+    "compress": {
+      "commit": "ef6050c5e1848b6880ff47c32ade1a608a64f85e",
+      "computedHash": "c91bdf427a68b686ee9d6f63766c72d164b16915434736edfedf13e24dae0e8c",
+      "installMode": "copy",
+      "skillPath": "skills/compress/SKILL.md",
+      "source": "JuliusBrussee/caveman",
       "sourceType": "github"
     },
     "container-lines": {
