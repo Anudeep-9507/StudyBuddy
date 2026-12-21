@@ -111,6 +111,41 @@ export type Database = {
           },
         ]
       }
+      exam_plans: {
+        Row: {
+          user_id: string
+          name: string | null
+          exam_date: string | null
+          starts_on: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          user_id?: string
+          name?: string | null
+          exam_date?: string | null
+          starts_on?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          user_id?: string
+          name?: string | null
+          exam_date?: string | null
+          starts_on?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exam_plans_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       friendships: {
         Row: {
           id: string

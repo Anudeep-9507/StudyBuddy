@@ -89,8 +89,14 @@ npm run build
 | Revision | `/revision` | Table of studied topics and their revision rounds, with filters, search and Add Topic |
 | Calendar | `/planner` | Month view of revision rounds; mark as revised or schedule a round. The route kept its old name |
 | Rooms | `/rooms` | Full layout, but the rooms and people are sample data. Your own camera preview, timer, rain sound and desk note work locally |
-| Settings | `/settings` | Theme and Buddy preferences, account |
+| Settings | `/settings` | Theme and Buddy preferences, exam, account |
 | Auth | `/sign-in` and others | Password, emailed sign-in link, sign-up and password reset |
+
+Exam countdown (Anudeep, 21 Dec 2026): a strip across the top of Today asks once whether the student is preparing for an
+exam, then shows the days left on a timeline from the day they started to exam day. "Not now" hides it; Settings can add
+or change the exam. Code is in `src/components/exam` and `src/lib/study-loop/exam.ts`, data in `exam_plans`. **The
+`exam_plan` migration is not applied to the hosted project yet: it is waiting for Anudeep's yes.** Until then the strip
+and the Settings card stay hidden.
 
 Behaviour to preserve:
 

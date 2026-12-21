@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { BuddyEvent } from "@/components/buddy/BuddyCompanion";
+import { ExamStrip } from "@/components/exam/ExamStrip";
 import { PerchedBuddy } from "@/components/shell/PerchedBuddy";
 import { useToaster } from "@/components/study-loop/Toaster";
 import { Button, Dialog, Icon, Modal } from "@/components/ui";
@@ -439,6 +440,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
 
   return (
     <main id="main" className="st-main st-today">
+      <ExamStrip {...data.exam} />
       <div className="st-today-top">
         <GoalCard
           today={data.today}

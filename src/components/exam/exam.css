@@ -1,0 +1,49 @@
+/* The exam countdown strip on Today, and the form that sets it. */
+.st-today .ex-strip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px 32px; padding: 16px 24px; }
+.ex-count { min-width: 0; max-width: 260px; }
+.ex-name { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-muted); }
+.ex-left { margin: 2px 0 0; font-size: 14px; line-height: 32px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.ex-number { margin-right: 2px; font-size: 28px; font-weight: 800; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
+.ex-words { font-size: 20px; font-weight: 800; letter-spacing: -0.025em; }
+
+.ex-timeline { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ex-track { position: relative; height: 8px; margin-right: 8px; border-radius: var(--radius-pill); background: var(--primary-tint); }
+.ex-fill { position: absolute; inset: 0 auto 0 0; border-radius: var(--radius-pill); background: var(--primary); }
+.ex-now, .ex-end { position: absolute; top: 50%; width: 16px; height: 16px; border-radius: var(--radius-pill); box-sizing: border-box; transform: translate(-50%, -50%); }
+.ex-now { z-index: 1; background: var(--primary); border: 3px solid var(--surface-100); box-shadow: 0 0 0 2px var(--primary); }
+.ex-end { left: 100%; background: var(--surface-100); border: 3px solid var(--primary); }
+.ex-ends { display: flex; justify-content: space-between; gap: 12px; }
+
+/* The last week: amber, the colour the app already uses for "now". */
+.ex-strip.is-close .ex-fill, .ex-strip.is-close .ex-now { background: var(--streak); }
+.ex-strip.is-close .ex-now { box-shadow: 0 0 0 2px var(--streak); }
+.ex-strip.is-close .ex-end { border-color: var(--streak); }
+.ex-strip.is-close .ex-track { background: var(--st-streak-tint); }
+.ex-strip.is-today .ex-end { background: var(--primary); }
+.ex-strip.is-past .ex-fill { background: var(--success); }
+.ex-strip.is-past .ex-end { background: var(--success); border-color: var(--success); }
+
+.ex-actions { display: flex; align-items: center; gap: 8px; }
+
+.st-today .ex-ask { gap: 12px 16px; }
+.ex-icon { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-pill); background: var(--primary-tint); color: var(--primary); }
+.ex-ask-title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 800; color: var(--ink); }
+.ex-ask-lead { margin: 0; }
+
+@media (max-width: 767px) {
+  .st-today .ex-strip { grid-template-columns: minmax(0, 1fr) auto; padding: 16px; }
+  .ex-timeline { grid-row: 2; grid-column: 1 / -1; }
+  .st-today .ex-ask { grid-template-columns: auto minmax(0, 1fr); }
+  .ex-ask .ex-actions { grid-column: 1 / -1; }
+  .ex-ask .ex-actions .st-btn { flex: 1; height: 40px; }
+}
+@media (max-width: 479px) { .ex-weeks { display: none; } }
+
+.ex-form { display: flex; flex-direction: column; gap: 16px; }
+.ex-form .sb-field { min-width: 0; }
+.ex-form .sb-input { width: 100%; min-width: 0; box-sizing: border-box; }
+.ex-form-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 419px) { .ex-form-dates { grid-template-columns: minmax(0, 1fr); } }
+.ex-form-error { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--danger); }
+.ex-form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ex-form-remove { margin-left: auto; }

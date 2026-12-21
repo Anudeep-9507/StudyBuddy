@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { addDays, localDate } from "../dates";
 import { buildRevisionInbox, type OpenRevision, type RevisionInbox } from "../revisions";
 import { timerFromRow, type OpenSession } from "../session";
+import { loadExam, type ExamData } from "./exam";
 import { must, selectAll } from "./read";
 import { buildAgenda, buildDaySummary, type AgendaEntry, type DaySummary, type PlanItem } from "../today";
 
@@ -94,6 +95,7 @@ export interface TodayData {
   choices: FocusChoice[];
   /** The daily routine, when the student repeats a schedule every day. */
   routine: Routine | null;
+  exam: ExamData;
 }
 
 export interface Routine {
@@ -127,7 +129,7 @@ export async function loadToday(): Promise<TodayData> {
   // Before the plan is read, so the routine's blocks show on the days it just reached.
   const routine = await fillRoutine(supabase, today);
 
-  const [plan, revisions, sessions, history, coverage, subjectRows, openSession, topicRows, target] = await Promise.all([
+  const [plan, revisions, sessions, history, coverage, subjectRows, openSession, topicRows, target, exam] = await Promise.all([
     supabase
       .from("plan_items")
       .select("id, plan_date, kind, title, note, start_time, duration_minutes, status, position, mandatory, subject_id, topic_id, subjects(name), topics(name)")
@@ -154,6 +156,7 @@ export async function loadToday(): Promise<TodayData> {
         .range(from, to),
     ),
     supabase.from("daily_targets").select("goal_minutes").eq("day", today).maybeSingle(),
+    loadExam(),
   ]);
   const goalMinutes = must(target)?.goal_minutes ?? viewer.dailyGoalMinutes;
 
@@ -249,5 +252,6 @@ export async function loadToday(): Promise<TodayData> {
     openSession,
     week: { minutes: weekMinutes, days: weekDays, goalDays, subjects },
     routine,
+    exam,
   };
 }
