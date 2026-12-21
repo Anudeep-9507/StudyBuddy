@@ -94,9 +94,8 @@ npm run build
 
 Exam countdown (Anudeep, 21 Dec 2026): a strip across the top of Today asks once whether the student is preparing for an
 exam, then shows the days left on a timeline from the day they started to exam day. "Not now" hides it; Settings can add
-or change the exam. Code is in `src/components/exam` and `src/lib/study-loop/exam.ts`, data in `exam_plans`. **The
-`exam_plan` migration is not applied to the hosted project yet: it is waiting for Anudeep's yes.** Until then the strip
-and the Settings card stay hidden.
+or change the exam. Code is in `src/components/exam` and `src/lib/study-loop/exam.ts`, data in `exam_plans` (applied to
+the hosted project).
 
 Behaviour to preserve:
 
