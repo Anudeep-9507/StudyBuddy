@@ -25,6 +25,8 @@ export interface BlockInput {
   durationMinutes?: number | null;
   subjectId?: string | null;
   topicId?: string | null;
+  /** The day counts towards the streak only if this block is done. Left as it was when not given. */
+  mandatory?: boolean;
   /** Local "YYYY-MM-DDTHH:MM" in the student's zone, for to-dos with a deadline. */
   dueLocal?: string | null;
 }
@@ -93,6 +95,8 @@ export async function savePlanItem(input: BlockInput, id?: string): Promise<Acti
     duration_minutes: input.durationMinutes || null,
     subject_id: input.subjectId || null,
     topic_id: input.topicId || null,
+    // A break is never something to finish.
+    mandatory: input.kind !== "break" && (input.mandatory ?? old?.mandatory ?? false),
     // Left alone unless the form has a deadline field, so editing a block can't drop one.
     ...(input.dueLocal === undefined ? {} : { due_at: dueAt }),
   };
@@ -110,7 +114,7 @@ export async function savePlanItem(input: BlockInput, id?: string): Promise<Acti
   return { ok: true, id: res.data.id };
 }
 
-const BLOCK_COLUMNS = "kind, title, plan_date, start_time, duration_minutes, subject_id, topic_id";
+const BLOCK_COLUMNS = "kind, title, plan_date, start_time, duration_minutes, subject_id, topic_id, mandatory";
 type BlockRow = {
   kind: string;
   title: string;
@@ -119,11 +123,12 @@ type BlockRow = {
   duration_minutes: number | null;
   subject_id: string | null;
   topic_id: string | null;
+  mandatory: boolean;
 };
 
 /** The history lines for adding a block, or for editing `old` into `now`. */
 function blockChanges(old: BlockRow | null, now: BlockRow & { plan_date: string }, today: string): ActivityEntry[] {
-  const when = [timeText(now.start_time), lengthText(now.duration_minutes)].filter(Boolean).join(" \u00b7 ");
+  const when = [timeText(now.start_time), lengthText(now.duration_minutes), now.mandatory && "Mandatory"].filter(Boolean).join(" \u00b7 ");
   if (!old) return [{ day: now.plan_date, kind: "block_added", title: now.title, detail: when || null }];
   const lines: ActivityEntry[] = [];
   const oldDay = old.plan_date ?? today;
@@ -140,6 +145,7 @@ function blockChanges(old: BlockRow | null, now: BlockRow & { plan_date: string 
   if (old.duration_minutes !== now.duration_minutes)
     changed.push(`length ${from(lengthText(old.duration_minutes), "unset")} \u2192 ${from(lengthText(now.duration_minutes), "unset")}`);
   if (old.subject_id !== now.subject_id || old.topic_id !== now.topic_id) changed.push("subject or topic changed");
+  if (old.mandatory !== now.mandatory) changed.push(now.mandatory ? "now mandatory" : "no longer mandatory");
   if (changed.length) {
     const text = changed.join(", ");
     lines.push({ day: now.plan_date, kind: "block_edited", title: now.title, detail: text[0].toUpperCase() + text.slice(1) });

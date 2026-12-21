@@ -101,6 +101,11 @@ Behaviour to preserve:
 - Rounds are completed in order. A shaky result brings the next round to tomorrow.
 - Un-marking a topic in Syllabus leaves its revision rounds alone.
 - Changing the usual daily goal does not rewrite past days or the streak.
+- Ticking a topic holds its new state on screen until the refreshed page has it, so the Syllabus bars never step back
+  (`mark` in `SyllabusStudio.tsx`).
+- A block can be mandatory (optional tick in Add a block). A day counts towards the streak only when its goal is met and
+  every mandatory block of that day is done; skipped is not done. Today's mandatory blocks can be started out of turn.
+- Block start times are picked on the 12-hour clock with AM and PM (`StartTime.tsx`) and stored as 24-hour times.
 - A break stops the focus clock. When it ends an alarm rings and the timer waits for Resume, so rest is never logged as focus.
 - Restart starts over the clock on show; finished Pomodoro blocks stay logged. It asks first if a minute or more would be lost.
 - Reordering a day's blocks keeps its start time and gaps, and gives the blocks new times to match (`reorderBlocks`).

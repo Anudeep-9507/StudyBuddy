@@ -108,7 +108,8 @@ with a partial index on open rounds by due date for the revision inbox.
 `status` is `planned | done | skipped`, with `plan_date`, optional
 `start_time`, `duration_minutes`, optional `due_at` (a deadline), a one-line
 `note` (140 characters) and optional subject and topic. A to-do without a
-date sits in the planner inbox.
+date sits in the planner inbox. `mandatory` marks a block the day's streak
+depends on.
 
 **study_sessions**: `technique` (`stopwatch | pomodoro | custom`),
 `segments` (jsonb timer plan and progress), links to subject, topic, plan
@@ -118,6 +119,8 @@ open session per user.
 
 **daily_targets** and the **daily_progress** view: focus minutes against the
 goal per day, for the commitment line, streaks and weekly summaries.
+`mandatory_left` counts the day's mandatory blocks that are not done; a day
+counts towards the streak when its goal is met and none are left.
 
 **friendships**: one row per pair, requested then accepted. Only the
 addressee can accept, and only `status` can change. Declining, cancelling

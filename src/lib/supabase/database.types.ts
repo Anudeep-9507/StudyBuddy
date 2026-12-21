@@ -205,6 +205,7 @@ export type Database = {
           subject_id: string | null
           topic_id: string | null
           position: number
+          mandatory: boolean
           created_at: string
           updated_at: string
         }
@@ -223,6 +224,7 @@ export type Database = {
           subject_id?: string | null
           topic_id?: string | null
           position?: number
+          mandatory?: boolean
           created_at?: string
           updated_at?: string
         }
@@ -241,6 +243,7 @@ export type Database = {
           subject_id?: string | null
           topic_id?: string | null
           position?: number
+          mandatory?: boolean
           created_at?: string
           updated_at?: string
         }
@@ -648,6 +651,7 @@ export type Database = {
           focus_minutes: number | null
           sessions: number | null
           goal_minutes: number | null
+          mandatory_left: number | null
         }
         Relationships: []
       }

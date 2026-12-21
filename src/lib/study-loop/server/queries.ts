@@ -130,7 +130,7 @@ export async function loadToday(): Promise<TodayData> {
   const [plan, revisions, sessions, history, coverage, subjectRows, openSession, topicRows, target] = await Promise.all([
     supabase
       .from("plan_items")
-      .select("id, plan_date, kind, title, note, start_time, duration_minutes, status, position, subject_id, topic_id, subjects(name), topics(name)")
+      .select("id, plan_date, kind, title, note, start_time, duration_minutes, status, position, mandatory, subject_id, topic_id, subjects(name), topics(name)")
       .gte("plan_date", today)
       .lte("plan_date", addDays(today, PLAN_DAYS - 1)),
     supabase
@@ -140,7 +140,7 @@ export async function loadToday(): Promise<TodayData> {
       .lte("due_on", addDays(today, 30))
       .order("due_on"),
     supabase.from("study_sessions").select("focus_seconds, ended_at, plan_item_id").eq("local_date", today),
-    supabase.from("daily_progress").select("day, focus_minutes, goal_minutes").gte("day", addDays(today, -400)).lt("day", today),
+    supabase.from("daily_progress").select("day, focus_minutes, goal_minutes, mandatory_left").gte("day", addDays(today, -400)).lt("day", today),
     supabase.from("subject_coverage").select("subject_id, chapters_total, chapters_studied, chapters_revised, topics_total, topics_studied, topics_revised"),
     supabase.from("subjects").select("id, name, position").is("archived_at", null).order("position").order("created_at"),
     loadOpenSession(supabase),
@@ -167,6 +167,7 @@ export async function loadToday(): Promise<TodayData> {
     durationMinutes: p.duration_minutes,
     status: p.status as PlanItem["status"],
     position: p.position,
+    mandatory: p.mandatory,
     subjectId: p.subject_id,
     subject: one(p.subjects)?.name ?? null,
     topicId: p.topic_id,
@@ -192,6 +193,7 @@ export async function loadToday(): Promise<TodayData> {
     day: d.day as string,
     focusMinutes: Number(d.focus_minutes) || 0,
     goalMinutes: Number(d.goal_minutes) || 0,
+    mandatoryLeft: Number(d.mandatory_left) || 0,
   }));
 
   const day = buildDaySummary({
@@ -205,6 +207,7 @@ export async function loadToday(): Promise<TodayData> {
       planItemId: s.plan_item_id,
     })),
     history: historyDays,
+    mandatoryLeft: planItems.filter((p) => p.planDate === today && p.mandatory && p.status !== "done").length,
   });
 
   const thisWeek = historyDays.filter((d) => d.day >= weekStart);

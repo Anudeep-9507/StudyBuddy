@@ -51,9 +51,14 @@ select pg_temp.check(
   (select min(position) from plan_items where plan_date = '2030-01-11' and title = 'Algebra') = 1
   and (select max(position) from plan_items where plan_date = '2030-01-11' and title = 'Algebra') = 4,
   'second copy goes after the first');
+select pg_temp.check((select count(*) = 0 from plan_items where mandatory), 'blocks are not mandatory unless ticked');
+update plan_items set mandatory = true where plan_date = '2030-01-10' and title = 'Algebra';
 update plan_items set status = 'done', completed_at = now() where plan_date = '2030-01-11' and position = 1;
 select copy_plan_day('2030-01-10', '2030-01-11', true);
 select pg_temp.check((select count(*) from plan_items where plan_date = '2030-01-11') = 4, 'replace clears planned blocks, keeps done');
+select pg_temp.check(
+  (select string_agg(title, ',') from plan_items where plan_date = '2030-01-11' and mandatory) = 'Algebra',
+  'copies stay mandatory');
 select pg_temp.fails($$select copy_plan_day('2030-01-10', '2030-01-10')$$, 'cannot copy a day onto itself');
 
 -- Every day.
@@ -68,6 +73,9 @@ select pg_temp.check(
 select pg_temp.check(
   (select string_agg(title, ',' order by position) from plan_items where plan_date = '2030-01-14') = 'Algebra,Walk,Flashcards',
   'routine keeps the order');
+select pg_temp.check(
+  (select string_agg(title, ',') from plan_items where plan_date = '2030-01-14' and mandatory) = 'Algebra',
+  'routine blocks stay mandatory');
 select pg_temp.check((select count(*) from plan_items where plan_date = '2030-01-10') = 3, 'today is not touched');
 
 delete from plan_items where plan_date = '2030-01-13' and title = 'Walk';
@@ -99,6 +107,27 @@ select stop_routine('2030-01-25');
 select pg_temp.check((select count(*) from plan_items where plan_date = '2030-01-27') = 0, 'stop clears future routine blocks');
 select pg_temp.check(not exists (select 1 from routines), 'stop removes the routine');
 select pg_temp.check((select count(*) from plan_items where plan_date = '2030-01-25') = 4, 'stop keeps today');
+
+-- Mandatory blocks left on a day, for the streak.
+insert into study_sessions (started_at, ended_at, focus_seconds) values ('2030-01-14 09:00+00', '2030-01-14 11:00+00', 7200);
+insert into plan_items (kind, title, plan_date, mandatory, status, completed_at) values
+  ('session', 'Must do', '2030-01-14', true, 'planned', null),
+  ('session', 'Optional', '2030-01-14', false, 'planned', null);
+delete from plan_items where plan_date = '2030-01-14' and title = 'Algebra';
+select pg_temp.check((select mandatory_left = 1 and sessions = 1 and focus_minutes = 120 from daily_progress where day = '2030-01-14'),
+  'an unfinished mandatory block is left');
+update plan_items set status = 'skipped' where title = 'Must do';
+select pg_temp.check((select mandatory_left = 1 from daily_progress where day = '2030-01-14'), 'skipping it does not count as done');
+update plan_items set status = 'done', completed_at = now() where title = 'Must do';
+select pg_temp.check((select mandatory_left = 0 from daily_progress where day = '2030-01-14'), 'done leaves none');
+
+-- A routine saved before blocks could be mandatory still fills.
+select set_routine('2030-01-10', '2030-01-10');
+update routines set blocks = (select jsonb_agg(b - 'mandatory') from jsonb_array_elements(blocks) b);
+select fill_routine('2030-02-10', '2030-02-11');
+select pg_temp.check((select count(*) = 3 and not bool_or(mandatory) from plan_items where plan_date = '2030-02-11'),
+  'older routines fill with ordinary blocks');
+select stop_routine('2030-02-10');
 
 -- Another student sees none of it.
 select set_routine('2030-01-10', '2030-01-10');

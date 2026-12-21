@@ -6,6 +6,7 @@ import { weekdayShort, type ISODate } from "@/lib/study-loop/dates";
 import type { BlockInput } from "@/lib/study-loop/server/planner-actions";
 import type { FocusChoice } from "@/lib/study-loop/server/queries";
 import type { PlanItem } from "@/lib/study-loop/today";
+import { StartTime } from "./StartTime";
 
 const KINDS = [
   ["session", "Study"],
@@ -54,6 +55,7 @@ export function BlockForm({
   const [planDate, setPlanDate] = useState(date);
   const [startTime, setStartTime] = useState(item?.startTime?.slice(0, 5) ?? "");
   const [minutes, setMinutes] = useState(item ? (item.durationMinutes ? String(item.durationMinutes) : "") : "50");
+  const [mandatory, setMandatory] = useState(item?.mandatory ?? false);
   const subject = choices.find((c) => c.id === subjectId);
   const topic = subject?.topics.find((t) => t.id === topicId);
   const fallbackTitle = kind === "break" ? "Break" : (topic?.name.split(" \u00b7 ").pop() ?? subject?.name ?? "");
@@ -69,6 +71,7 @@ export function BlockForm({
       durationMinutes: minutes ? Math.round(Number(minutes)) : null,
       subjectId: kind === "break" ? null : subjectId || null,
       topicId: kind === "break" ? null : topicId || null,
+      mandatory: kind !== "break" && mandatory,
     });
   };
 
@@ -148,7 +151,7 @@ export function BlockForm({
         />
       </div>
 
-      <div className="st-plan-row is-three">
+      <div className="st-plan-row">
         <div className="sb-field">
           <label className="sb-label" htmlFor={`${id}-day`}>
             Day
@@ -162,14 +165,8 @@ export function BlockForm({
           </select>
         </div>
         <div className="sb-field">
-          <label className="sb-label" htmlFor={`${id}-start`}>
-            Start
-          </label>
-          <input id={`${id}-start`} className="sb-input" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
-        </div>
-        <div className="sb-field">
           <label className="sb-label" htmlFor={`${id}-length`}>
-            Minutes
+            Length (minutes)
           </label>
           <input
             id={`${id}-length`}
@@ -183,6 +180,17 @@ export function BlockForm({
           />
         </div>
       </div>
+      <StartTime value={startTime} onChange={setStartTime} />
+
+      {kind !== "break" && (
+        <label className="st-mandatory">
+          <input type="checkbox" className="sb-check" checked={mandatory} onChange={(e) => setMandatory(e.target.checked)} />
+          <span>
+            <span className="st-mandatory-title">Mandatory (optional)</span>
+            <span className="st-mandatory-note">Your streak counts this day only if you finish this block.</span>
+          </span>
+        </label>
+      )}
 
       {error && (
         <p role="alert" className="st-plan-error">

@@ -25,6 +25,19 @@ describe("day summary", () => {
     expect(streakLength([{ day: "2026-12-17", focusMinutes: 500, goalMinutes: 120 }], "2026-12-19")).toBe(0);
   });
 
+  it("leaves out days with a mandatory block that isn't done", () => {
+    const met = { focusMinutes: 130, goalMinutes: 120 };
+    const days = [
+      { day: "2026-12-16", ...met },
+      { day: "2026-12-17", ...met, mandatoryLeft: 1 },
+      { day: "2026-12-18", ...met, mandatoryLeft: 0 },
+    ];
+    expect(streakLength(days, "2026-12-19")).toBe(1);
+    // Today still open: the streak up to yesterday stands, and today joins once the block is done.
+    expect(streakLength([...days, { day: "2026-12-19", ...met, mandatoryLeft: 1 }], "2026-12-19")).toBe(1);
+    expect(streakLength([...days, { day: "2026-12-19", ...met, mandatoryLeft: 0 }], "2026-12-19")).toBe(2);
+  });
+
   it("uses the student's time zone for the date and sums today's sessions", () => {
     // 19:00 UTC on the 19th is 00:30 on the 20th in Kolkata.
     const s = buildDaySummary({

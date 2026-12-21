@@ -118,7 +118,7 @@
 /* ---------- Today's schedule: a timeline ---------- */
 .st-schedule { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; min-width: 0; }
 .st-schedule-top { display: flex; flex-direction: column; gap: 14px; }
-.st-schedule-head { display: flex; align-items: center; justify-content: space-between; }
+.st-schedule-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 .st-timeline { position: relative; display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .st-block { display: flex; align-items: stretch; gap: 12px; padding: 0 4px; }
 .st-block-time { align-self: center; flex: none; width: 40px; font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
@@ -140,6 +140,9 @@
 .st-block.is-done .st-block-title, .st-block.is-skipped .st-block-title { color: var(--ink-muted); }
 .st-block.is-now .st-block-title, .st-block.is-next .st-block-title { font-weight: 700; }
 .st-block-row > .st-meta, .st-block-row > .st-btn { flex: none; }
+.st-block-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+@media (max-width: 719px) { .st-block-name { flex-direction: column; align-items: flex-start; gap: 2px; } .st-block-name > .st-block-title { max-width: 100%; } }
+.st-block-must { flex: none; padding: 1px 8px; border: 1px solid var(--ink-muted); border-radius: var(--radius-pill); color: var(--ink-muted); font-size: 11px; line-height: 16px; font-weight: 700; white-space: nowrap; }
 .st-block-pill { flex: none; padding: 2px 10px; border-radius: var(--radius-pill); background: var(--surface-100); color: var(--primary); font-size: 12px; line-height: 16px; font-weight: 700; white-space: nowrap; }
 /* The grip a block is dragged by; arrow keys work on it too. */
 .st-block-grip { align-self: center; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 32px; margin: 0 -8px 0 0; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink-muted); opacity: 0.55; cursor: grab; touch-action: none; transition: opacity 150ms, background-color 150ms; }

@@ -17,6 +17,8 @@ export interface PlanItem {
   topicId?: string | null;
   topic?: string | null;
   position?: number;
+  /** The day counts towards the streak only if this block is done. */
+  mandatory?: boolean;
 }
 
 export interface SessionSummary {
@@ -29,6 +31,8 @@ export interface DayProgress {
   day: ISODate;
   focusMinutes: number;
   goalMinutes: number;
+  /** Mandatory blocks of the day that are not done. */
+  mandatoryLeft?: number;
 }
 
 export interface DaySummary {
@@ -65,11 +69,11 @@ export function dayStatus(doneMinutes: number, goalMinutes: number, minutesOfDay
 }
 
 /**
- * Consecutive days on which the daily goal was met, ending today if today's goal is already met, otherwise
- * ending yesterday (so the streak doesn't read as broken while today is still in progress).
+ * Consecutive days on which the daily goal was met and every mandatory block was done, ending today if today
+ * already counts, otherwise ending yesterday (so the streak doesn't read as broken while today is still in progress).
  */
 export function streakLength(days: readonly DayProgress[], today: ISODate): number {
-  const met = new Set(days.filter((d) => d.goalMinutes > 0 && d.focusMinutes >= d.goalMinutes).map((d) => d.day));
+  const met = new Set(days.filter((d) => d.goalMinutes > 0 && d.focusMinutes >= d.goalMinutes && !d.mandatoryLeft).map((d) => d.day));
   let day = met.has(today) ? today : addDays(today, -1);
   let n = 0;
   while (met.has(day)) {
@@ -86,12 +90,14 @@ export function buildDaySummary(input: {
   goalMinutes: number;
   sessions: readonly SessionSummary[];
   history: readonly DayProgress[];
+  /** Today's mandatory blocks that are not done. */
+  mandatoryLeft?: number;
 }): DaySummary {
   const today = localDate(input.now, input.timeZone);
   const minutes = localMinutes(input.now, input.timeZone);
   const doneMinutes = Math.floor(input.sessions.reduce((s, x) => s + x.focusSeconds, 0) / 60);
   const history = input.history.filter((d) => d.day !== today);
-  history.push({ day: today, focusMinutes: doneMinutes, goalMinutes: input.goalMinutes });
+  history.push({ day: today, focusMinutes: doneMinutes, goalMinutes: input.goalMinutes, mandatoryLeft: input.mandatoryLeft });
   return {
     date: longDate(today),
     greeting: greetingFor(minutes, input.name),

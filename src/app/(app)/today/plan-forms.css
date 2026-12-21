@@ -8,8 +8,20 @@
 .st-plan-row.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 640px) {
   .st-plan-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .st-plan-row.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+.st-time { display: flex; align-items: center; gap: 8px; max-width: 320px; font-variant-numeric: tabular-nums; }
+.st-time .sb-input { flex: 1; }
+.st-time-colon { font-weight: 700; color: var(--ink-muted); }
+.st-time-period { flex: none; display: flex; box-sizing: border-box; height: 40px; border: 1px solid var(--ink-muted); border-radius: var(--radius-sm); overflow: hidden; }
+.st-time-period button { width: 46px; padding: 0; border: 0; background: var(--surface-100); color: var(--ink-muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.st-time-period button:hover { color: var(--ink); }
+.st-time-period button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
+.st-time-period button:focus-visible { outline: 2px solid var(--primary); outline-offset: -4px; }
+.st-time-period button[aria-pressed="true"]:focus-visible { outline-color: var(--on-primary); }
+.st-mandatory { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.st-mandatory-title, .st-mandatory-note { display: block; }
+.st-mandatory-title { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink); }
+.st-mandatory-note { font-size: 13px; line-height: 18px; color: var(--ink-muted); }
 .st-plan-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .st-plan-delete { margin-left: auto; }
 .st-plan-error { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--danger); }

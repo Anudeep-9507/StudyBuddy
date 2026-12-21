@@ -241,7 +241,7 @@ export function Schedule({
   const done = agenda.filter((a) => a.status === "done").length;
   const total = agenda.reduce((n, a) => n + (a.planItem.durationMinutes ?? 0), 0);
   const stateOf = (a: AgendaEntry) => {
-    // Only today's next block can be started.
+    // Only today's next block, and its mandatory ones, can be started.
     if (!isToday) return a.status === "next" || a.status === "now" ? "planned" : a.status;
     return a.id === runningId ? "now" : a.status === "now" && !runningId ? "next" : a.status;
   };
@@ -374,16 +374,20 @@ export function Schedule({
                     </span>
                   </div>
                   <div className="st-block-row">
-                    <button type="button" className="st-block-title" onClick={(e) => (e.detail === 0 || !swallowClick.current) && show(a)}>
-                      {a.title}
-                      <span className="sr-only">
-                        {state === "done" ? ", done" : state === "now" ? (onBreak ? ", on a break" : ", in focus") : state === "skipped" ? ", skipped" : ""}. Edit
-                      </span>
-                    </button>
+                    <div className="st-block-name">
+                      <button type="button" className="st-block-title" onClick={(e) => (e.detail === 0 || !swallowClick.current) && show(a)}>
+                        {a.title}
+                        <span className="sr-only">
+                          {state === "done" ? ", done" : state === "now" ? (onBreak ? ", on a break" : ", in focus") : state === "skipped" ? ", skipped" : ""}. Edit
+                        </span>
+                      </button>
+                      {a.planItem.mandatory && <span className="st-block-must">Mandatory</span>}
+                    </div>
                     {state === "now" ? (
                       <span className={onBreak ? "st-block-pill is-rest" : "st-block-pill"}>{onBreak ? "On a break" : "In focus"}</span>
-                    ) : state === "next" ? (
-                      <button type="button" className="st-btn st-btn-primary st-btn-h7" onClick={() => onStart(a)}>
+                    ) : state === "next" || (isToday && state === "planned" && a.planItem.mandatory) ? (
+                      // A mandatory block can be started out of turn, so an earlier optional one never holds up the streak.
+                      <button type="button" className={`st-btn st-btn-h7 ${state === "next" ? "st-btn-primary" : "st-btn-tint"}`} onClick={() => onStart(a)}>
                         Start
                       </button>
                     ) : state === "skipped" ? (
