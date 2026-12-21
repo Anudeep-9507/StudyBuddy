@@ -104,7 +104,8 @@ Behaviour to preserve:
 - A break stops the focus clock. When it ends an alarm rings and the timer waits for Resume, so rest is never logged as focus.
 - Restart starts over the clock on show; finished Pomodoro blocks stay logged. It asks first if a minute or more would be lost.
 - Reordering a day's blocks keeps its start time and gaps, and gives the blocks new times to match (`reorderBlocks`).
-- During a break the timer card turns red and shows break controls only: Resume focus, +5 min, +10 min and Restart break.
+- During a break the timer card turns red and shows break controls only: Resume focus, +5 min, +10 min and a
+  minutes box (1 to 120) that sets the break counting down from that length.
   Finish comes back with focus (Anudeep, 21 Dec 2026).
 
 ## Not built yet

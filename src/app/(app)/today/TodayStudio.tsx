@@ -31,7 +31,9 @@ import {
   changeTimer,
   computeTimer,
   customPlan,
+  isBreakLength,
   isEarlyFinish,
+  MAX_BREAK_MINUTES,
   pomodoroPlan,
   restartLoss,
   techniqueLabel,
@@ -518,10 +520,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
                   <button type="button" className="st-tbtn st-tbtn-rest" aria-label={`Add ${LONG_BREAK_MINUTES} minutes to the break`} onClick={() => void change("extend-long")} disabled={busy}>
                     +{LONG_BREAK_MINUTES} min
                   </button>
-                  <button type="button" className="st-tbtn st-tbtn-rest st-break-restart" onClick={() => void change("restart")} disabled={busy}>
-                    <Icon name="restart" size={16} />
-                    <span>Restart break</span>
-                  </button>
+                  <BreakLength busy={busy} onSet={(breakMinutes) => void change({ breakMinutes })} />
                 </div>
               ) : (
                 <div className="st-timer-actions">
@@ -604,6 +603,42 @@ export function TodayStudio({ data }: { data: TodayData }) {
         <LiveRoom viewerName={data.viewerName} subject={subject} />
       </div>
     </main>
+  );
+}
+
+/** Type a break length and the break counts down from it. */
+function BreakLength({ busy, onSet }: { busy: boolean; onSet: (minutes: number) => void }) {
+  const [text, setText] = useState("15");
+  const minutes = text.trim() === "" ? NaN : Number(text);
+  const ok = isBreakLength(minutes);
+  return (
+    <form
+      className="st-break-set"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (ok && !busy) onSet(minutes);
+      }}
+    >
+      <label className="st-break-field">
+        <span className="sr-only">Break length in minutes, 1 to {MAX_BREAK_MINUTES}</span>
+        <input
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={MAX_BREAK_MINUTES}
+          step={1}
+          value={text}
+          aria-invalid={!ok}
+          onFocus={(e) => e.target.select()}
+          onChange={(e) => setText(e.target.value)}
+        />
+        <span aria-hidden="true">min</span>
+      </label>
+      <button type="submit" aria-label="Set break length" disabled={!ok || busy}>
+        Set
+      </button>
+    </form>
   );
 }
 

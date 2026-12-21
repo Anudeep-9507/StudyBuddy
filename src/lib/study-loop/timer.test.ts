@@ -97,6 +97,25 @@ describe("breaks and restart", () => {
     expect(computeTimer(planned, t0 + 26 * min)).toMatchObject({ mode: "break", remaining: 14 * 60 });
   });
 
+  it("sets a break to a length counted from now", () => {
+    const at = t0 + 13 * min;
+    const s = changeTimer(changeTimer(pomo(), "break", t0 + 10 * min), { breakMinutes: 20 }, at);
+    expect(breakView(s, at)).toMatchObject({ remaining: 20 * 60, progress: 0, over: false });
+    // The focus clock hasn't moved.
+    expect(computeTimer(s, at).remaining).toBe(15 * 60);
+    // Once over, it starts afresh too.
+    expect(breakView(changeTimer(s, { breakMinutes: 3 }, at + 60 * min), at + 60 * min)?.remaining).toBe(3 * 60);
+    // A planned break.
+    const planned = computeTimer(changeTimer(pomo(), { breakMinutes: 12 }, t0 + 27 * min), t0 + 27 * min);
+    expect(planned).toMatchObject({ mode: "break", remaining: 12 * 60, focusSeconds: 25 * 60 });
+  });
+
+  it("ignores a break length outside a break or out of range", () => {
+    expect(changeTimer(pomo(), { breakMinutes: 20 }, t0 + min)).toEqual(pomo());
+    const s = changeTimer(pomo(), "break", t0 + min);
+    for (const breakMinutes of [0, -5, 2.5, 121, NaN]) expect(changeTimer(s, { breakMinutes }, t0 + 2 * min)).toEqual(s);
+  });
+
   it("ends a planned break early", () => {
     const s = changeTimer(pomo(), "resume", t0 + 27 * min);
     const v = computeTimer(s, t0 + 28 * min);

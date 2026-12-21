@@ -29,9 +29,15 @@ export interface TimerSession {
 export const BREAK_MINUTES = 5;
 /** The bigger step for stretching a break. */
 export const LONG_BREAK_MINUTES = 10;
+/** The longest break the student can set by hand. */
+export const MAX_BREAK_MINUTES = 120;
+
+export function isBreakLength(minutes: unknown): minutes is number {
+  return Number.isInteger(minutes) && (minutes as number) >= 1 && (minutes as number) <= MAX_BREAK_MINUTES;
+}
 
 /** What the timer's buttons do. The same change is applied in the browser at once and then on the server. */
-export type TimerChange = "break" | "resume" | "extend" | "extend-long" | "restart";
+export type TimerChange = "break" | "resume" | "extend" | "extend-long" | "restart" | { breakMinutes: number };
 
 export interface BreakView {
   /** Seconds left, 0 once it is over. */
@@ -118,7 +124,8 @@ export function canSkipBreak(s: TimerSession, view: TimerView): boolean {
  * - break: stops the focus clock and starts a break beside it.
  * - resume: back to focus, right where it stopped. A planned break ends early.
  * - extend, extend-long: 5 or 10 more minutes of break, counted from now if it is already over.
- * - restart: the clock on show starts over, focus or break. Finished focus blocks stay logged.
+ * - restart: the clock on show starts over, focus or break.
+ * - { breakMinutes }: the break counts down from this many minutes, starting now. Finished focus blocks stay logged.
  */
 export function changeTimer(s: TimerSession, change: TimerChange, now: number): TimerSession {
   const view = computeTimer(s, now);
@@ -128,6 +135,14 @@ export function changeTimer(s: TimerSession, change: TimerChange, now: number): 
     ...s,
     segments: s.segments.map((x, i) => (i === view.segmentIndex ? { ...x, minutes } : x)),
   });
+  if (typeof change === "object") {
+    const { breakMinutes } = change;
+    if (!isBreakLength(breakMinutes) || (!paused && view.mode !== "break")) return s;
+    const fresh = changeTimer(s, "restart", now);
+    return paused
+      ? { ...fresh, breakMinutes }
+      : { ...fresh, segments: s.segments.map((x, i) => (i === view.segmentIndex ? { ...x, minutes: breakMinutes } : x)) };
+  }
   switch (change) {
     case "break":
       return paused || view.mode === "break" ? s : { ...pauseTimer(s, now), breakMinutes: BREAK_MINUTES };
