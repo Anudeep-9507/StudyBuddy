@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Clock, Plus, Search } from "lucide-react";
-import { useOptimistic, useRef, useState, useTransition, type FormEvent } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { useToaster } from "@/components/study-loop/Toaster";
 import { cx } from "@/lib/cx";
 import {
@@ -14,8 +14,9 @@ import {
   withReps,
   type RevisionRow,
 } from "@/lib/study-loop/revision-table";
-import { addRevisionTopic, setRepDone } from "@/lib/study-loop/server/revision-actions";
+import { setRepDone } from "@/lib/study-loop/server/revision-actions";
 import type { RevisionTableData } from "@/lib/study-loop/server/revision-table";
+import { AddToRevision } from "./AddToRevision";
 import "./revision-studio.css";
 
 const ORDINALS = ["1st", "2nd", "3rd"];
@@ -39,10 +40,10 @@ export function RevisionStudio({ data }: { data: RevisionTableData }) {
   const [dueOnly, setDueOnly] = useState(false);
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const titleRef = useRef<HTMLInputElement>(null);
 
   const shown = filterRows(rows, { subjectId, dueOnly, query });
+  // Each subject has its own schedule, so the header shows one only when a subject is picked.
+  const ladder = subjectId !== "all" ? data.subjects.find((s) => s.id === subjectId)?.ladder : null;
 
   const toggleRep = (row: RevisionRow, round: number) => {
     const action = repAction(row.reps, round);
@@ -54,24 +55,6 @@ export function RevisionStudio({ data }: { data: RevisionTableData }) {
       const res = await setRepDone(rep.id, done);
       if (!res.ok) toaster.show({ tone: "danger", title: res.error });
     });
-  };
-
-  const openAdd = () => {
-    setAdding(true);
-    requestAnimationFrame(() => titleRef.current?.focus());
-  };
-
-  const submitAdd = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (saving) return;
-    const form = e.currentTarget;
-    const fd = new FormData(form);
-    setSaving(true);
-    const res = await addRevisionTopic(String(fd.get("subject")), String(fd.get("title") ?? ""), String(fd.get("note") ?? ""));
-    setSaving(false);
-    if (!res.ok) return toaster.show({ tone: "danger", title: res.error });
-    form.reset();
-    setAdding(false);
   };
 
   return (
@@ -97,7 +80,7 @@ export function RevisionStudio({ data }: { data: RevisionTableData }) {
               className="rv-input rv-search-input"
             />
           </div>
-          <button type="button" className="rv-add-btn" onClick={openAdd} disabled={!data.subjects.length}>
+          <button type="button" className="rv-add-btn" onClick={() => setAdding((v) => !v)} disabled={!data.subjects.length}>
             <Plus aria-hidden="true" />
             Add Topic
           </button>
@@ -125,43 +108,14 @@ export function RevisionStudio({ data }: { data: RevisionTableData }) {
         </button>
       </div>
 
-      {/* Inline add-topic form */}
+      {/* Add to revision: subject, then its chapters' topics; the subject's schedule is asked for once */}
       {adding && (
-        <form className="rv-add-form" onSubmit={submitAdd}>
-          <select name="subject" aria-label="Subject" className="rv-field rv-field-subject" defaultValue={subjectId !== "all" ? subjectId : data.subjects[0]?.id}>
-            {data.subjects.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-          <input
-            ref={titleRef}
-            name="title"
-            type="text"
-            required
-            maxLength={160}
-            placeholder="Sub-topic name (e.g. Aldol Condensation)"
-            aria-label="Sub-topic name"
-            className="rv-field rv-field-title"
-          />
-          <input
-            name="note"
-            type="text"
-            maxLength={140}
-            placeholder="Short recall note (optional)"
-            aria-label="Short recall note"
-            className="rv-field rv-field-note"
-          />
-          <div className="rv-add-actions">
-            <button type="button" className="rv-cancel" onClick={() => setAdding(false)}>
-              Cancel
-            </button>
-            <button type="submit" className="rv-save" disabled={saving}>
-              Save
-            </button>
-          </div>
-        </form>
+        <AddToRevision
+          key={subjectId}
+          data={data}
+          initialSubjectId={subjectId !== "all" ? subjectId : (data.subjects[0]?.id ?? "")}
+          onClose={() => setAdding(false)}
+        />
       )}
 
       {/* The spaced-repetition table */}
@@ -176,7 +130,7 @@ export function RevisionStudio({ data }: { data: RevisionTableData }) {
                 <th scope="col">
                   <div className="rv-th-reps">
                     <span>Spaced Reps</span>
-                    <span className="rv-th-ladder">{ladderCaption(data.ladder)}</span>
+                    {ladder && <span className="rv-th-ladder">{ladderCaption(ladder)}</span>}
                   </div>
                 </th>
                 <th scope="col">Next Rep</th>
@@ -188,7 +142,7 @@ export function RevisionStudio({ data }: { data: RevisionTableData }) {
                 <tr>
                   <td colSpan={6} className="rv-empty">
                     {rows.length === 0
-                      ? "Nothing to revise yet. Mark a topic done in Syllabus, or add one here, and its reps are planned automatically."
+                      ? "Nothing to revise yet. Use Add Topic to pick topics from your syllabus and choose how often they come back."
                       : "No revision topics match your current filter."}
                   </td>
                 </tr>

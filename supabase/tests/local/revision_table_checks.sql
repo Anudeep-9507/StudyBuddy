@@ -41,7 +41,8 @@ select pg_temp.check((select note from topics where id = '3e000000-0000-0000-000
 select pg_temp.fails($$update topics set note = repeat('x', 141) where id = '3e000000-0000-0000-0000-000000000001'$$,
   'notes over 140 characters are rejected');
 
-select complete_topic('3e000000-0000-0000-0000-000000000001');
+select set_revision_schedule('1e000000-0000-0000-0000-000000000001', '{1,3,7,21}');
+select add_to_revision(array['3e000000-0000-0000-0000-000000000001'::uuid]);
 select complete_revision((select id from revisions where topic_id = '3e000000-0000-0000-0000-000000000001' and round = 1));
 select complete_revision((select id from revisions where topic_id = '3e000000-0000-0000-0000-000000000001' and round = 2));
 

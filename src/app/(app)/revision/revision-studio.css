@@ -119,6 +119,59 @@
 /* py-10 text-center text-sm font-medium text-ink-muted */
 .rv-table .rv-empty { padding: 40px 16px; text-align: center; font-size: 14px; font-weight: 500; color: var(--ink-muted); }
 
+/* Add to revision: subject, then its chapters and topics as checkboxes. Same card as the add form. */
+.rv-add-form.rv-pick { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+.rv-pick-top { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.rv-pick-subject, .rv-pick-new { display: flex; flex-direction: column; gap: 6px; }
+.rv-pick-subject { min-width: 220px; }
+.rv-pick-label { font-size: 11px; line-height: 16px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); }
+.rv-pick-ladder { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; margin-bottom: 6px; border-radius: var(--radius-pill); background: var(--primary-tint); color: var(--primary); font-size: 12px; line-height: 16px; font-weight: 700; }
+.rv-pick-list { display: grid; grid-template-columns: 1fr; gap: 10px; max-height: 340px; overflow-y: auto; padding-right: 4px; }
+@media (min-width: 768px) { .rv-pick-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.rv-pick-empty { margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
+.rv-pick-chapter { margin: 0; min-width: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-200); }
+.rv-pick-chapter-head { padding: 0; width: 100%; }
+.rv-pick-row { display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: 14px; line-height: 20px; color: var(--ink); cursor: pointer; }
+.rv-pick-row input { width: 16px; height: 16px; margin: 0; accent-color: var(--primary); flex-shrink: 0; cursor: inherit; }
+.rv-pick-row.is-in { color: var(--ink-muted); cursor: default; }
+.rv-pick-chapter-name { font-weight: 700; }
+.rv-pick-count { margin-left: auto; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-muted); white-space: nowrap; }
+.rv-pick-topics { list-style: none; margin: 0; padding: 0 0 0 26px; }
+.rv-pick-topics[data-depth="1"] { padding-left: 26px; }
+.rv-pick-tag { margin-left: auto; padding: 0 8px; height: 20px; display: inline-flex; align-items: center; border-radius: var(--radius-pill); background: var(--st-success-tint); color: var(--success); font-size: 11px; line-height: 16px; font-weight: 700; white-space: nowrap; }
+
+/* Revision schedule dialog: Balanced, Intensive or Custom, asked once per subject. */
+.rv-sched.sb-dialog { max-width: 480px; max-height: calc(100vh - 32px); overflow-y: auto; }
+.rv-sched-options { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.rv-sched-option, .rv-sched-custom-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: 100%; text-align: left; font: inherit; color: var(--ink); }
+.rv-sched-option { box-sizing: border-box; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-100); cursor: pointer; transition: border-color 150ms, background-color 150ms; }
+div.rv-sched-option { cursor: default; }
+.rv-sched-custom-pick { padding: 0; border: 0; background: none; cursor: pointer; }
+.rv-sched-option:hover { border-color: var(--primary); }
+.rv-sched-option.is-active { border-color: var(--primary); background: var(--primary-tint); box-shadow: 0 0 0 1px var(--primary); }
+.rv-sched-option:focus-visible, .rv-sched-custom-pick:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.rv-sched-head { display: flex; align-items: center; gap: 8px; }
+.rv-sched-name { font-size: 16px; line-height: 22px; font-weight: 800; }
+.rv-sched-tag { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: var(--radius-pill); background: var(--primary); color: var(--on-primary); font-size: 11px; line-height: 16px; font-weight: 700; }
+.rv-sched-blurb { font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.rv-sched-days { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.rv-sched-day { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: var(--radius-pill); background: var(--surface-200); color: var(--ink); font-size: 12px; line-height: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rv-sched-option.is-active .rv-sched-day { background: var(--surface-100); }
+.rv-sched-custom { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.rv-sched-interval { display: inline-flex; align-items: center; gap: 4px; }
+.rv-sched-interval label { display: inline-flex; align-items: center; gap: 6px; }
+.rv-sched-interval-label { font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-muted); }
+.rv-field.rv-sched-input { width: 72px; height: 36px; padding: 0 8px; font-variant-numeric: tabular-nums; }
+.rv-sched-remove, .rv-sched-add { display: inline-flex; align-items: center; justify-content: center; border: 0; font: inherit; cursor: pointer; }
+.rv-sched-remove { width: 28px; height: 28px; border-radius: var(--radius-sm); background: none; color: var(--ink-muted); }
+.rv-sched-remove svg { width: 14px; height: 14px; }
+.rv-sched-remove:hover:not(:disabled) { color: var(--ink); background: var(--surface-200); }
+.rv-sched-remove:disabled { opacity: 0.35; cursor: default; }
+.rv-sched-add { gap: 6px; height: 36px; padding: 0 12px; border-radius: var(--radius-sm); background: var(--surface-100); border: 1px dashed var(--primary); color: var(--primary); font-size: 12px; line-height: 16px; font-weight: 700; }
+.rv-sched-add svg { width: 14px; height: 14px; }
+.rv-sched-add:disabled { opacity: 0.5; cursor: default; }
+.rv-sched-error { margin: 12px 0 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--danger); }
+
 @media (prefers-reduced-motion: reduce) {
   .rv * { transition-duration: 0ms !important; }
 }

@@ -491,6 +491,7 @@ export type Database = {
           position: number
           exam_date: string | null
           exam_label: string | null
+          revision_ladder: number[] | null
           archived_at: string | null
           created_at: string
           updated_at: string
@@ -502,6 +503,7 @@ export type Database = {
           position?: number
           exam_date?: string | null
           exam_label?: string | null
+          revision_ladder?: number[] | null
           archived_at?: string | null
           created_at?: string
           updated_at?: string
@@ -513,6 +515,7 @@ export type Database = {
           position?: number
           exam_date?: string | null
           exam_label?: string | null
+          revision_ladder?: number[] | null
           archived_at?: string | null
           created_at?: string
           updated_at?: string
@@ -636,6 +639,14 @@ export type Database = {
       }
       uncomplete_revision: {
         Args: { p_revision_id: string }
+        Returns: Json
+      }
+      set_revision_schedule: {
+        Args: { p_subject_id: string; p_ladder: number[] }
+        Returns: undefined
+      }
+      add_to_revision: {
+        Args: { p_topic_ids: string[] }
         Returns: Json
       }
       start_topic: {
