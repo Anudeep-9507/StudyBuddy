@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cx } from "@/lib/cx";
+import { BuddyHands, type HandPose } from "./BuddyHands";
 import { useReducedMotion } from "./useReducedMotion";
 
 export type BuddyMood = "idle" | "happy" | "cheer" | "celebrate" | "focused" | "curious" | "sad" | "angry" | "sleepy" | "love";
-export type BuddyAction = "look" | "flap" | "hop" | "stretch" | "spin";
+export type BuddyAction = "look" | "flap" | "hop" | "stretch" | "spin" | "wave" | "scratch" | "adjust";
 
 type Eyes = "open" | "happy" | "closed" | "focus" | "wide";
 type Mouth = "grin" | "smile" | "flat" | "frown" | "huff" | "o";
@@ -36,6 +37,28 @@ const MOOD_WORD: Record<BuddyMood, string> = {
   sleepy: "sleepy",
   love: "happy to be petted",
 };
+
+/* Hands come out only for these moods and fidgets; otherwise he has none. */
+const MOOD_HANDS: Partial<Record<BuddyMood, HandPose>> = {
+  happy: "wave",
+  cheer: "cheer",
+  celebrate: "celebrate",
+  curious: "chin",
+  sad: "clasp",
+  angry: "fists",
+  love: "cheeks",
+};
+const ACTION_HANDS: Partial<Record<BuddyAction, HandPose>> = {
+  look: "visor",
+  flap: "page",
+  hop: "cheer",
+  stretch: "reach",
+  spin: "twirl",
+  wave: "wave",
+  scratch: "scratch",
+};
+const PUT_ON_MS = 1700;
+const HANDS_LEAVE_MS = 180;
 
 const EYE_L: [number, number] = [54, 68];
 const EYE_R: [number, number] = [80, 65];
@@ -134,6 +157,8 @@ export interface BuddyProps {
   /** A one-shot fidget. */
   action?: BuddyAction | null;
   walking?: boolean;
+  /** A focus timer is running: he puts his glasses on, then taps a pointer in his palm. */
+  strict?: boolean;
   /** Face left. */
   flip?: boolean;
   /** Eyes follow the pointer. */
@@ -143,7 +168,7 @@ export interface BuddyProps {
   className?: string;
 }
 
-export function Buddy({ mood: moodProp, size = 96, action, walking, flip, trackPointer, look: fixedLook, className }: BuddyProps) {
+export function Buddy({ mood: moodProp, size = 96, action, walking, strict = false, flip, trackPointer, look: fixedLook, className }: BuddyProps) {
   const mood: BuddyMood = moodProp && FACE[moodProp] ? moodProp : "idle";
   const face = FACE[mood];
   const reduce = useReducedMotion();
@@ -151,6 +176,35 @@ export function Buddy({ mood: moodProp, size = 96, action, walking, flip, trackP
   const [pointerLook, setPointerLook] = useState<[number, number] | null>(null);
   const ref = useRef<SVGSVGElement>(null);
   const tracking = !!trackPointer && !reduce;
+
+  // Turning strict starts with the glasses going on by hand. Already strict on first render: they're on.
+  const [wasStrict, setWasStrict] = useState(strict);
+  const [puttingOn, setPuttingOn] = useState(false);
+  if (strict !== wasStrict) {
+    setWasStrict(strict);
+    setPuttingOn(strict);
+  }
+  useEffect(() => {
+    if (!puttingOn) return;
+    const t = setTimeout(() => setPuttingOn(false), PUT_ON_MS);
+    return () => clearTimeout(t);
+  }, [puttingOn]);
+
+  // Old hands leave before new ones come out.
+  const wanted: HandPose | null =
+    strict && puttingOn && !reduce
+      ? "specs"
+      : strict
+        ? "stick"
+        : (MOOD_HANDS[mood] ?? (action && !reduce ? ACTION_HANDS[action] : null) ?? null);
+  const [shown, setShown] = useState<HandPose | null>(wanted);
+  useEffect(() => {
+    if (wanted === shown) return;
+    const t = setTimeout(() => setShown(wanted), shown && !reduce ? HANDS_LEAVE_MS : 0);
+    return () => clearTimeout(t);
+  }, [wanted, shown, reduce]);
+  const glasses = (face.glasses || strict) && (wanted !== "specs" || shown === "specs");
+  const brows = face.brows ?? (strict && mood === "focused" ? "strict" : undefined);
 
   // Random blinks every 2 to 6s, sometimes a double blink.
   useEffect(() => {
@@ -214,6 +268,7 @@ export function Buddy({ mood: moodProp, size = 96, action, walking, flip, trackP
     !reduce && "bd-anim",
     action && !reduce && `bd-act-${action}`,
     walking && !reduce && "is-walking",
+    strict && "is-strict",
     className,
   );
 
@@ -225,7 +280,7 @@ export function Buddy({ mood: moodProp, size = 96, action, walking, flip, trackP
       height={size}
       viewBox="0 0 120 120"
       role="img"
-      aria-label={`Buddy, ${MOOD_WORD[mood]}`}
+      aria-label={`Buddy, ${strict && mood === "focused" ? "keeping watch in his glasses" : MOOD_WORD[mood]}`}
       style={flip ? { transform: "scaleX(-1)" } : undefined}
     >
       <ellipse className="bd-shadow" cx={63} cy={114} rx={30} ry={4} />
@@ -252,20 +307,26 @@ export function Buddy({ mood: moodProp, size = 96, action, walking, flip, trackP
             {eye(face.eyes, EYE_L, 0, eyesLook)}
             {eye(face.eyes, EYE_R, 1, eyesLook)}
           </g>
-          {face.brows === "sad" && (
+          {brows === "sad" && (
             <g>
               <path className="bd-stroke bd-thin" d="M48 59 L58 56" />
               <path className="bd-stroke bd-thin" d="M76 54 L86 56" />
             </g>
           )}
-          {face.brows === "angry" && (
+          {brows === "strict" && (
+            <g>
+              <path className="bd-stroke bd-thin" d="M46.5 57 L58 59.5" />
+              <path className="bd-stroke bd-thin" d="M75 57 L87 52.5" />
+            </g>
+          )}
+          {brows === "angry" && (
             <g>
               <path className="bd-stroke bd-thin" d="M48 56 L59 60" />
               <path className="bd-stroke bd-thin" d="M75 58 L86 53" />
             </g>
           )}
-          {face.glasses && (
-            <g className="bd-glasses">
+          {glasses && (
+            <g className={cx("bd-glasses", wanted === "specs" && "is-going-on")}>
               <circle cx={EYE_L[0]} cy={EYE_L[1] + 1} r={7.5} />
               <circle cx={EYE_R[0]} cy={EYE_R[1] + 1} r={7.5} />
               <path d="M61.5 68 Q67 64.5 72.5 66" />
@@ -280,6 +341,7 @@ export function Buddy({ mood: moodProp, size = 96, action, walking, flip, trackP
           {mouth(face.mouth)}
         </g>
         {extras(mood)}
+        {shown && <BuddyHands pose={shown} leaving={wanted !== shown} />}
       </g>
     </svg>
   );

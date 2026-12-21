@@ -41,7 +41,7 @@ const LINES = {
 
 const EVENTS: Record<BuddyEventType, { mood: BuddyMood; ms: number; lines: string[] }> = {
   welcome: { mood: "happy", ms: 2600, lines: ["Hi! Ready when you are.", "Good to see you. Let\u2019s make today count."] },
-  "session-start": { mood: "cheer", ms: 1800, lines: ["Let\u2019s do this. I\u2019ll keep quiet.", "Timer\u2019s on. I\u2019ll be reading too."] },
+  "session-start": { mood: "focused", ms: 1800, lines: ["Let\u2019s do this. I\u2019ll keep quiet.", "Timer\u2019s on. Glasses on. Let\u2019s go."] },
   "session-done": { mood: "celebrate", ms: 3200, lines: ["Session done. Nice work!", "That\u2019s one more block. Stretch a little."] },
   "goal-done": { mood: "celebrate", ms: 4200, lines: ["Today\u2019s goal: done! I\u2019m so proud of you.", "Goal complete. Go enjoy your evening."] },
   break: { mood: "happy", ms: 2600, lines: ["Break time. Look away from the screen for a bit.", "Five minutes. Water, then back to it."] },
@@ -57,7 +57,7 @@ const EVENTS: Record<BuddyEventType, { mood: BuddyMood; ms: number; lines: strin
   streak: { mood: "cheer", ms: 3000, lines: ["Another day on the streak. Keep it going!"] },
 };
 
-const FIDGETS: BuddyAction[] = ["look", "flap", "hop", "stretch", "spin"];
+const FIDGETS: BuddyAction[] = ["look", "flap", "hop", "stretch", "spin", "wave", "scratch"];
 const pick = <T,>(list: T[]): T => list[Math.floor(Math.random() * list.length)];
 
 /** Buddy with a life of his own: wanders, fidgets, naps, reacts and speaks. Fills its parent's width. */
@@ -133,6 +133,7 @@ export function BuddyCompanion({
   const [width, setWidth] = useState(0);
 
   const mood: BuddyMood = reaction ? reaction.mood : asleep ? "sleepy" : baseMood;
+  const strict = mood === "focused" || baseMood === "focused";
   const quiet = baseMood === "focused" && !reaction;
 
   // Plain functions for event handlers; Effect Events wrap them for use inside effects and timers.
@@ -269,7 +270,7 @@ export function BuddyCompanion({
       if (reaction || life.current.asleep) return schedule(1500);
       const r = Math.random();
       if (baseMood === "focused") {
-        if (r < 0.35) fidget("look");
+        if (r < 0.35) fidget(r < 0.2 ? "adjust" : "look");
         return schedule(4000 + Math.random() * 4000);
       }
       if (roam && width > size * 1.6 && r < 0.45) {
@@ -335,8 +336,9 @@ export function BuddyCompanion({
         <Buddy
           mood={mood}
           size={size}
-          action={quiet ? (action === "look" ? "look" : null) : action}
+          action={quiet && action !== "look" && action !== "adjust" ? null : action}
           walking={walking}
+          strict={strict}
           flip={dir < 0}
           trackPointer={!walking && mood !== "sleepy"}
         />

@@ -440,7 +440,7 @@ React components with these names and props make up the system. Interactive ones
 
 Buddy is the open book from the logo, alive. He lives in the app like a pet on a desk: he wanders along the bottom of the screen, fidgets, naps when you leave, and reacts to how your studying goes. Draw him as an SVG built from the logo's shapes (a `colors.buddy.shade` back cover, white pages peeking above, a `colors.buddy.body` front cover with a `colors.buddy.face` face, three `colors.buddy.spark` sparks top-right) plus two small navy feet.
 
-- **Buddy** (the character): `mood`, `size` (default 96px), `action` (look | flap | hop | stretch | spin; one-shot, about 1.2s), `walking`, `flip`, `trackPointer`, `look`.
+- **Buddy** (the character): `mood`, `size` (default 96px), `action` (look | flap | hop | stretch | spin | wave | scratch | adjust; one-shot, about 1.2s), `walking`, `strict` (a focus timer is running), `flip`, `trackPointer`, `look`.
 - **BuddyCompanion** (the living pet): `mood` (app base mood), `event` {type, id, say?}, `say` and `sayId`, `size`, `height`, `roam`, `startX`, `muted`, `chattiness` (minimum ms between unprompted lines, default 45000), `idleTimeout` (default 60000), `onPet`. It fills its parent's width.
 
 **Ten moods:**
@@ -458,6 +458,10 @@ Buddy is the open book from the logo, alive. He lives in the app like a pet on a
 | `sleepy` | closed eyes; sways, floating Zs |
 | `love` | happy eyes, blush; squishes, hearts float |
 
+**Hands:** two floating white mittens (`colors.buddy.page` with a `colors.buddy.shade` outline, a cuff, no arms). He has none at rest: they pop out for a mood or a fidget and tuck away after it. Happy waves, cheer pumps two fists, celebrate throws both hands up, curious holds his chin, sad clasps them, angry shakes his fists, love pats his cheeks. Fidgets use them too (shading his eyes, turning a page, stretching, waving, scratching his head).
+
+**Strict while the timer runs:** he puts his glasses on with both hands (1.7s), then holds a yellow pointer and taps it in his palm: four taps, a long rest, repeat every 7s. Now and then he nudges his glasses up. If the student switches tab he frowns and taps faster. A break or the end of the session puts it all away. The sternness is playful; his words stay kind.
+
 **Always alive:** breathing and bobbing (2.6s), random blinks every 2 to 6s (sometimes a double blink), twinkling sparks, and eyes that follow the pointer. Roughly every few seconds he walks somewhere along his stage (about 42px/s, feet stepping every 0.5s, body rocking, facing his direction), fidgets, or rests.
 
 **Reactions:**
@@ -465,7 +469,7 @@ Buddy is the open book from the logo, alive. He lives in the app like a pet on a
 | event | mood | example line |
 | --- | --- | --- |
 | `welcome` (first open of the day) | happy | "Good evening! Ready when you are." |
-| `session-start` | cheer, then focused | "Let's do this. I'll keep quiet." |
+| `session-start` | focused: glasses on, then the pointer | "Let's do this. I'll keep quiet." |
 | `distracted` (tab switched mid-focus) | angry, briefly | "Hey! The timer's still running." |
 | `back` | happy | "There you are. Let's finish this block." |
 | `session-done` | celebrate | "Session done. Nice work!" |
@@ -492,7 +496,7 @@ Wire `distracted` and `back` to the page's `visibilitychange` event while a focu
 - Silent during focus: he speaks only when an event calls for it.
 - Lines are under about 12 words, sentence case, no emoji. Unprompted lines at most once per 45s, and never while a Dialog or Toast is showing.
 - He never blocks a click, and users can mute or hide him in Settings.
-- Under reduced motion he doesn't walk, fidget, blink or animate, but his face and words still respond.
+- Under reduced motion he doesn't walk, fidget, blink or animate, but his face, words and hands still respond, held still.
 - Not a tamagotchi: no hunger, health, feeding, outfits to buy, levels or guilt when the student is away.
 
 ## Do's and Don'ts

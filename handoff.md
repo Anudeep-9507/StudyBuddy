@@ -34,7 +34,8 @@ Where documents disagree, Anudeep's latest instruction wins, then this file, the
 3. **Ask before changing the hosted database**, including applying migrations and deleting data.
 4. **Implement Stitch screens exactly.** Today, Syllabus, Revision, Calendar and Rooms come from Anudeep's Stitch
    project "Study Tracker Design System" (ID `3157238264160503536`). Their layout takes priority over `docs/DESIGN.md`.
-5. **Never redesign Buddy**, the mascot and web companion.
+5. **Never redesign Buddy**, the mascot and web companion. His white mitten hands, and the glasses and pointer while the
+   timer runs, are the only additions Anudeep has asked for (21 December 2026); see `docs/DESIGN.md`.
 6. **Use the existing design system.** No Tailwind, component library or dashboard template.
 7. **Keep it simple.** One Next.js app and one database, with no extra services or needless abstractions. Build features
    in steps, not all at once.

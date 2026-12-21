@@ -89,6 +89,59 @@
 @keyframes bd-look { 0%, 100% { transform: translateX(0); } 25%, 40% { transform: translateX(-3px); } 60%, 80% { transform: translateX(3px); } }
 @keyframes bd-stretch { 0%, 100% { transform: scale(1, 1); } 40%, 60% { transform: scale(.94, 1.1); } 80% { transform: scale(1.04, .96); } }
 
+/* Hands: white mittens that pop out for a mood or a fidget and tuck away after it */
+.bd-mitt { fill: var(--buddy-page); stroke: var(--buddy-shade); stroke-width: 1.7; stroke-linejoin: round; }
+.bd-mitt-shade { fill: var(--buddy-shade); opacity: .16; }
+.bd-mitt-seam { fill: none; stroke: var(--buddy-shade); stroke-width: 1.4; stroke-linecap: round; }
+.bd-hands { transition: opacity 160ms ease-in; }
+.bd-hands.is-leaving { opacity: 0; }
+/* .bd * sets fill-box, which would also move the rotate and scale in the markup off the palm */
+.bd-hand, .bd-hand g, .bd-stick { transform-box: view-box; transform-origin: 0 0; }
+.bd-anim .bd-hands { animation: bd-hands-in 220ms ease-out; }
+@keyframes bd-hands-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.bd-anim .bd-hands-wave .bd-hand { animation: bd-wave .7s ease-in-out 4 alternate; }
+.bd-anim .bd-hands-cheer .bd-hand { animation: bd-pump .45s ease-in-out infinite alternate; }
+.bd-anim .bd-hands-cheer .bd-hand-r { animation-delay: -.45s; }
+.bd-anim .bd-hands-celebrate .bd-hand { animation: bd-wave .4s ease-in-out infinite alternate; }
+.bd-anim .bd-hands-cheeks .bd-hand { animation: bd-pat .7s ease-in-out infinite; }
+.bd-anim .bd-hands-chin .bd-hand { animation: bd-pat 1.2s ease-in-out infinite; }
+.bd-anim .bd-hands-clasp .bd-hand-l { animation: bd-pat 2.2s ease-in-out infinite; }
+.bd-anim .bd-hands-fists .bd-hand { animation: bd-pump .2s ease-in-out infinite alternate; }
+.bd-anim .bd-hands-visor .bd-hand { animation: bd-peer 1.2s ease-in-out; }
+.bd-anim .bd-hands-page .bd-hand { animation: bd-page-turn 1.2s ease-in-out; }
+.bd-anim .bd-hands-reach .bd-hand { animation: bd-reach 1.2s ease-in-out; }
+.bd-anim .bd-hands-twirl .bd-hand { animation: bd-twirl .6s linear 2; }
+.bd-anim .bd-hands-scratch .bd-hand { animation: bd-scratch .2s ease-in-out 6 alternate; }
+@keyframes bd-wave { from { transform: rotate(-14deg); } to { transform: rotate(16deg); } }
+@keyframes bd-pump { from { transform: translateY(2px); } to { transform: translateY(-4px); } }
+@keyframes bd-pat { 0%, 100% { transform: none; } 50% { transform: translateY(-2px); } }
+@keyframes bd-peer { 0%, 100% { transform: none; } 25%, 40% { transform: translateX(-2px); } 60%, 80% { transform: translateX(3px); } }
+@keyframes bd-page-turn { 0%, 15%, 100% { transform: none; } 50%, 65% { transform: translate(-20px, -4px) rotate(-16deg); } }
+@keyframes bd-reach { 0%, 100% { transform: translateY(12px); } 40%, 65% { transform: translateY(-8px); } }
+@keyframes bd-twirl { 0%, 100% { transform: translate(0, -2px); } 25% { transform: translate(3px, 0); } 50% { transform: translate(0, 2px); } 75% { transform: translate(-3px, 0); } }
+@keyframes bd-scratch { from { transform: translate(-2px, 1px); } to { transform: translate(2px, -1px) rotate(-6deg); } }
+
+/* Timer on: the glasses go on by hand, then the pointer taps his palm. Four taps, a long rest, again. */
+.bd-anim .bd-glasses.is-going-on, .bd-anim .bd-hands-specs { animation: bd-put-on 1.5s ease-out both; }
+@keyframes bd-put-on { 0% { opacity: 0; transform: translateY(26px); } 20% { opacity: 1; transform: translateY(24px); } 55% { transform: translateY(-2px); } 65%, 72% { transform: none; } 80% { transform: translateY(-1.5px); } 88%, 100% { opacity: 1; transform: none; } }
+.bd-stick path { fill: none; stroke-linecap: round; }
+.bd-stick-edge { stroke: var(--buddy-face); stroke-width: 5.4; }
+.bd-stick-wood { stroke: var(--buddy-spark); stroke-width: 2.8; }
+.bd-stick .bd-stick-tip { stroke: var(--buddy-page); stroke-width: 2.8; }
+.bd-stick { transform-origin: 107px 98px; }
+.bd-anim .bd-hands-stick .bd-stick { animation: bd-tap 7s ease-in infinite; }
+.bd-anim .bd-hands-stick .bd-hand-l { animation: bd-tapped 7s ease-out infinite; }
+@keyframes bd-tap { 0%, 8%, 16%, 24% { transform: rotate(9deg); } 3%, 5%, 11%, 13%, 19%, 21%, 27%, 100% { transform: rotate(0deg); } }
+@keyframes bd-tapped { 0%, 2.8%, 6%, 10.8%, 14%, 18.8%, 22%, 26.8%, 30%, 100% { transform: none; } 4%, 12%, 20%, 28% { transform: translateY(2px); } }
+/* Tab switched mid-focus: the taps come quicker */
+.bd-anim.bd-angry .bd-hands-stick .bd-stick { animation: bd-tap-fast .5s ease-in infinite; }
+@keyframes bd-tap-fast { 0%, 100% { transform: rotate(9deg); } 45%, 60% { transform: rotate(0deg); } }
+.bd-anim.bd-act-adjust .bd-hands-stick .bd-hand-l { animation: bd-adjust 1.2s ease-in-out; }
+.bd-anim.bd-act-adjust .bd-glasses { animation: bd-nudge 1.2s ease-in-out; }
+@keyframes bd-adjust { 0%, 100% { transform: none; } 35%, 65% { transform: translate(22px, -22px) rotate(118deg); } 50% { transform: translate(22px, -24px) rotate(118deg); } }
+@keyframes bd-nudge { 0%, 35%, 65%, 100% { transform: none; } 50% { transform: translateY(-2px); } }
+
 /* Walking: feet alternate, the body rocks */
 .is-walking .bd-foot-l { animation: bd-step .5s ease-in-out infinite; }
 .is-walking .bd-foot-r { animation: bd-step .5s ease-in-out .25s infinite; }
