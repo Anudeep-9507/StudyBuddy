@@ -109,12 +109,12 @@ export function RevisionStudio({ data }: { data: RevisionTableData }) {
         </button>
       </div>
 
-      {/* Add to revision: subject, then its chapters' topics; the subject's schedule is asked for once */}
+      {/* Add to revision: subject, its chapters as dropdowns, then the schedule (the subject's last choice is picked) */}
       <Modal
         open={adding}
         title="Add topics to revision"
         description="Pick a subject and the topics to revise, then how often they come back."
-        size="lg"
+        size="md"
         onClose={() => setAdding(false)}
       >
         <AddToRevision

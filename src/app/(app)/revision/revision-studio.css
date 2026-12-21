@@ -119,49 +119,41 @@
 /* py-10 text-center text-sm font-medium text-ink-muted */
 .rv-table .rv-empty { padding: 40px 16px; text-align: center; font-size: 14px; font-weight: 500; color: var(--ink-muted); }
 
-/* Add to revision: subject, then its chapters and topics as checkboxes. Same card as the add form. */
-.rv-add-form.rv-pick { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
-.rv-pick-top { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
-.rv-pick-subject, .rv-pick-new { display: flex; flex-direction: column; gap: 6px; }
-.rv-pick-subject { min-width: 220px; }
+/* Add to revision (in a modal): subject, its chapters as dropdowns like Syllabus, a new topic, then the schedule. */
+.rv-add-form.rv-pick { display: flex; flex-direction: column; align-items: stretch; gap: 16px; padding: 0; border: 0; border-radius: 0; background: none; }
+.rv-pick-subject, .rv-pick-new, .rv-pick-sched { display: flex; flex-direction: column; gap: 6px; }
 .rv-pick-label { font-size: 11px; line-height: 16px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); }
-.rv-pick-list { display: grid; grid-template-columns: 1fr; gap: 10px; max-height: 340px; overflow-y: auto; padding-right: 4px; }
-@media (min-width: 768px) { .rv-pick-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.rv-pick-empty { margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
-.rv-pick-chapter { margin: 0; min-width: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-200); }
-.rv-pick-chapter-head { padding: 0; width: 100%; }
+.rv-pick-list { display: flex; flex-direction: column; gap: 8px; }
+.rv-pick-empty { margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.rv-chapter { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-100); overflow: hidden; }
+.rv-chapter-head { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: background-color 150ms; }
+.rv-chapter-head:hover { background: color-mix(in srgb, var(--surface-200) 50%, transparent); }
+.rv-chapter-head:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.rv-chapter-head svg { width: 16px; height: 16px; color: var(--ink-muted); flex-shrink: 0; }
+.rv-chapter-name { flex: 1; min-width: 0; font-size: 14px; line-height: 20px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-chapter-count { font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rv-chapter.is-open .rv-chapter-count { color: var(--primary); }
+.rv-chapter-body { border-top: 1px solid var(--border); padding: 6px 14px 8px 40px; }
 .rv-pick-row { display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: 14px; line-height: 20px; color: var(--ink); cursor: pointer; }
 .rv-pick-row input { width: 16px; height: 16px; margin: 0; accent-color: var(--primary); flex-shrink: 0; cursor: inherit; }
 .rv-pick-row.is-in { color: var(--ink-muted); cursor: default; }
-.rv-pick-chapter-name { font-weight: 700; }
-.rv-pick-count { margin-left: auto; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-muted); white-space: nowrap; }
-.rv-pick-topics { list-style: none; margin: 0; padding: 0 0 0 26px; }
-.rv-pick-topics[data-depth="1"] { padding-left: 26px; }
+.rv-pick-all { font-weight: 700; color: var(--ink-muted); }
+.rv-pick-topics { list-style: none; margin: 0; padding: 0; }
+.rv-pick-topics .rv-pick-topics { padding-left: 26px; }
 .rv-pick-tag { margin-left: auto; padding: 0 8px; height: 20px; display: inline-flex; align-items: center; border-radius: var(--radius-pill); background: var(--st-success-tint); color: var(--success); font-size: 11px; line-height: 16px; font-weight: 700; white-space: nowrap; }
 
-/* Revision schedule picker in the add panel: Balanced, Intensive or Custom; the subject's last choice is picked. */
-.rv-pick-sched { display: flex; flex-direction: column; gap: 8px; }
-.rv-sched-options { display: grid; grid-template-columns: 1fr; gap: 10px; }
-@media (min-width: 900px) { .rv-sched-options { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.rv-sched-option, .rv-sched-custom-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: 100%; text-align: left; font: inherit; color: var(--ink); }
-.rv-sched-option { box-sizing: border-box; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-100); cursor: pointer; transition: border-color 150ms, background-color 150ms; }
-div.rv-sched-option { cursor: default; }
-.rv-sched-custom-pick { padding: 0; border: 0; background: none; cursor: pointer; }
+/* Revision schedule: three plain choices; intervals only under Custom. */
+.rv-sched-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.rv-sched-option { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface-100); color: var(--ink); font: inherit; font-size: 13px; line-height: 18px; font-weight: 700; cursor: pointer; transition: border-color 150ms, background-color 150ms, color 150ms; }
 .rv-sched-option:hover { border-color: var(--primary); }
-.rv-sched-option.is-active { border-color: var(--primary); background: var(--primary-tint); box-shadow: 0 0 0 1px var(--primary); }
-.rv-sched-option:focus-visible, .rv-sched-custom-pick:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-.rv-sched-head { display: flex; align-items: center; gap: 8px; }
-.rv-sched-name { font-size: 16px; line-height: 22px; font-weight: 800; }
-.rv-sched-tag { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: var(--radius-pill); background: var(--primary); color: var(--on-primary); font-size: 11px; line-height: 16px; font-weight: 700; }
-.rv-sched-blurb { font-size: 13px; line-height: 18px; color: var(--ink-muted); }
-.rv-sched-days { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
-.rv-sched-day { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: var(--radius-pill); background: var(--surface-200); color: var(--ink); font-size: 12px; line-height: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.rv-sched-option.is-active .rv-sched-day { background: var(--surface-100); }
-.rv-sched-custom { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
-.rv-sched-interval { display: inline-flex; align-items: center; gap: 4px; }
+.rv-sched-option.is-active { border-color: var(--primary); background: var(--primary-tint); color: var(--primary); }
+.rv-sched-option:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.rv-sched-tag { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--primary); color: var(--on-primary); font-size: 10px; line-height: 14px; font-weight: 700; }
+.rv-sched-custom { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rv-sched-interval { display: inline-flex; align-items: center; gap: 2px; }
 .rv-sched-interval label { display: inline-flex; align-items: center; gap: 6px; }
 .rv-sched-interval-label { font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-muted); }
-.rv-field.rv-sched-input { width: 72px; height: 36px; padding: 0 8px; font-variant-numeric: tabular-nums; }
+.rv-field.rv-sched-input { width: 64px; height: 36px; padding: 0 8px; font-variant-numeric: tabular-nums; }
 .rv-sched-remove, .rv-sched-add { display: inline-flex; align-items: center; justify-content: center; border: 0; font: inherit; cursor: pointer; }
 .rv-sched-remove { width: 28px; height: 28px; border-radius: var(--radius-sm); background: none; color: var(--ink-muted); }
 .rv-sched-remove svg { width: 14px; height: 14px; }
@@ -171,13 +163,9 @@ div.rv-sched-option { cursor: default; }
 .rv-sched-add svg { width: 14px; height: 14px; }
 .rv-sched-add:disabled { opacity: 0.5; cursor: default; }
 .rv-sched-error { margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--danger); }
+.rv-pick .rv-add-actions { padding-top: 4px; }
 
 @media (prefers-reduced-motion: reduce) {
   .rv * { transition-duration: 0ms !important; }
 }
 
-/* Add to revision in a modal: the modal is the surface, and its body scrolls instead of the topic list. */
-.sb-modal .rv-add-form.rv-pick { padding: 0; border: 0; border-radius: 0; background: none; }
-.sb-modal .rv-pick-list { max-height: none; overflow: visible; padding-right: 0; }
-.sb-modal .rv-add-actions { position: sticky; bottom: 0; margin: 0 calc(-1 * var(--space-6)) calc(-1 * var(--space-6)); padding: 12px var(--space-6) var(--space-6); background: var(--surface-100); border-top: 1px solid var(--border); }
-@media (max-width: 639px) { .sb-modal .rv-add-actions { margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-4)); padding: 12px var(--space-4) var(--space-4); } }

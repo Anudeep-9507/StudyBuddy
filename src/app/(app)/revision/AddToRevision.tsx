@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { useId, useState, type FormEvent } from "react";
 import { useToaster } from "@/components/study-loop/Toaster";
 import { daysBetween, type ISODate } from "@/lib/study-loop/dates";
 import { addToRevision } from "@/lib/study-loop/server/revision-actions";
-import type { PickableTopic, RevisionTableData } from "@/lib/study-loop/server/revision-table";
+import type { PickableChapter, PickableTopic, RevisionTableData } from "@/lib/study-loop/server/revision-table";
 import { presetFor, SCHEDULE_PRESETS, scheduleError } from "@/lib/study-loop/revision-schedule";
 import { SchedulePicker, type ScheduleChoice } from "./SchedulePicker";
 
@@ -35,6 +36,8 @@ export function AddToRevision({
   const [subjectId, setSubjectId] = useState(initialSubjectId);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [newTopic, setNewTopic] = useState("");
+  // Chapters open like Syllabus: closed until clicked.
+  const [openChapters, setOpenChapters] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
 
   // The schedule starts on the subject's last choice; Balanced the first time.
@@ -47,7 +50,6 @@ export function AddToRevision({
   const [custom, setCustom] = useState<(number | null)[]>(() => defaultsFor(initialSubjectId).custom);
   const [scheduleTouched, setScheduleTouched] = useState(false);
 
-  const subject = data.subjects.find((s) => s.id === subjectId);
   const days = choice === "custom" ? custom : [...(SCHEDULE_PRESETS.find((p) => p.id === choice)?.days ?? [])];
   const scheduleProblem = scheduleError(days);
   const chapters = data.chapters.filter((c) => c.subjectId === subjectId);
@@ -56,6 +58,7 @@ export function AddToRevision({
   const changeSubject = (id: string) => {
     setSubjectId(id);
     setPicked(new Set());
+    setOpenChapters(new Set());
     const d = defaultsFor(id);
     setChoice(d.choice);
     setCustom(d.custom);
@@ -97,8 +100,7 @@ export function AddToRevision({
 
   return (
     <form className="rv-add-form rv-pick" onSubmit={submit} aria-label="Add topics to revision">
-      <div className="rv-pick-top">
-        <label className="rv-pick-subject">
+      <label className="rv-pick-subject">
           <span className="rv-pick-label">Subject</span>
           <select
             name="subject"
@@ -113,44 +115,28 @@ export function AddToRevision({
             ))}
           </select>
         </label>
-      </div>
 
       <div className="rv-pick-list">
         {chapters.length === 0 && (
           <p className="rv-pick-empty">This subject has no chapters yet. Add one in Syllabus, or type a new topic below.</p>
         )}
-        {chapters.map((c) => {
-          const all = flatten(c.topics);
-          const open = all.filter((t) => !t.inRevision);
-          const pickedHere = open.filter((t) => picked.has(t.id)).length;
-          return (
-            <fieldset key={c.id} className="rv-pick-chapter">
-              <legend className="rv-pick-chapter-head">
-                <label className="rv-pick-row rv-pick-chapter-name">
-                  <input
-                    type="checkbox"
-                    disabled={!open.length}
-                    checked={open.length > 0 && pickedHere === open.length}
-                    ref={(el) => {
-                      if (el) el.indeterminate = pickedHere > 0 && pickedHere < open.length;
-                    }}
-                    onChange={(e) =>
-                      toggle(
-                        open.map((t) => t.id),
-                        e.target.checked,
-                      )
-                    }
-                  />
-                  <span>{c.name}</span>
-                  <span className="rv-pick-count">
-                    {all.length === 0 ? "No topics" : `${all.length - open.length}/${all.length} in revision`}
-                  </span>
-                </label>
-              </legend>
-              <TopicList topics={c.topics} picked={picked} toggle={toggle} depth={0} />
-            </fieldset>
-          );
-        })}
+        {chapters.map((c) => (
+          <ChapterPick
+            key={c.id}
+            chapter={c}
+            expanded={openChapters.has(c.id)}
+            onToggle={() =>
+              setOpenChapters((o) => {
+                const next = new Set(o);
+                if (next.has(c.id)) next.delete(c.id);
+                else next.add(c.id);
+                return next;
+              })
+            }
+            picked={picked}
+            toggle={toggle}
+          />
+        ))}
       </div>
 
       <label className="rv-pick-new">
@@ -166,7 +152,7 @@ export function AddToRevision({
       </label>
 
       <div className="rv-pick-sched">
-        <span className="rv-pick-label">Revision schedule{subject ? ` for ${subject.name}` : ""}</span>
+        <span className="rv-pick-label">Revision schedule</span>
         <SchedulePicker
           choice={choice}
           custom={custom}
@@ -190,6 +176,67 @@ export function AddToRevision({
       </div>
 
     </form>
+  );
+}
+
+/** A chapter as a dropdown, like Syllabus: its name and how many topics are in revision; open to pick topics. */
+function ChapterPick({
+  chapter,
+  expanded,
+  onToggle,
+  picked,
+  toggle,
+}: {
+  chapter: PickableChapter;
+  expanded: boolean;
+  onToggle: () => void;
+  picked: Set<string>;
+  toggle: (ids: string[], on: boolean) => void;
+}) {
+  const bodyId = useId();
+  const all = flatten(chapter.topics);
+  const open = all.filter((t) => !t.inRevision);
+  const pickedHere = open.filter((t) => picked.has(t.id)).length;
+  const Chevron = expanded ? ChevronDown : ChevronRight;
+  return (
+    <div className={expanded ? "rv-chapter is-open" : "rv-chapter"}>
+      <button type="button" className="rv-chapter-head" aria-expanded={expanded} aria-controls={bodyId} onClick={onToggle}>
+        <Chevron aria-hidden="true" />
+        <span className="rv-chapter-name">{chapter.name}</span>
+        <span className="rv-chapter-count">
+          {pickedHere > 0 ? `${pickedHere} picked` : all.length === 0 ? "No topics" : `${all.length - open.length}/${all.length} in revision`}
+        </span>
+      </button>
+      {expanded && (
+        <div className="rv-chapter-body" id={bodyId}>
+          {all.length === 0 ? (
+            <p className="rv-pick-empty">No topics yet. Add them in Syllabus.</p>
+          ) : (
+            <>
+              {open.length > 1 && (
+                <label className="rv-pick-row rv-pick-all">
+                  <input
+                    type="checkbox"
+                    checked={pickedHere === open.length}
+                    ref={(el) => {
+                      if (el) el.indeterminate = pickedHere > 0 && pickedHere < open.length;
+                    }}
+                    onChange={(e) =>
+                      toggle(
+                        open.map((t) => t.id),
+                        e.target.checked,
+                      )
+                    }
+                  />
+                  <span>Select all</span>
+                </label>
+              )}
+              <TopicList topics={chapter.topics} picked={picked} toggle={toggle} depth={0} />
+            </>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
