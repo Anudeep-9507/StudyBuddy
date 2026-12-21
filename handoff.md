@@ -94,10 +94,12 @@ npm run build
 
 Behaviour to preserve:
 
-- Finishing a topic schedules revisions 1, 3, 7 and 21 days later. Topics finished under the older ladder keep their
-  five rounds.
+- Finishing a topic in Syllabus does not schedule revisions. Topics are added to revision only from the Revision page
+  (Add Topic: pick a subject, then its chapters' topics). The first time a subject is added, the student picks its
+  schedule: Balanced (Day 1, 3, 7, 14, 30, recommended), Intensive (Day 1, 2, 4, 7, 14) or Custom intervals. It is
+  stored on `subjects.revision_ladder` (Anudeep, 21 Dec 2026).
 - Rounds are completed in order. A shaky result brings the next round to tomorrow.
-- Un-marking a topic removes its open rounds and keeps the completed ones.
+- Un-marking a topic in Syllabus leaves its revision rounds alone.
 - Changing the usual daily goal does not rewrite past days or the streak.
 - A break stops the focus clock. When it ends an alarm rings and the timer waits for Resume, so rest is never logged as focus.
 - Restart starts over the clock on show; finished Pomodoro blocks stay logged. It asks first if a minute or more would be lost.

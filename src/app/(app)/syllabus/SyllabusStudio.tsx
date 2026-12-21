@@ -118,7 +118,7 @@ export function SyllabusStudio({ subjects, today }: { subjects: SyllabusSubject[
       toaster.show({
         tone: "success",
         title: `${topic.name} mastered.`,
-        body: res.firstDueOn ? `Next revision ${relativeDay(res.firstDueOn, today)}.` : "All its revisions are already done.",
+        body: res.firstDueOn ? `Next revision ${relativeDay(res.firstDueOn, today)}.` : "Add it to revision from the Revision page when you\u2019re ready.",
         action: (
           <Button
             size="sm"
@@ -140,7 +140,7 @@ export function SyllabusStudio({ subjects, today }: { subjects: SyllabusSubject[
     toaster.show({
       tone: "success",
       title: `${topic.name} moved back to To Study.`,
-      body: "Its open revisions are removed. Revisions you\u2019ve done are kept.",
+      body: "Its revisions on the Revision page are kept.",
     });
   };
 
@@ -243,7 +243,7 @@ export function SyllabusStudio({ subjects, today }: { subjects: SyllabusSubject[
           {!active ? (
             <div className="sy-card sy-empty">
               <h2>Your syllabus will appear here</h2>
-              <p>Add a subject, then its chapters and topics. Click a topic circle as you start it and again when you&rsquo;ve mastered it; mastering a topic schedules its revisions.</p>
+              <p>Add a subject, then its chapters and topics. Click a topic circle as you start it and again when you&rsquo;ve mastered it. Add topics to revision from the Revision page.</p>
               <button type="button" className="sy-btn sy-btn-primary sy-btn-lg" onClick={() => setAddingSubject(true)}>
                 <Plus aria-hidden="true" />
                 Add Subject

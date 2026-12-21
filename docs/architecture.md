@@ -152,7 +152,8 @@ and is published to Realtime.
 | --- | --- | --- |
 | `find_profile_by_username(text)` | this migration set | look up one person to befriend |
 | `join_group(text)` | this migration set | join a group by invite code, respecting its size |
-| `start_topic`, `complete_topic`, `uncomplete_topic`, `complete_revision`, `uncomplete_revision` | study loop | mark done and schedule or shift revisions atomically |
+| `start_topic`, `complete_topic`, `uncomplete_topic` | study loop | topic progress in the syllabus (no revisions) |
+| `set_revision_schedule`, `add_to_revision`, `complete_revision`, `uncomplete_revision` | study loop | a subject's revision schedule; schedule or shift revision rounds atomically |
 
 ## Decisions left for later phases
 

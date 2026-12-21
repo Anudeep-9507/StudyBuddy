@@ -2,9 +2,10 @@
 
 import { refresh, revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { scheduleError } from "../revision-schedule";
 import type { ActionResult } from "./actions";
 
-/** Server Actions for the Revision table: tick or un-tick a spaced rep, and add a topic you've just learned. */
+/** Server Actions for the Revision table: tick or un-tick a spaced rep, and add topics to revision. */
 
 const TRY_AGAIN = "That didn\u2019t save. Check your connection and try again.";
 const OURS = ["P0002", "23514", "22023", "42501"];
@@ -47,27 +48,48 @@ async function chapterFor(supabase: Awaited<ReturnType<typeof createClient>>, su
   return made.data?.id ?? null;
 }
 
-/** Add a sub-topic learned today: it joins the syllabus as done, and its revision rounds are planned. */
-export async function addRevisionTopic(subjectId: string, rawName: string, rawNote: string): Promise<ActionResult<{ topicId: string }>> {
-  const name = rawName.trim();
-  const note = rawNote.trim();
-  if (!name) return { ok: false, error: "Give the sub-topic a name." };
-  if (name.length > 160) return { ok: false, error: "Keep the name under 160 characters." };
-  if (note.length > 140) return { ok: false, error: "Keep the note under 140 characters." };
+export interface AddToRevisionInput {
+  subjectId: string;
+  /** Syllabus topics to add. */
+  topicIds: string[];
+  /** A topic that isn't in the syllabus yet: it joins the subject's first chapter. */
+  newTopic?: string;
+  /** The subject's revision schedule, when the student is picking it now. */
+  schedule?: number[];
+}
+
+/**
+ * Adds topics to revision. Their rounds follow the subject's schedule, saved first when the student just picked
+ * it, and start today. Topics already in revision are left as they are.
+ */
+export async function addToRevision(input: AddToRevisionInput): Promise<ActionResult<{ added: number; firstDueOn: string | null }>> {
+  const { subjectId, schedule } = input;
+  const newTopic = input.newTopic?.trim() ?? "";
+  if (newTopic.length > 160) return { ok: false, error: "Keep the topic name under 160 characters." };
+  if (schedule) {
+    const problem = scheduleError(schedule);
+    if (problem) return { ok: false, error: problem };
+  }
+  const topicIds = [...new Set(input.topicIds)];
+  if (!topicIds.length && !newTopic) return { ok: false, error: "Pick at least one topic to revise." };
 
   const supabase = await createClient();
-  const chapterId = await chapterFor(supabase, subjectId);
-  if (!chapterId) return { ok: false, error: TRY_AGAIN };
+  if (schedule) {
+    const { error } = await supabase.rpc("set_revision_schedule", { p_subject_id: subjectId, p_ladder: schedule });
+    if (error) return fail(error);
+  }
 
-  const topic = await supabase
-    .from("topics")
-    .insert({ chapter_id: chapterId, name, note: note || null })
-    .select("id")
-    .single();
-  if (topic.error || !topic.data) return fail(topic.error);
+  if (newTopic) {
+    const chapterId = await chapterFor(supabase, subjectId);
+    if (!chapterId) return { ok: false, error: TRY_AGAIN };
+    const topic = await supabase.from("topics").insert({ chapter_id: chapterId, name: newTopic }).select("id").single();
+    if (topic.error || !topic.data) return fail(topic.error);
+    topicIds.push(topic.data.id);
+  }
 
-  const { error } = await supabase.rpc("complete_topic", { p_topic_id: topic.data.id });
-  if (error) return fail(error);
+  const { data, error } = await supabase.rpc("add_to_revision", { p_topic_ids: topicIds });
+  if (error || !data) return fail(error);
+  const r = data as { added: number; first_due_on: string | null };
   refreshStudy();
-  return { ok: true, topicId: topic.data.id };
+  return { ok: true, added: r.added, firstDueOn: r.first_due_on };
 }

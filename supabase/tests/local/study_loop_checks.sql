@@ -40,39 +40,56 @@ insert into topics (id, chapter_id, name) values
   ('3d000000-0000-0000-0000-000000000001', '2d000000-0000-0000-0000-000000000001', 'Enthalpy'),
   ('3d000000-0000-0000-0000-000000000002', '2d000000-0000-0000-0000-000000000001', 'Hess''s law');
 
--- Mark done: five rounds on the default ladder from Dev's today.
+-- Mark done: the topic becomes studied, but no revisions are scheduled.
 select pg_temp.check(
   (select (r ->> 'already_studied')::boolean = false
-      and (r ->> 'rounds')::int = 5
-      and (r ->> 'first_due_on')::date = private.user_today(auth.uid()) + 1
+      and (r ->> 'rounds')::int = 0
+      and r -> 'first_due_on' = 'null'::jsonb
    from complete_topic('3d000000-0000-0000-0000-000000000001') r),
-  'complete_topic schedules 5 rounds, first tomorrow');
+  'complete_topic schedules no revisions');
+select pg_temp.check(
+  (select status = 'studied' and studied_at is not null
+   from topics where id = '3d000000-0000-0000-0000-000000000001'),
+  'topic becomes studied');
+select pg_temp.check(
+  (select (r ->> 'already_studied')::boolean
+   from complete_topic('3d000000-0000-0000-0000-000000000001') r),
+  'second complete_topic reports already studied');
+
+-- Adding to revision needs the subject's schedule first.
+select pg_temp.fails($$select add_to_revision(array['3d000000-0000-0000-0000-000000000001'::uuid])$$,
+  'add_to_revision refuses a subject without a schedule');
+select pg_temp.fails($$select set_revision_schedule('1d000000-0000-0000-0000-000000000001', '{3,1}')$$,
+  'schedule days must increase');
+select pg_temp.fails($$select set_revision_schedule('1d000000-0000-0000-0000-000000000001', '{}')$$,
+  'schedule needs at least one day');
+select pg_temp.fails($$select set_revision_schedule('1d000000-0000-0000-0000-000000000001', '{0,2}')$$,
+  'schedule days start at Day 1');
+select set_revision_schedule('1d000000-0000-0000-0000-000000000001', '{1,3,7,14,30}');
+
+-- Added to revision: five rounds on the subject's schedule from Dev's today.
+select pg_temp.check(
+  (select (r ->> 'added')::int = 1
+      and (r ->> 'first_due_on')::date = private.user_today(auth.uid()) + 1
+   from add_to_revision(array['3d000000-0000-0000-0000-000000000001'::uuid]) r),
+  'add_to_revision schedules the topic, first round tomorrow');
 select pg_temp.check(
   (select array_agg(due_on - private.user_today(auth.uid()) order by round) = '{1,3,7,14,30}'
      and bool_and(total_rounds = 5)
    from revisions where topic_id = '3d000000-0000-0000-0000-000000000001'),
   'rounds fall 1, 3, 7, 14 and 30 days out');
 select pg_temp.check(
-  (select status = 'studied' and studied_at is not null
-   from topics where id = '3d000000-0000-0000-0000-000000000001'),
-  'topic becomes studied');
+  (select (r ->> 'added')::int = 0 from add_to_revision(array['3d000000-0000-0000-0000-000000000001'::uuid]) r)
+  and (select count(*) = 5 from revisions where topic_id = '3d000000-0000-0000-0000-000000000001'),
+  'adding again changes nothing');
 
--- Idempotent.
-select pg_temp.check(
-  (select (r ->> 'already_studied')::boolean
-   from complete_topic('3d000000-0000-0000-0000-000000000001') r),
-  'second complete_topic reports already studied');
-select pg_temp.check(
-  (select count(*) = 5 from revisions where topic_id = '3d000000-0000-0000-0000-000000000001'),
-  'no duplicate rounds');
-
--- Undo, then mark done again.
+-- Un-marking in the syllabus leaves revisions alone.
 select uncomplete_topic('3d000000-0000-0000-0000-000000000001');
 select pg_temp.check(
   (select status = 'not_started' and studied_at is null
    from topics where id = '3d000000-0000-0000-0000-000000000001')
-  and not exists (select 1 from revisions where topic_id = '3d000000-0000-0000-0000-000000000001'),
-  'uncomplete_topic resets the topic and removes open rounds');
+  and (select count(*) = 5 from revisions where topic_id = '3d000000-0000-0000-0000-000000000001'),
+  'uncomplete_topic resets the topic and keeps its rounds');
 select complete_topic('3d000000-0000-0000-0000-000000000001');
 
 -- Rounds go in order.
@@ -137,36 +154,25 @@ select pg_temp.check(
       where topic_id = '3d000000-0000-0000-0000-000000000001' and round = 5)) r),
   'final round reports no next round');
 
--- Un-marking keeps revised rounds; marking done again continues after them.
+-- A topic added to revision before it was studied becomes studied.
 insert into topics (id, chapter_id, name) values
   ('3d000000-0000-0000-0000-000000000003', '2d000000-0000-0000-0000-000000000001', 'Bond enthalpy');
-select complete_topic('3d000000-0000-0000-0000-000000000003');
-select complete_revision((select id from revisions
-  where topic_id = '3d000000-0000-0000-0000-000000000003' and round = 1));
-select uncomplete_topic('3d000000-0000-0000-0000-000000000003');
+select add_to_revision(array['3d000000-0000-0000-0000-000000000003'::uuid]);
 select pg_temp.check(
-  (select array_agg(round order by round) = '{1}' and bool_and(completed_at is not null)
-   from revisions where topic_id = '3d000000-0000-0000-0000-000000000003')
-  and (select status = 'not_started' from topics where id = '3d000000-0000-0000-0000-000000000003'),
-  'uncomplete keeps revised rounds, drops open ones');
-select pg_temp.check(
-  (select (r ->> 'first_due_on')::date = private.user_today(auth.uid()) + 2
-   from complete_topic('3d000000-0000-0000-0000-000000000003') r),
-  'marking done again continues at round 2, gap kept');
-select pg_temp.check(
-  (select array_agg(round order by round) = '{2,3,4,5}'
-   from revisions where topic_id = '3d000000-0000-0000-0000-000000000003' and completed_at is null)
-  and (select status = 'revised' from topics where id = '3d000000-0000-0000-0000-000000000003'),
-  'rounds 2 to 5 scheduled and topic shows revised');
+  (select status = 'studied' and studied_at is not null from topics where id = '3d000000-0000-0000-0000-000000000003'),
+  'add_to_revision marks an unstudied topic studied');
 
--- A custom ladder is honoured.
-update profiles set revision_ladder = '{2,5}' where id = auth.uid();
-select complete_topic('3d000000-0000-0000-0000-000000000002');
+-- A custom schedule is honoured; topics already in revision keep theirs.
+select set_revision_schedule('1d000000-0000-0000-0000-000000000001', '{2,5}');
+select add_to_revision(array['3d000000-0000-0000-0000-000000000002'::uuid]);
 select pg_temp.check(
   (select array_agg(due_on - private.user_today(auth.uid()) order by round) = '{2,5}'
      and bool_and(total_rounds = 2)
    from revisions where topic_id = '3d000000-0000-0000-0000-000000000002'),
-  'custom ladder used');
+  'custom schedule used');
+select pg_temp.check(
+  (select count(*) = 5 from revisions where topic_id = '3d000000-0000-0000-0000-000000000003'),
+  'earlier topics keep their rounds');
 
 -- In progress: started but not studied, so no revisions until marked done.
 insert into topics (id, chapter_id, name) values
@@ -196,6 +202,10 @@ select pg_temp.fails($$select complete_topic('3d000000-0000-0000-0000-0000000000
   'Asha cannot complete Dev''s topic');
 select pg_temp.fails($$select uncomplete_topic('3d000000-0000-0000-0000-000000000002')$$,
   'Asha cannot undo Dev''s topic');
+select pg_temp.fails($$select set_revision_schedule('1d000000-0000-0000-0000-000000000001', '{1,2}')$$,
+  'Asha cannot change Dev''s schedule');
+select pg_temp.fails($$select add_to_revision(array['3d000000-0000-0000-0000-000000000004'::uuid])$$,
+  'Asha cannot add Dev''s topic to revision');
 select pg_temp.fails($$select start_topic('3d000000-0000-0000-0000-000000000002')$$,
   'Asha cannot start Dev''s topic');
 select pg_temp.fails(
@@ -208,6 +218,8 @@ begin;
 set local role anon;
 select pg_temp.fails($$select complete_topic('3d000000-0000-0000-0000-000000000002')$$,
   'anon cannot call complete_topic');
+select pg_temp.fails($$select add_to_revision(array['3d000000-0000-0000-0000-000000000002'::uuid])$$,
+  'anon cannot call add_to_revision');
 commit;
 
 \o
