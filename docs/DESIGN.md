@@ -506,7 +506,7 @@ Wire `distracted` and `back` to the page's `visibilitychange` event while a focu
 
 **Speech bubbles:** `surface-100` with a `border`, 16px radius, `shadow-raised`, 14/20 600 text, max 220px wide, a tail pointing at Buddy, positioned above him and kept inside the stage. Shown for 2.6s plus 45ms per character, one at a time, and mirrored to a polite live region for screen readers.
 
-**Placement:** perched on the top edge of the focus slab on Today (72px, focused and silent while the timer runs); beside the timer in a full-screen focus session; roaming along the bottom edge on other screens (a stage no taller than 160px that never covers controls); still, at 96px, in empty states and onboarding.
+**Placement:** perched on the top edge of the focus slab on Today (72px, focused and silent while the timer runs); beside the timer in a full-screen focus session; roaming along the bottom edge on other screens (a stage no taller than 160px that never covers controls); still, at 96px, in empty states and on the sign-in screens; at 240px (104px on phones) on the welcome screens, where he stands behind a sketchpad, writes the answers down and reacts to each one (`src/app/welcome`; Anudeep, 22 Dec 2026); at 84px (112px at its start and end) on the tour, where he flies to each part of the app and stands on the card that explains it (`src/components/tour`; Anudeep, 22 Dec 2026).
 
 **Personality rules:**
 

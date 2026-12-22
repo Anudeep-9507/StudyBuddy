@@ -36,7 +36,8 @@ const OPEN = (
     <rect className="bd-mitt" x={-6.4} y={5} width={12.8} height={5.2} rx={2.6} />
   </>
 );
-const FIST = (
+/** Also holds the pencil on the welcome screens. */
+export const FIST = (
   <>
     <path className="bd-mitt" d="M-5 6.4 C-7.4 4 -8.2 .6 -7.6 -2.6 C-6.9 -6.4 -3.8 -8 .2 -8 C4.6 -8 7.6 -6 7.9 -2 C8.1 1.2 7.2 4.4 5 6.4 Z" />
     <path className="bd-mitt-shade" d="M5 -6 C6.8 -4.8 7 -2.6 6.8 -.8 C6.6 1.8 5.8 4 4.4 5.4 L2.2 5.4 C5 2.4 6 -2 5 -6 Z" />

@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { authErrorMessage } from "@/lib/auth/messages";
 import { safeNext } from "@/lib/auth/paths";
+import { landingPath } from "@/lib/onboarding/server/landing";
 import { createClient } from "@/lib/supabase/server";
 
 export interface AuthFormState {
@@ -60,7 +61,7 @@ export async function signIn(_prev: AuthFormState, form: FormData): Promise<Auth
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { email, error: authErrorMessage(error) };
 
-  redirect(safeNext(text(form, "next")));
+  redirect(await landingPath(supabase, safeNext(text(form, "next"))));
 }
 
 export async function sendSignInLink(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
@@ -105,7 +106,7 @@ export async function signUp(_prev: AuthFormState, form: FormData): Promise<Auth
   if (error) return { email, name, error: authErrorMessage(error) };
 
   // With email confirmation off, Supabase signs the user in straight away.
-  if (data.session) redirect("/today");
+  if (data.session) redirect("/welcome");
   return { sentTo: email };
 }
 

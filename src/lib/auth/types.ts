@@ -6,4 +6,6 @@ export interface Viewer {
   avatarUrl?: string;
   timezone: string;
   dailyGoalMinutes: number;
+  /** Signed in for the first time: the welcome screens come before the app. */
+  needsOnboarding: boolean;
 }

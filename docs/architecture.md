@@ -25,6 +25,8 @@ revisions) are Postgres functions called with `rpc()`.
 
 ```
 src/app/(auth)/        sign-in, sign-up, forgot-password, update-password and their server actions
+src/app/welcome/       the first-run questions, before the app
+src/components/tour/   Buddy's one-minute tour, over the app
 src/app/auth/confirm/  where links in auth emails land
 src/app/(app)/         today, syllabus, revision, calendar, rooms, settings
 src/components/        the ported design-system kit and the shell

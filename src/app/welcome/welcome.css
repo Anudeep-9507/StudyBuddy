@@ -1,0 +1,174 @@
+/* The welcome screens: Buddy and his sketchpad on the left, one question at a time on the right. */
+.ob { --b: 240px; display: grid; grid-template-columns: minmax(400px, 5fr) 7fr; min-height: 100dvh; background: var(--st-canvas); color: var(--ink); position: relative; }
+.ob-top { position: absolute; inset: 0 0 auto; z-index: 3; display: flex; align-items: center; justify-content: space-between; padding: 24px 32px; pointer-events: none; }
+.ob-top > * { pointer-events: auto; }
+
+/* ---------- Buddy's side ---------- */
+.ob-left { position: sticky; top: 0; height: 100dvh; display: grid; place-items: center; padding: 88px 24px 32px; box-sizing: border-box; }
+.ob-scene { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+.ob-bubble { position: relative; margin: 0; box-sizing: border-box; max-width: 320px; min-height: 52px; padding: 14px 18px; background: var(--surface-100); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow-card); font-size: 16px; line-height: 24px; font-weight: 700; text-align: center; text-wrap: balance; animation: ob-pop 260ms cubic-bezier(.3, 1.4, .5, 1); }
+.ob-bubble::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 12px; height: 12px; margin-left: -6px; background: inherit; border: solid var(--border); border-width: 0 1px 1px 0; transform: rotate(45deg); }
+.ob-figure { position: relative; width: 340px; display: flex; flex-direction: column; align-items: center; }
+.ob-buddy { padding: 0; border: 0; background: none; cursor: pointer; border-radius: var(--radius-lg); -webkit-tap-highlight-color: transparent; }
+.ob-buddy:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.ob-buddy .bd { width: var(--b); height: var(--b); }
+
+/* The pad covers his feet, so he looks over the top of it. Paper stays paper in the dark, like his pages. */
+.ob-pad { --paper: #fffdf6; --rule: #dbe6f5; --lead: #22355a; position: relative; width: 100%; margin-top: calc(var(--b) * -0.13); padding: 42px 22px 18px 26px; box-sizing: border-box; background: var(--paper); border-radius: 14px; box-shadow: var(--shadow-raised), 6px 7px 0 -1px color-mix(in srgb, var(--buddy-body) 38%, var(--st-canvas)); transform: rotate(-1.5deg); }
+.is-writing .ob-pad { animation: ob-jiggle 420ms ease-in-out infinite; }
+.ob-pad-rings { position: absolute; left: 20px; right: 20px; top: -7px; height: 20px; background: radial-gradient(circle at 50% 15px, var(--lead) 0 3px, transparent 3.6px) 0 0 / 28px 20px, linear-gradient(90deg, transparent 12px, var(--buddy-shade) 12px 16px, transparent 16px) 0 0 / 28px 14px no-repeat; background-repeat: repeat-x; }
+.ob-pad-lines { min-height: 216px; }
+.ob-note { display: flex; align-items: baseline; gap: 10px; height: 35px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+.ob-note-label { flex: none; width: 66px; font-size: 12px; font-weight: 700; color: #5a6d8c; }
+.ob-note-text { font-family: var(--font-pencil), cursive; font-size: 25px; line-height: 34px; font-weight: 600; color: var(--lead); }
+.ob-note.is-goal .ob-note-text { text-decoration: underline 3px var(--buddy-spark); text-underline-offset: 4px; }
+.ob-caret { display: inline-block; width: 1px; height: 24px; vertical-align: middle; }
+
+.ob-grip { position: absolute; left: -16px; top: 14px; width: calc(var(--b) * 0.2); height: calc(var(--b) * 0.2); overflow: visible; }
+.ob-pencil { position: absolute; left: 0; top: 0; transition: transform 70ms linear; }
+.ob-pencil svg { position: absolute; left: 0; bottom: 0; width: calc(var(--b) * 0.5); height: calc(var(--b) * 0.5); overflow: visible; transform-origin: 0 100%; transform: rotate(8deg); transition: transform 200ms ease-out; }
+.is-writing .ob-pencil svg { animation: ob-scribble 180ms ease-in-out infinite alternate; }
+.ob-pencil-wood { fill: var(--buddy-spark); stroke: var(--buddy-face); stroke-width: 1.2; }
+.ob-pencil-tip { fill: #f6dfb8; stroke: var(--buddy-face); stroke-width: 1.2; stroke-linejoin: round; }
+.ob-pencil-lead { fill: var(--buddy-face); }
+.ob-pencil-rubber { fill: #f29a9a; stroke: var(--buddy-face); stroke-width: 1.2; }
+/* When he waves or cheers, his mittens leave the pad. */
+.ob-grip, .ob-pencil { opacity: 0; transition-property: transform, opacity; transition-duration: 70ms, 160ms; }
+.has-hands-on .ob-grip, .has-hands-on .ob-pencil { opacity: 1; }
+
+/* ---------- The questions ---------- */
+.ob-right { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 88px 48px 48px; background: var(--surface-100); border-radius: 40px 0 0 40px; overflow: hidden; min-width: 0; }
+.ob-progress, .ob-step { width: 100%; max-width: 560px; }
+.ob-progress { display: flex; gap: 8px; margin-bottom: 40px; }
+.ob-progress span { flex: 1; height: 8px; border-radius: var(--radius-pill); background: var(--primary-tint); overflow: hidden; }
+.ob-progress span::before { content: ""; display: block; width: 0; height: 100%; border-radius: inherit; background: var(--primary); transition: width 500ms cubic-bezier(.2, .9, .3, 1); }
+.ob-progress .is-now::before { width: 35%; }
+.ob-progress .is-done::before { width: 100%; }
+.ob-step { display: flex; flex-direction: column; animation: ob-in-right 320ms cubic-bezier(.2, .8, .3, 1); }
+.ob-step.is-back { animation-name: ob-in-left; }
+.ob-title { margin: 0; font: var(--text-display); letter-spacing: -0.5px; text-wrap: balance; overflow-wrap: anywhere; }
+.ob-title:focus { outline: none; }
+.ob-lead { margin: 8px 0 28px; font: var(--text-body); color: var(--ink-muted); overflow-wrap: anywhere; }
+.ob-input { width: 100%; box-sizing: border-box; height: 56px; padding: 0 18px; border-radius: var(--radius-md); font-size: 18px; font-weight: 600; }
+[data-theme="dark"] .ob-input { color-scheme: dark; }
+.ob-input::placeholder { font-weight: 500; }
+.ob-fields { display: flex; flex-direction: column; gap: 20px; }
+
+.ob-choices { display: grid; gap: 10px; }
+.ob-choice { position: relative; display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 8px 18px; box-sizing: border-box; border: 2px solid var(--border); border-radius: 16px; background: var(--surface-100); cursor: pointer; transition: border-color 150ms, background-color 150ms, transform 150ms; -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) { .ob-choice:hover { border-color: var(--sky); transform: translateX(4px); } }
+.ob-choice:active { transform: scale(.985); }
+.ob-choice input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.ob-choice:has(input:checked) { border-color: var(--primary); background: var(--primary-tint); }
+.ob-choice:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+.ob-choice-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-md); background: var(--primary-tint); color: var(--primary); }
+.ob-choice:has(input:checked) .ob-choice-icon { background: var(--surface-100); }
+.ob-choice-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ob-choice-title { font: var(--text-body-strong); }
+.ob-choice-detail { font: var(--text-caption); color: var(--ink-muted); }
+.ob-choice-check { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--primary); color: var(--on-primary); opacity: 0; transform: scale(.4); }
+.ob-choice:has(input:checked) .ob-choice-check { opacity: 1; transform: none; transition: transform 260ms cubic-bezier(.3, 1.8, .5, 1), opacity 100ms; }
+
+.ob-add { display: flex; gap: 10px; }
+.ob-add .ob-input { flex: 1; min-width: 0; }
+.ob-add-btn { height: 56px; padding: 0 20px; }
+.ob-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
+.ob-tag { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 40px; padding: 0 14px; box-sizing: border-box; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface-100); color: var(--ink-muted); font: inherit; font-size: 14px; font-weight: 600; }
+button.ob-tag { cursor: pointer; }
+button.ob-tag:hover { border-color: var(--primary); color: var(--primary); }
+.ob-tag.is-mine { padding-right: 6px; border-color: transparent; background: var(--primary-tint); color: var(--ink); animation: ob-pop 260ms cubic-bezier(.3, 1.6, .5, 1); }
+.ob-tag span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ob-tag.is-mine button { display: grid; place-items: center; flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-muted); cursor: pointer; }
+.ob-tag.is-mine button:hover { background: var(--surface-100); color: var(--ink); }
+button.ob-tag:focus-visible, .ob-tag button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.ob-compare { display: grid; gap: 10px; margin: 20px 0 0; }
+.ob-compare > div { display: grid; grid-template-columns: 76px 1fr; align-items: center; font: var(--text-caption); }
+.ob-compare dt { color: var(--ink-muted); }
+.ob-compare dd { display: flex; align-items: center; gap: 12px; margin: 0; }
+.ob-bar { flex: 1; height: 10px; border-radius: var(--radius-pill); background: var(--surface-200); overflow: hidden; }
+.ob-bar span { display: block; height: 100%; border-radius: inherit; background: var(--ink-muted); transition: width 600ms cubic-bezier(.2, .9, .3, 1); }
+.ob-bar-value { width: 88px; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+.ob-compare .is-goal .ob-bar span { background: var(--primary); }
+.ob-compare .is-goal :is(dt, .ob-bar-value) { color: var(--primary); }
+
+.ob-error { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--danger); }
+.ob-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 28px; }
+.ob-actions .sb-btn { height: 44px; }
+.ob-actions .ob-next { height: 56px; border-radius: 16px; font-size: 17px; }
+
+/* ---------- The pay-off ---------- */
+.ob-sum { padding: 24px 24px 16px; border-radius: var(--st-radius-xl); background: var(--st-canvas); }
+.ob-sum-hours { margin: 0; font-size: 64px; line-height: 64px; font-weight: 800; letter-spacing: -2px; color: var(--primary); font-variant-numeric: tabular-nums; }
+.ob-sum-hours small { font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0; color: var(--ink); }
+.ob-sum-gain { margin: 6px 0 0; font: var(--text-body-strong); }
+.ob-climb { display: block; width: 100%; height: auto; margin-top: 4px; overflow: visible; }
+.ob-climb path { fill: none; }
+.ob-climb-base { stroke: var(--sky); stroke-width: 1; opacity: .6; }
+.ob-climb .ob-climb-area { fill: var(--primary); opacity: .1; animation: ob-fade 900ms 700ms ease-out backwards; }
+.ob-climb-now { stroke: var(--ink-muted); stroke-width: 2.5; stroke-dasharray: 2 7; stroke-linecap: round; }
+.ob-climb-label { font: 600 13px/18px var(--font-sans); fill: var(--ink-muted); }
+.ob-climb-goal { stroke: var(--primary); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1; animation: ob-draw 1500ms cubic-bezier(.3, 0, .2, 1); }
+.ob-climb-flag { transform-box: fill-box; transform-origin: center; animation: ob-pop 360ms 1300ms cubic-bezier(.3, 1.8, .5, 1) backwards; }
+.ob-climb-flag circle { fill: var(--streak); }
+.ob-climb-flag path { fill: none; stroke: var(--on-streak); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.ob-climb-ends { display: flex; justify-content: space-between; margin-top: 8px; font: var(--text-caption); color: var(--ink-muted); }
+.ob-how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin: 24px 0 0; padding: 0; list-style: none; }
+.ob-how li { font-size: 14px; line-height: 20px; color: var(--ink-muted); }
+.ob-how li > .sb-icon { color: var(--primary); margin-bottom: 6px; }
+.ob-how li:last-child > .sb-icon { color: var(--streak); }
+.ob-how strong { display: block; color: var(--ink); }
+/* The step's own animation would otherwise trap the confetti inside it. */
+.ob-step:has(.bd-confetti) { animation: none; }
+
+@keyframes ob-pop { from { opacity: 0; transform: scale(.85) translateY(6px); } }
+@keyframes ob-in-right { from { opacity: 0; transform: translateX(40px); } }
+@keyframes ob-in-left { from { opacity: 0; transform: translateX(-40px); } }
+@keyframes ob-scribble { from { transform: rotate(3deg); } to { transform: rotate(-7deg) translateY(-2px); } }
+@keyframes ob-jiggle { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(-1.1deg) translateY(1px); } }
+@keyframes ob-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes ob-fade { from { opacity: 0; } }
+
+@media (max-height: 800px) and (min-width: 901px) {
+  .ob { --b: 190px; }
+  .ob-title { font-size: 34px; line-height: 42px; }
+  .ob-progress { margin-bottom: 28px; }
+  .ob-lead { margin-bottom: 20px; }
+  .ob-choice { min-height: 54px; padding-block: 5px; }
+  .ob-right { padding: 72px 48px 28px; }
+  .ob-actions { margin-top: 20px; }
+}
+
+/* Phones and small tablets: Buddy and his line on top, the pad showing just the note he is writing. */
+@media (max-width: 900px) {
+  .ob { --b: 104px; display: flex; flex-direction: column; }
+  .ob-top { position: static; padding: 14px 20px 0; }
+  .ob-left { position: static; height: auto; display: block; padding: 10px 20px 18px; }
+  .ob-scene { flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 18px; max-width: 560px; margin: 0 auto; }
+  .ob-bubble { flex: 1; min-height: 0; max-width: none; padding: 12px 14px; font-size: 15px; line-height: 21px; text-align: left; }
+  .ob-bubble::after { left: -7px; bottom: 50%; margin: 0 0 -6px; border-width: 0 0 1px 1px; }
+  .ob-figure { flex: none; width: 168px; }
+  .ob-pad { padding: 14px 10px 5px 14px; border-radius: 10px; }
+  .ob-pad-rings { left: 10px; right: 10px; top: -8px; }
+  .ob-pad-lines { min-height: 0; overflow: hidden; }
+  .ob-note { display: none; }
+  .ob-note.is-active { display: flex; height: 26px; border: 0; }
+  .ob-note-label { display: none; }
+  .ob-note-text { font-size: 17px; line-height: 25px; }
+  .ob-caret { height: 18px; }
+  .ob-grip { left: -9px; top: 4px; }
+  .ob-right { flex: 1; justify-content: flex-start; padding: 24px 20px 28px; border-radius: 28px 28px 0 0; }
+  .ob-progress { margin-bottom: 24px; }
+  .ob-title { font-size: 28px; line-height: 36px; }
+  .ob-lead { margin-bottom: 20px; }
+  .ob-step { flex: 1; }
+  .ob-actions { margin-top: auto; padding-top: 24px; }
+}
+@media (max-width: 520px) {
+  .ob-how { grid-template-columns: 1fr; gap: 14px; }
+  .ob-how li { display: flex; gap: 12px; }
+  .ob-sum { padding: 20px 18px 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ob *, .ob *::before { animation: none !important; transition: none !important; }
+}

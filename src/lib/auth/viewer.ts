@@ -1,6 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { needsOnboarding } from "@/lib/onboarding/status";
 import { createClient } from "@/lib/supabase/server";
 import type { Viewer } from "./types";
 
@@ -18,7 +19,7 @@ export const getViewer = cache(async (): Promise<Viewer> => {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("display_name, avatar_url, timezone, daily_goal_minutes")
+    .select("display_name, avatar_url, timezone, daily_goal_minutes, onboarded_at, created_at")
     .eq("id", claims.sub)
     .maybeSingle();
 
@@ -32,5 +33,6 @@ export const getViewer = cache(async (): Promise<Viewer> => {
     avatarUrl: profile.avatar_url ?? undefined,
     timezone: profile.timezone,
     dailyGoalMinutes: profile.daily_goal_minutes,
+    needsOnboarding: needsOnboarding(profile),
   };
 });

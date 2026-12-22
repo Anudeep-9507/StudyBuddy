@@ -305,7 +305,15 @@
 .bd-inspected { position: absolute; left: 0; top: 0; box-sizing: border-box; border: 2px dashed color-mix(in srgb, var(--primary) 60%, transparent); border-radius: var(--radius-md); background: color-mix(in srgb, var(--primary) 5%, transparent); animation: bd-fade-in 240ms ease-out; }
 @keyframes bd-fade-in { from { opacity: 0; } to { opacity: 1; } }
 
+/* Confetti for a finished flow (components/buddy/Confetti.tsx). */
+.bd-confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
+.bd-confetti i { position: absolute; top: -20px; width: 9px; height: 15px; border-radius: 3px; background: var(--primary); opacity: 0; animation: bd-fall 2600ms cubic-bezier(.3, .2, .7, 1); }
+.bd-confetti i:nth-child(3n) { background: var(--streak); }
+.bd-confetti i:nth-child(3n + 1) { background: var(--sky); }
+@keyframes bd-fall { 0% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--drift), 90vh) rotate(var(--turn)); } }
+
 @media (prefers-reduced-motion: reduce) {
+  .bd-confetti { display: none; }
   .bd *, .bd-bubble, .bd-inspected { animation: none !important; transition: none !important; }
 }
 

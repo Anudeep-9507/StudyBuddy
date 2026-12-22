@@ -12,6 +12,7 @@ import { AlarmSettings } from "./AlarmSettings";
 import { BuddySettings } from "./BuddySettings";
 import { PreferenceSettings } from "./PreferenceSettings";
 import { SettingsTabs } from "./SettingsTabs";
+import { TourSettings } from "./TourSettings";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -24,12 +25,13 @@ export default function SettingsPage() {
             id: "account",
             label: "Account",
             icon: "users",
-            hint: "Sign-in, exam and tests",
+            hint: "Sign-in, tour, exam and tests",
             panel: (
               <>
                 <Suspense fallback={<Skeleton lines={1} label="Loading your account" />}>
                   <AccountSettings />
                 </Suspense>
+                <TourSettings />
                 <Suspense fallback={<Skeleton lines={1} label="Loading your exam" />}>
                   <Toaster>
                     <LoadedExam />

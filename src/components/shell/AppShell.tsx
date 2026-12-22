@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Viewer } from "@/lib/auth/types";
+import { TourGuide } from "@/components/tour/TourGuide";
 import { TabBar } from "./MainNav";
 import { TimerAlarm } from "./TimerAlarm";
 import { TopBar } from "./TopBar";
@@ -21,6 +22,7 @@ export function AppShell({ viewer, children }: { viewer: Promise<Viewer>; childr
         {children}
         <TabBar />
         <TimerAlarm />
+        <TourGuide />
       </div>
     </ViewerProvider>
   );

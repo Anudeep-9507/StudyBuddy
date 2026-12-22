@@ -1,0 +1,99 @@
+/* Buddy's tour (TourStage.tsx). Above everything, including dialogs and toasts. */
+.tr { position: fixed; inset: 0; z-index: 80; overflow: hidden; touch-action: none; animation: tr-fade .35s ease-out; }
+/* The dimming is the light's own shadow, so the lit part has no layer over it. */
+.tr-light { position: absolute; left: 50%; top: 50%; width: 0; height: 0; border-radius: 20px; box-shadow: 0 0 0 3px var(--buddy-spark), 0 0 28px 6px rgba(252, 201, 74, .45), 0 0 0 200vmax rgba(9, 18, 36, .66); }
+.tr-light[data-off="true"] { box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent, 0 0 0 200vmax rgba(9, 18, 36, .66); }
+.tr[data-live] .tr-light { transition: left .55s cubic-bezier(.4, 0, .2, 1), top .55s cubic-bezier(.4, 0, .2, 1), width .55s cubic-bezier(.4, 0, .2, 1), height .55s cubic-bezier(.4, 0, .2, 1), box-shadow .3s ease-out; }
+
+.tr-guide { position: absolute; left: 0; top: 0; width: min(340px, calc(100vw - 24px)); }
+.tr[data-live] .tr-guide { transition: transform .7s cubic-bezier(.45, .05, .25, 1); }
+.tr-pet { position: relative; z-index: 1; width: max-content; margin-bottom: -8px; line-height: 0; pointer-events: none; }
+.tr[data-live] .tr-pet { transition: transform .5s cubic-bezier(.45, .05, .25, 1); }
+.tr-hop.is-flying { animation: tr-arc .7s ease-in-out; }
+
+.tr-card { box-sizing: border-box; padding: 20px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-100); color: var(--ink); box-shadow: var(--shadow-raised); visibility: hidden; opacity: 0; transform: scale(.9); transform-origin: 20% 0; }
+.tr-guide.is-here .tr-card { visibility: visible; opacity: 1; transform: none; animation: tr-pop .38s cubic-bezier(.2, 1.5, .4, 1); }
+.tr-card h2 { margin: 0; font: var(--text-h2); text-wrap: balance; }
+.tr-card p { margin: 4px 0 0; font-size: 15px; line-height: 22px; color: var(--ink-muted); text-wrap: pretty; }
+
+.tr-top { display: flex; align-items: center; gap: 12px; margin: -4px -6px 14px 0; }
+.tr-steps { display: flex; flex: 1; gap: 4px; }
+.tr-steps i { flex: 1; height: 6px; border-radius: var(--radius-pill); background: linear-gradient(var(--streak), var(--streak)) no-repeat 0 0 / 0 100% var(--border); }
+.tr-steps i.is-done, .tr-steps i.is-now { background-size: 100% 100%; }
+.tr-guide.is-here .tr-steps i.is-now { animation: tr-fill .5s .15s ease-out backwards; }
+.tr-sound { display: grid; place-items: center; width: 32px; height: 32px; margin: -6px 0; padding: 0; border: 0; border-radius: var(--radius-pill); background: none; color: var(--ink-muted); cursor: pointer; }
+.tr-sound:hover { background: var(--surface-200); color: var(--ink); }
+.tr-actions { display: flex; align-items: center; gap: 4px; margin-top: 18px; }
+.tr-actions .tr-skip { margin: 0 auto 0 -8px; }
+/* Quiet next to the main button, but still readable on the card. */
+.tr-skip { font: inherit; font-size: 13px; font-weight: 500; min-height: 40px; padding: 0 8px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--ink-muted); opacity: .88; cursor: pointer; }
+.tr-skip:hover, .tr-skip:focus-visible { opacity: 1; text-decoration: underline; text-underline-offset: 3px; }
+.tr-skip:focus-visible, .tr-sound:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+.tr.is-offer .tr-card, .tr.is-done .tr-card { padding: 24px 24px 12px; text-align: center; transform-origin: 50% 0; }
+.tr.is-offer h2, .tr.is-done h2 { font-size: 24px; line-height: 32px; font-weight: 800; }
+.tr.is-offer .tr-card p { min-height: 44px; }
+.tr .tr-go { height: 48px; margin-top: 18px; font-size: 16px; }
+.tr.is-offer .tr-guide.is-here .tr-go { animation: tr-nudge 2.6s 1.4s ease-in-out infinite; }
+.tr.is-offer .tr-go:hover, .tr.is-offer .tr-go:active { animation: none; }
+.tr-go + .tr-skip { margin-top: 4px; }
+
+.tr-loop { display: flex; justify-content: space-between; margin: 18px 0 0; padding: 0; list-style: none; font-size: 12px; line-height: 16px; font-weight: 700; }
+.tr-loop li { position: relative; display: flex; flex: 1; flex-direction: column; align-items: center; gap: 6px; }
+.tr-loop li + li::before { content: ""; position: absolute; top: 21px; right: calc(50% + 26px); width: calc(100% - 52px); height: 2px; border-radius: 2px; background: var(--border); }
+.tr-loop span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-pill); background: var(--primary-tint); color: var(--primary); }
+.tr-loop li:last-child span { background: var(--streak); color: var(--on-streak); }
+.is-here .tr-loop span { animation: tr-bounce .5s calc(.35s + var(--i) * .14s) cubic-bezier(.2, 1.6, .4, 1) backwards; }
+
+/* ---------- The small moving pictures ---------- */
+.tr-sketch { display: flex; align-items: center; justify-content: center; gap: 10px; height: 92px; margin-bottom: 14px; border-radius: var(--radius-md); background: var(--surface-200); color: var(--primary); overflow: hidden; }
+.tr-sketch b { display: block; height: 8px; border-radius: var(--radius-pill); background: var(--sky); }
+.tr-sketch em { font-style: normal; font-size: 11px; line-height: 14px; font-weight: 700; color: var(--ink-muted); }
+.tr-sketch-syllabus, .tr-sketch-slots { flex-direction: column; align-items: stretch; gap: 7px; padding: 0 56px; }
+.tr-topic, .tr-slot { display: flex; align-items: center; gap: 10px; }
+.tr-topic i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--success); color: var(--surface-100); }
+.is-here .tr-topic i { animation: tr-bounce .4s calc(.4s + var(--i) * .3s) cubic-bezier(.2, 1.6, .4, 1) backwards; }
+.tr-slot em { width: 34px; text-align: right; }
+.tr-slot b { flex: 1; height: 18px; border-radius: 6px; background: var(--primary); transform-origin: 0 50%; }
+.tr-slot:nth-child(2) b { background: var(--sky); flex: .7; }
+.tr-slot:nth-child(3) b { flex: .85; }
+.is-here .tr-slot b { animation: tr-grow .45s calc(.35s + var(--i) * .22s) cubic-bezier(.2, 1.3, .4, 1) backwards; }
+.tr-ring-track, .tr-ring { fill: none; stroke-width: 7; stroke: var(--border); }
+.tr-ring { stroke: var(--primary); stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: .25; }
+.is-here .tr-ring { animation: tr-draw 1.6s .4s ease-in-out backwards; }
+.tr-play { fill: var(--primary); }
+.is-here .tr-play { animation: tr-press .4s .25s ease-out; transform-origin: 32px 32px; }
+.tr-day { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: var(--on-primary); }
+.tr-day:last-child { width: 44px; height: 44px; background: var(--streak); color: var(--on-streak); }
+.is-here .tr-day { animation: tr-bounce .45s calc(.35s + var(--i) * .16s) cubic-bezier(.2, 1.6, .4, 1) backwards; }
+.tr-sketch-revision { gap: 0; padding: 0 12px; }
+.tr-round { position: relative; display: flex; flex: 1; flex-direction: column; align-items: center; gap: 8px; }
+.tr-round i { width: 18px; height: 18px; border-radius: 50%; background: var(--primary); }
+.tr-round:last-child i { background: var(--success); }
+.tr-round + .tr-round::before { content: ""; position: absolute; top: 8px; right: calc(50% + 13px); width: calc(100% - 26px); height: 2px; background: var(--sky); }
+.is-here .tr-round i { animation: tr-bounce .4s calc(.35s + var(--i) * .2s) cubic-bezier(.2, 1.6, .4, 1) backwards; }
+.tr-sketch-calendar { display: grid; grid-template-columns: repeat(7, 24px); align-content: center; gap: 8px; }
+.tr-sketch-calendar i { width: 24px; height: 24px; border-radius: 7px; background: var(--border); }
+.tr-sketch-calendar .is-due { background: var(--primary); }
+.is-here .tr-sketch-calendar .is-due { animation: tr-bounce .45s calc(.35s + var(--i) * .22s) cubic-bezier(.2, 1.6, .4, 1) backwards; }
+.tr-mate { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--primary-tint); box-shadow: 0 0 0 2px var(--primary); }
+.is-here .tr-mate { animation: tr-bounce .45s calc(.35s + var(--i) * .18s) cubic-bezier(.2, 1.6, .4, 1) backwards; }
+.tr-bell { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--streak); color: var(--on-streak); }
+.is-here .tr-bell { animation: tr-ring 1s .4s ease-in-out; }
+.tr-nudge { padding: 8px 12px; border-radius: 12px; background: var(--surface-100); box-shadow: var(--shadow-card); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink); }
+.is-here .tr-nudge { animation: tr-grow .4s .8s cubic-bezier(.2, 1.4, .4, 1) backwards; transform-origin: 0 50%; }
+
+@keyframes tr-fade { from { opacity: 0; } }
+@keyframes tr-pop { from { opacity: 0; transform: scale(.7) translateY(-14px); } }
+@keyframes tr-arc { 50% { transform: translateY(-46px); } }
+@keyframes tr-fill { from { background-size: 0 100%; } }
+@keyframes tr-bounce { from { opacity: 0; transform: scale(.2); } }
+@keyframes tr-grow { from { opacity: 0; transform: scaleX(.1); } }
+@keyframes tr-draw { from { stroke-dashoffset: 1; } }
+@keyframes tr-press { 40% { transform: scale(.75); } }
+@keyframes tr-ring { 15%, 55% { transform: rotate(16deg); } 35%, 75% { transform: rotate(-16deg); } }
+@keyframes tr-nudge { 0%, 24%, 100% { transform: none; } 8% { transform: scale(1.035); } 16% { transform: scale(.99); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tr, .tr *, .tr *::before { animation: none !important; transition: none !important; }
+}

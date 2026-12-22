@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { AppShell } from "@/components/shell/AppShell";
 import { getViewer } from "@/lib/auth/viewer";
 
@@ -6,5 +8,18 @@ import { getViewer } from "@/lib/auth/viewer";
  * without awaiting it, so the shell renders at once and only the parts that show the student wait for it.
  */
 export default function AppLayout({ children }: LayoutProps<"/">) {
-  return <AppShell viewer={getViewer()}>{children}</AppShell>;
+  return (
+    <AppShell viewer={getViewer()}>
+      <Suspense fallback={null}>
+        <WelcomeFirst />
+      </Suspense>
+      {children}
+    </AppShell>
+  );
+}
+
+/** Someone new meets the welcome screens first, however they got here. */
+async function WelcomeFirst() {
+  if ((await getViewer()).needsOnboarding) redirect("/welcome");
+  return null;
 }

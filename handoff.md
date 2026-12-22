@@ -150,6 +150,29 @@ Behaviour to preserve:
   minutes box (1 to 120) that sets the break counting down from that length.
   Finish comes back with focus (Anudeep, 21 Dec 2026).
 
+## Welcome screens
+
+- `/welcome` asks a new account six questions (name, aim, target and date, first subjects, time now, daily goal) and ends
+  on what the goal adds up to. Every number shown comes from the person's own answers; don't add made-up statistics.
+- It shows once: `profiles.onboarded_at` is set by finishing or by "Skip for now". Accounts made before it existed never
+  see it (`ONBOARDING_SINCE` in `src/lib/onboarding/status.ts`). `/welcome?replay=1` shows it again without saving.
+- New accounts are sent there by the sign-in actions, `/auth/confirm` and `WelcomeFirst` in the app layout.
+- It saves the name, the usual daily goal, the subjects, and the exam when it has a name and date. Today's own goal is left
+  open because it locks for the day. The aim (`{ kind, target, by }`) is kept in the auth user's metadata; no screen
+  reads it yet.
+- Buddy's lines and reactions are in `src/app/welcome/lines.ts`; the sketchpad is `BuddyNotes.tsx`.
+
+## Buddy's tour
+
+- Eight stops in the order of a day: syllabus, slots, timer, goal and streak, revision, calendar, rooms, bell. Words,
+  targets and Buddy's acts are data in `src/lib/tour/stops.ts`; a stop's `target` is a CSS selector, so renaming one of
+  those classes means changing it there (without it the whole page is lit).
+- `TourGuide` sits in `AppShell` and loads `TourStage` only while a tour is on. `src/lib/tour/state.ts` holds the step in
+  sessionStorage, so it survives page changes and a refresh. Nothing is written to the account.
+- `/welcome` calls `offerTour()` on its way to Today, so only new accounts are asked. Settings > Account starts it again.
+- During the tour the page underneath is inert and `RoamingBuddy` is hidden. It ends by itself if a break alarm rings.
+- `place.ts` decides where the card goes; `sounds.ts` makes the notes (its mute is remembered on the device).
+
 ## Not built yet
   Rows keep their place in the page during a drag and only shift visually; the new order is saved on drop.
 

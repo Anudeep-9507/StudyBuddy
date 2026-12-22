@@ -1,6 +1,7 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { safeNext } from "@/lib/auth/paths";
+import { landingPath } from "@/lib/onboarding/server/landing";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -27,7 +28,7 @@ export async function GET(request: NextRequest) {
     target.pathname = "/sign-in";
     target.searchParams.set("error", "link");
   } else {
-    const [path, query] = next.split("?");
+    const [path, query] = (await landingPath(supabase, next)).split("?");
     target.pathname = path;
     if (query) target.search = `?${query}`;
   }
