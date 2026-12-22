@@ -28,9 +28,9 @@ interface RoomInfo {
   /** Next to the title in the header. */
   meta: string;
   privacy: Privacy;
-  /** Seconds left in the current block, and the block's length. */
+  /** Seconds left in the current slot, and the slot's length. */
   left: number;
-  block: number;
+  slot: number;
   rhythm: string;
   phase: string;
   studying: number;
@@ -50,8 +50,8 @@ const SAMPLE_ROOMS: RoomInfo[] = [
     meta: "24 studying live · Silent focus",
     privacy: "globe",
     left: 34 * 60 + 12,
-    block: 50 * 60,
-    rhythm: "Pomodoro 50 / 10 · Block 2 of 4",
+    slot: 50 * 60,
+    rhythm: "Pomodoro 50 / 10 · Slot 2 of 4",
     phase: "Silent focus",
     studying: 24,
     faces: [
@@ -63,12 +63,12 @@ const SAMPLE_ROOMS: RoomInfo[] = [
   {
     key: "pomodoro",
     title: "Pomodoro 50 / 10",
-    blurb: "Synchronized blocks · Cameras on",
+    blurb: "Synchronized slots · Cameras on",
     meta: "41 studying live · Synchronized",
     privacy: "globe",
     left: 18 * 60 + 45,
-    block: 50 * 60,
-    rhythm: "Pomodoro 50 / 10 · Block 1 of 3",
+    slot: 50 * 60,
+    rhythm: "Pomodoro 50 / 10 · Slot 1 of 3",
     phase: "Deep work",
     studying: 41,
     faces: [
@@ -85,8 +85,8 @@ const SAMPLE_ROOMS: RoomInfo[] = [
     meta: "16 studying live · Calm ambient",
     privacy: "globe",
     left: 42 * 60 + 8,
-    block: 60 * 60,
-    rhythm: "Open session · 60 min block",
+    slot: 60 * 60,
+    rhythm: "Open session · 60 min slot",
     phase: "Quiet desk",
     studying: 16,
     faces: [
@@ -102,8 +102,8 @@ const SAMPLE_ROOMS: RoomInfo[] = [
     meta: "6 studying live · Private room",
     privacy: "lock",
     left: 27 * 60 + 30,
-    block: 50 * 60,
-    rhythm: "Pomodoro 50 / 10 · Group block",
+    slot: 50 * 60,
+    rhythm: "Pomodoro 50 / 10 · Group slot",
     phase: "Group focus",
     studying: 6,
     faces: [
@@ -115,12 +115,12 @@ const SAMPLE_ROOMS: RoomInfo[] = [
   {
     key: "cs",
     title: "CS & Algorithms",
-    blurb: "Deep coding · 45 / 15 blocks",
+    blurb: "Deep coding · 45 / 15 slots",
     meta: "29 studying live · Deep coding",
     privacy: "globe",
     left: 21 * 60 + 5,
-    block: 45 * 60,
-    rhythm: "45 / 15 blocks · Block 3 of 4",
+    slot: 45 * 60,
+    rhythm: "45 / 15 slots · Slot 3 of 4",
     phase: "Deep work",
     studying: 29,
     faces: [
@@ -136,7 +136,7 @@ const SAMPLE_ROOMS: RoomInfo[] = [
     meta: "",
     privacy: "clock",
     left: 0,
-    block: 0,
+    slot: 0,
     rhythm: "",
     phase: "",
     studying: 0,
@@ -215,7 +215,7 @@ export function RoomsStudio({ viewerName }: { viewerName: string }) {
   const first = viewerName.trim().split(/\s+/)[0] || "You";
   const youInitials = initialsOf(viewerName);
 
-  // Room timer: counts down the room's current block; pausing only stops your copy.
+  // Room timer: counts down the room's current slot; pausing only stops your copy.
   const [left, setLeft] = useState(room.left);
   const [running, setRunning] = useState(true);
   useEffect(() => {
@@ -223,7 +223,7 @@ export function RoomsStudio({ viewerName }: { viewerName: string }) {
     const id = window.setInterval(() => setLeft((s) => (s > 0 ? s - 1 : 0)), 1000);
     return () => window.clearInterval(id);
   }, [running, activeKey]);
-  const progress = room.block ? Math.round(((room.block - left) / room.block) * 100) : 0;
+  const progress = room.slot ? Math.round(((room.slot - left) / room.slot) * 100) : 0;
 
   function switchRoom(key: string, scroll = false) {
     const next = SAMPLE_ROOMS.find((r) => r.key === key);
@@ -395,7 +395,7 @@ export function RoomsStudio({ viewerName }: { viewerName: string }) {
               </div>
               <p className="rm-rhythm">{room.rhythm}</p>
             </div>
-            <div className="rm-track" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="Focus block progress">
+            <div className="rm-track" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="Focus slot progress">
               <div className="rm-track-fill" style={{ width: `${progress}%` }} />
             </div>
             <button type="button" className="rm-timer-btn" onClick={() => setRunning((r) => !r)}>

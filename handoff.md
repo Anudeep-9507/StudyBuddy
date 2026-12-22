@@ -7,7 +7,7 @@ Last updated: 21 December 2026. Check `git log` for anything newer.
 
 ## What it is
 
-StudyBuddy is a calm study tracker for students: syllabus coverage, spaced revision, a focus timer, study blocks, and
+StudyBuddy is a calm study tracker for students: syllabus coverage, spaced revision, a focus timer, study slots, and
 later live study rooms and friends. Buddy, a living book, is the mascot. The owner is Anudeep.
 
 ## Read these first
@@ -84,12 +84,12 @@ npm run build
 
 | Screen | Route | State |
 | --- | --- | --- |
-| Today | `/today` | Focus timer (Pomodoro, custom, stopwatch), with restart, breaks and alarms, study blocks for today and the next six days that can be reordered, daily goal, streak. Its live room panel is sample data |
+| Today | `/today` | Focus timer (Pomodoro, custom, stopwatch), with restart, breaks and alarms, study slots for today and the next six days that can be reordered, daily goal, streak. Its live room panel is sample data |
 | Syllabus | `/syllabus` | Add and delete subjects, chapters and topics; topics move through To Study, In progress and Done |
 | Revision | `/revision` | Table of studied topics and their revision rounds, with filters, search and Add Topic |
-| Calendar | `/planner` | Month view of revision rounds; mark as revised or schedule a round. The route kept its old name |
+| Calendar | `/calendar` | Month view of revision rounds; mark as revised or schedule a round. `/planner` redirects here |
 | Rooms | `/rooms` | Full layout, but the rooms and people are sample data. Your own camera preview, timer, rain sound and desk note work locally |
-| Settings | `/settings` | Theme and Buddy preferences, exam, account |
+| Settings | `/settings` | Theme and Buddy preferences, alarm and slot reminders, exam, account |
 | Auth | `/sign-in` and others | Password, emailed sign-in link, sign-up and password reset |
 
 Exam countdown (Anudeep, 21 Dec 2026): a strip across the top of Today asks once whether the student is preparing for an
@@ -108,12 +108,19 @@ Behaviour to preserve:
 - Changing the usual daily goal does not rewrite past days or the streak.
 - Ticking a topic holds its new state on screen until the refreshed page has it, so the Syllabus bars never step back
   (`mark` in `SyllabusStudio.tsx`).
-- A block can be mandatory (optional tick in Add a block). A day counts towards the streak only when its goal is met and
-  every mandatory block of that day is done; skipped is not done. Today's mandatory blocks can be started out of turn.
-- Block start times are picked on the 12-hour clock with AM and PM (`StartTime.tsx`) and stored as 24-hour times.
+- A slot can be mandatory (optional tick in Add a slot). A day counts towards the streak only when its goal is met and
+  every mandatory slot of that day is done; skipped is not done. Today's mandatory slots can be started out of turn.
+- What used to be called a block is a slot, in the UI and code (Anudeep, 22 Dec 2026). The database keeps its old names:
+  `activity_log.kind` values start with `block_` and the routine stores `blocks`.
+- A slot needs a start time. "Start now" in Add a slot saves the current minute as the start and runs the timer.
+- The page behind the cards is light blue, and light red during a break on every screen (`--st-canvas` in `studio.css`).
+- The bell lists slots about to start or late, revisions due and a timer that is over (`src/lib/study-loop/notices.ts`,
+  `NotificationBell.tsx`). Browser alerts only work while StudyBuddy is open in a tab; there is no push server. Read and
+  sent marks are per device. Slot reminder timing is in Settings.
+- Slot start times are picked on the 12-hour clock with AM and PM (`StartTime.tsx`) and stored as 24-hour times.
 - A break stops the focus clock. When it ends an alarm rings and the timer waits for Resume, so rest is never logged as focus.
-- Restart starts over the clock on show; finished Pomodoro blocks stay logged. It asks first if a minute or more would be lost.
-- Reordering a day's blocks keeps its start time and gaps, and gives the blocks new times to match (`reorderBlocks`).
+- Restart starts over the clock on show; finished Pomodoro slots stay logged. It asks first if a minute or more would be lost.
+- Reordering a day's slots keeps its start time and gaps, and gives the slots new times to match (`reorderSlots`).
 - During a break the timer card turns red and shows break controls only: Resume focus, +5 min, +10 min and a
   minutes box (1 to 120) that sets the break counting down from that length.
   Finish comes back with focus (Anudeep, 21 Dec 2026).

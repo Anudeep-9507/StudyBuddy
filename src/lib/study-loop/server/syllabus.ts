@@ -12,7 +12,7 @@ export interface SyllabusTopic {
   progress: TopicProgress;
   /** A revision round is due today or earlier. */
   revisionDue: boolean;
-  /** Today's plan: "Scheduled 11:15" for a timed block, "In focus today" otherwise. */
+  /** Today's plan: "Scheduled 11:15" for a timed slot, "In focus today" otherwise. */
   planTag: string | null;
   subtopics: SyllabusTopic[];
 }

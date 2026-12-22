@@ -5,7 +5,7 @@ import { Button } from "@/components/ui";
 
 export type GoalScope = "today" | "usual";
 
-/** Changes the goal for today only, or the usual goal for every day from today on. */
+/** Sets today's goal, for today only or as the usual goal from today on. It can be set once a day. */
 export function GoalForm({
   minutes,
   busy,
@@ -22,7 +22,7 @@ export function GoalForm({
   const id = useId();
   const [hours, setHours] = useState(String(Math.floor(minutes / 60)));
   const [rest, setRest] = useState(String(minutes % 60));
-  const [scope, setScope] = useState<GoalScope>("usual");
+  const [scope, setScope] = useState<GoalScope>("today");
   const total = Math.round(Number(hours) || 0) * 60 + Math.round(Number(rest) || 0);
 
   const submit = (e: FormEvent) => {
@@ -31,7 +31,7 @@ export function GoalForm({
   };
 
   return (
-    <form className="st-plan-form st-goal-form" onSubmit={submit} aria-label="Change daily goal">
+    <form className="st-plan-form st-goal-form" onSubmit={submit} aria-label={"Set today\u2019s goal"}>
       <div className="st-plan-row is-two">
         <div className="sb-field">
           <label className="sb-label" htmlFor={`${id}-h`}>
@@ -49,8 +49,8 @@ export function GoalForm({
       <div className="st-plan-kinds" role="group" aria-label="When this goal applies">
         {(
           [
-            ["usual", "Every day"],
             ["today", "Just today"],
+            ["usual", "Every day"],
           ] as const
         ).map(([s, label]) => (
           <button
@@ -71,7 +71,7 @@ export function GoalForm({
       )}
       <div className="st-plan-actions">
         <Button type="submit" size="sm" disabled={busy || total < 1 || total > 1440}>
-          Save goal
+          Set goal
         </Button>
         <Button size="sm" variant="ghost" onClick={onCancel}>
           Cancel

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
- * Soft rain for focus blocks, made in the browser (filtered brown noise with a slow swell), so there is no
+ * Soft rain for focus slots, made in the browser (filtered brown noise with a slow swell), so there is no
  * audio file to load. Starts only from a tap, as browsers require.
  */
 export function useRain(): [on: boolean, toggle: () => void] {

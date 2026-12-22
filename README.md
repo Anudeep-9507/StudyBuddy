@@ -32,7 +32,7 @@ src/
     layout.tsx            Root: Plus Jakarta Sans via next/font, theme script, global styles
     (app)/layout.tsx      AppShell around every app screen
     (app)/today/          Goal, focus timer and today's schedule
-    (app)/syllabus|revision|planner|rooms/   The other screens (planner is the Calendar tab; rooms is sample data)
+    (app)/syllabus|revision|calendar|rooms/  The other screens (rooms is sample data)
     (app)/settings/       Theme and Buddy preferences
   components/
     ui/                   The design-system kit, ported to typed React (import from "@/components/ui")

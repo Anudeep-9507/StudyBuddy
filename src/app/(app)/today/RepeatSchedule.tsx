@@ -24,20 +24,20 @@ export function RepeatSchedule({
   open,
   date,
   today,
-  blocks,
-  nextDayBlocks,
+  slots,
+  nextDaySlots,
   routine,
   onClose,
   onRepeated,
 }: {
   open: boolean;
-  /** The day whose blocks are repeated. */
+  /** The day whose slots are repeated. */
   date: ISODate;
   today: ISODate;
-  /** How many blocks that day has. */
-  blocks: number;
-  /** How many blocks the next day already has, when known. */
-  nextDayBlocks: number;
+  /** How many slots that day has. */
+  slots: number;
+  /** How many slots the next day already has, when known. */
+  nextDaySlots: number;
   routine: Routine | null;
   onClose: () => void;
   /** After a repeat, with the day to show. */
@@ -52,7 +52,7 @@ export function RepeatSchedule({
   const next = addDays(date, 1);
   const nextName = shortDay(next, today);
   const fromName = date === today ? "today\u2019s" : `${shortDay(date, today)}\u2019s`;
-  const count = `${blocks} ${blocks === 1 ? "block" : "blocks"}`;
+  const count = `${slots} ${slots === 1 ? "slot" : "slots"}`;
 
   const close = () => {
     setError(null);
@@ -93,7 +93,7 @@ export function RepeatSchedule({
       return;
     }
     close();
-    toaster.show({ tone: "success", title: "Stopped repeating.", body: "Blocks you already finished stay." });
+    toaster.show({ tone: "success", title: "Stopped repeating.", body: "Slots you already finished stay." });
   };
 
   return (
@@ -104,7 +104,7 @@ export function RepeatSchedule({
             <p>
               <strong>Repeating every day</strong>
               <span>
-                {routine.blocks} {routine.blocks === 1 ? "block" : "blocks"} a day, since {shortDay(routine.startsOn, today)}.
+                {routine.slots} {routine.slots === 1 ? "slot" : "slots"} a day, since {shortDay(routine.startsOn, today)}.
               </span>
             </p>
             <Button size="sm" variant="danger" disabled={busy} onClick={() => void stop()}>
@@ -122,7 +122,7 @@ export function RepeatSchedule({
             onClick={() => setChoice("next")}
           >
             <span className="st-repeat-name">{date === today ? "Tomorrow" : `Next day, ${nextName}`}</span>
-            <span className="st-repeat-blurb">Copy these blocks to {nextName}, once.</span>
+            <span className="st-repeat-blurb">Copy these slots to {nextName}, once.</span>
           </button>
           <button
             type="button"
@@ -133,18 +133,18 @@ export function RepeatSchedule({
           >
             <span className="st-repeat-name">Every day</span>
             <span className="st-repeat-blurb">
-              {routine ? "Replace your daily routine with these blocks" : "Make these blocks your daily routine"}, from tomorrow.
+              {routine ? "Replace your daily routine with these slots" : "Make these slots your daily routine"}, from tomorrow.
               Days you already planned stay as they are.
             </span>
           </button>
         </div>
 
-        {choice === "next" && nextDayBlocks > 0 && (
+        {choice === "next" && nextDaySlots > 0 && (
           <label className="st-repeat-replace">
             <input type="checkbox" className="sb-check" checked={replace} onChange={(e) => setReplace(e.target.checked)} />
             <span>
-              Replace {nextName}&rsquo;s {nextDayBlocks} planned {nextDayBlocks === 1 ? "block" : "blocks"}
-              <span className="st-repeat-hint">Otherwise the copies go after them. Finished blocks always stay.</span>
+              Replace {nextName}&rsquo;s {nextDaySlots} planned {nextDaySlots === 1 ? "slot" : "slots"}
+              <span className="st-repeat-hint">Otherwise the copies go after them. Finished slots always stay.</span>
             </span>
           </label>
         )}
@@ -156,7 +156,7 @@ export function RepeatSchedule({
         )}
 
         <div className="st-plan-actions">
-          <Button size="sm" disabled={busy || blocks === 0} onClick={() => void repeat()}>
+          <Button size="sm" disabled={busy || slots === 0} onClick={() => void repeat()}>
             {choice === "next" ? `Repeat for ${nextName}` : "Repeat every day"}
           </Button>
           <Button size="sm" variant="ghost" onClick={close}>

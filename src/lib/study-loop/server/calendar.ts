@@ -10,6 +10,9 @@ export interface CalendarTopic {
   id: string;
   name: string;
   subjectId: string;
+  chapter: string;
+  /** A subtopic, listed right after its topic. */
+  sub: boolean;
 }
 
 export interface CalendarData {
@@ -17,6 +20,7 @@ export interface CalendarData {
   /** The student's revision ladder (profiles.revision_ladder): day offsets for rounds 1..n. */
   ladder: number[];
   subjects: { id: string; name: string }[];
+  /** Topics of live subjects in syllabus order. */
   topics: CalendarTopic[];
   entries: CalendarEntry[];
 }
@@ -43,9 +47,9 @@ export async function loadCalendar(): Promise<CalendarData> {
   const [profile, subjects, chapters, topics, revisions] = await Promise.all([
     supabase.from("profiles").select("revision_ladder").eq("id", viewer.id).maybeSingle(),
     supabase.from("subjects").select("id, name").is("archived_at", null).order("position").order("created_at"),
-    selectAll((from, to) => supabase.from("chapters").select("id, subject_id").order("position").order("id").range(from, to)),
+    selectAll((from, to) => supabase.from("chapters").select("id, subject_id, name").order("position").order("created_at").order("id").range(from, to)),
     selectAll((from, to) =>
-      supabase.from("topics").select("id, chapter_id, name").order("position").order("created_at").order("id").range(from, to),
+      supabase.from("topics").select("id, chapter_id, parent_topic_id, name").order("position").order("created_at").order("id").range(from, to),
     ),
     selectAll((from, to) =>
       supabase
@@ -58,7 +62,6 @@ export async function loadCalendar(): Promise<CalendarData> {
     ),
   ]);
 
-  const subjectOfChapter = new Map(chapters.map((c) => [c.id as string, c.subject_id as string]));
   const liveSubjects = new Set((must(subjects) ?? []).map((s) => s.id as string));
 
   const entries: CalendarEntry[] = (revisions as RevisionRow[]).map((r) => {
@@ -83,9 +86,14 @@ export async function loadCalendar(): Promise<CalendarData> {
     today,
     ladder: ladder.length ? ladder : [...DEFAULT_LADDER],
     subjects: (subjects.data ?? []).map((s) => ({ id: s.id as string, name: s.name as string })),
-    topics: topics
-      .map((t) => ({ id: t.id as string, name: t.name as string, subjectId: subjectOfChapter.get(t.chapter_id as string) ?? "" }))
-      .filter((t) => liveSubjects.has(t.subjectId)),
+    topics: chapters
+      .filter((c) => liveSubjects.has(c.subject_id))
+      .flatMap((c) => {
+        const entry = (t: (typeof topics)[number], sub: boolean): CalendarTopic => ({ id: t.id, name: t.name, subjectId: c.subject_id, chapter: c.name, sub });
+        return topics
+          .filter((t) => t.chapter_id === c.id && !t.parent_topic_id)
+          .flatMap((t) => [entry(t, false), ...topics.filter((s) => s.parent_topic_id === t.id).map((s) => entry(s, true))]);
+      }),
     entries,
   };
 }

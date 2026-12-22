@@ -29,7 +29,7 @@ function refreshStudyScreens() {
   revalidatePath("/today");
   revalidatePath("/syllabus");
   revalidatePath("/revision");
-  revalidatePath("/planner");
+  revalidatePath("/calendar");
   refresh();
 }
 
@@ -110,16 +110,16 @@ export async function startSession(
   }
   const session = await loadOpenSession(supabase);
   if (!session) return fail(null);
-  let block: string | null = null;
+  let slot: string | null = null;
   if (input.planItemId) {
     const p = await supabase.from("plan_items").select("title").eq("id", input.planItemId).maybeSingle();
-    block = p.data?.title ?? null;
+    slot = p.data?.title ?? null;
   }
   await logActivity(supabase, {
     day: localDate(new Date(), viewer.timezone || "UTC"),
     kind: "timer_started",
     planItemId: input.planItemId ?? null,
-    title: block ?? ([session.subject, session.topic].filter(Boolean).join(" \u00b7 ") || "Focus session"),
+    title: slot ?? ([session.subject, session.topic].filter(Boolean).join(" \u00b7 ") || "Focus session"),
     detail: `${input.revisionId ? "Revision, " : ""}${techniqueLabel(input.technique, input.segments)}`,
   });
   refresh();
@@ -160,6 +160,8 @@ export async function changeSessionTimer(
     ...timerLine(change, row.paused_at != null, localDate(new Date(now), viewer.timezone || "UTC")),
     planItemId: row.plan_item_id,
   });
+  // The shell follows the timer too: the bell, and the page turning red on a break.
+  refresh();
   return { ok: true, timer, serverNow: now };
 }
 
@@ -183,7 +185,7 @@ function timerLine(change: TimerChange, onBreak: boolean, day: string): Activity
 
 /**
  * Ends the session and stores the focus time, worked out on the server from the stored timestamps. A session
- * started from a plan block marks that block done.
+ * started from a plan slot marks that slot done.
  */
 export async function finishSession(
   sessionId: string,
@@ -215,7 +217,7 @@ export async function finishSession(
     .is("ended_at", null);
   if (error) return fail(error);
 
-  let block: string | null = null;
+  let slot: string | null = null;
   if (row.plan_item_id) {
     const done = await supabase
       .from("plan_items")
@@ -223,7 +225,7 @@ export async function finishSession(
       .eq("id", row.plan_item_id)
       .eq("status", "planned")
       .select("title");
-    block = done.data?.[0]?.title ?? null;
+    slot = done.data?.[0]?.title ?? null;
   }
   const viewer = await getViewer();
   const minutes = Math.round(focusSeconds / 60);
@@ -231,14 +233,14 @@ export async function finishSession(
     day: localDate(new Date(now), viewer.timezone || "UTC"),
     kind: "timer_finished",
     planItemId: row.plan_item_id,
-    title: block ? `Finished ${block}` : "Session finished",
-    detail: `${minutes ? `${lengthText(minutes)} logged` : "Under a minute logged"}${block ? ", block marked done" : ""}`,
+    title: slot ? `Finished ${slot}` : "Session finished",
+    detail: `${minutes ? `${lengthText(minutes)} logged` : "Under a minute logged"}${slot ? ", slot marked done" : ""}`,
   });
   refreshStudyScreens();
   return { ok: true, focusSeconds, revisionId: row.revision_id, planItemId: row.plan_item_id };
 }
 
-// ----------------------------------------------------------------------------- plan blocks
+// ----------------------------------------------------------------------------- plan slots
 
 export async function setPlanItemStatus(
   planItemId: string,
@@ -265,7 +267,7 @@ export async function setPlanItemStatus(
   return { ok: true };
 }
 
-/** "Later": moves a block to tomorrow at the same time. Undo moves it back to `toDate`. */
+/** "Later": moves a slot to tomorrow at the same time. Undo moves it back to `toDate`. */
 export async function movePlanItem(
   planItemId: string,
   toDate?: string,
@@ -278,7 +280,7 @@ export async function movePlanItem(
     .select("plan_date, title")
     .eq("id", planItemId)
     .single();
-  if (readError || !row) return fail(readError, "That block no longer exists. Refresh and try again.");
+  if (readError || !row) return fail(readError, "That slot no longer exists. Refresh and try again.");
   const planDate = toDate ?? addDays(row.plan_date ?? today, 1);
   const { error } = await supabase.from("plan_items").update({ plan_date: planDate }).eq("id", planItemId);
   if (error) return fail(error);

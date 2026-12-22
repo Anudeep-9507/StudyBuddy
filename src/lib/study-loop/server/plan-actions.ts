@@ -5,27 +5,30 @@ import { getViewer } from "@/lib/auth/viewer";
 import { createClient } from "@/lib/supabase/server";
 import { localDate } from "../dates";
 import type { ActionResult } from "./actions";
-import { reorderBlocks, sortItems } from "../today";
+import { reorderSlots, sortItems } from "../today";
 import { selectAll } from "./read";
 import { dayText, lengthText, logActivity, timeText, type ActivityEntry } from "./activity";
 
 const SAVE_FAILED = "That didn\u2019t save. Check your connection and try again.";
+/** Postgres: the row is already there. */
+const UNIQUE_VIOLATION = "23505";
 
 function refreshPlan() {
   revalidatePath("/today");
   refresh();
 }
 
-export interface BlockInput {
+export interface SlotInput {
   kind: "session" | "task" | "break";
   title: string;
   note?: string;
   planDate: string | null;
+  /** "HH:MM" in 24 hours. Required for anything planned on a day. */
   startTime?: string | null;
   durationMinutes?: number | null;
   subjectId?: string | null;
   topicId?: string | null;
-  /** The day counts towards the streak only if this block is done. Left as it was when not given. */
+  /** The day counts towards the streak only if this slot is done. Left as it was when not given. */
   mandatory?: boolean;
   /** Local "YYYY-MM-DDTHH:MM" in the student's zone, for to-dos with a deadline. */
   dueLocal?: string | null;
@@ -49,30 +52,31 @@ function zonedToUTC(local: string, timeZone: string): string {
   return new Date(asUTC.getTime() - (shown - asUTC.getTime())).toISOString();
 }
 
-function validate(input: BlockInput): string | null {
+function validate(input: SlotInput): string | null {
   const title = input.title.trim();
   if (!title) return "Give it a title.";
   if (title.length > 200) return "Keep the title under 200 characters.";
   if (input.note && input.note.length > 140) return "Keep the note under 140 characters.";
   if (input.durationMinutes != null && (input.durationMinutes < 1 || input.durationMinutes > 720))
     return "Pick a length between 1 minute and 12 hours.";
-  if (input.kind !== "task" && !input.planDate) return "Pick a day for this block.";
+  if (input.kind !== "task" && !input.planDate) return "Pick a day for this slot.";
+  if (input.planDate && !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.startTime ?? "")) return "Pick a start time.";
   return null;
 }
 
-export async function savePlanItem(input: BlockInput, id?: string): Promise<ActionResult<{ id: string }>> {
+export async function savePlanItem(input: SlotInput, id?: string): Promise<ActionResult<{ id: string }>> {
   const problem = validate(input);
   if (problem) return { ok: false, error: problem };
   const [supabase, viewer] = await Promise.all([createClient(), getViewer()]);
   let dueAt: string | null = null;
   if (input.dueLocal) dueAt = zonedToUTC(input.dueLocal, viewer.timezone || "UTC");
-  let old: BlockRow | null = null;
+  let old: SlotRow | null = null;
   if (id) {
-    const prev = await supabase.from("plan_items").select(BLOCK_COLUMNS).eq("id", id).maybeSingle();
+    const prev = await supabase.from("plan_items").select(SLOT_COLUMNS).eq("id", id).maybeSingle();
     if (prev.error) return { ok: false, error: SAVE_FAILED };
     old = prev.data;
   }
-  // A new block without a time goes after the others that have none.
+  // A new slot without a time goes after the others that have none.
   let position: number | undefined;
   if (!id && input.planDate) {
     const last = await supabase
@@ -97,7 +101,7 @@ export async function savePlanItem(input: BlockInput, id?: string): Promise<Acti
     topic_id: input.topicId || null,
     // A break is never something to finish.
     mandatory: input.kind !== "break" && (input.mandatory ?? old?.mandatory ?? false),
-    // Left alone unless the form has a deadline field, so editing a block can't drop one.
+    // Left alone unless the form has a deadline field, so editing a slot can't drop one.
     ...(input.dueLocal === undefined ? {} : { due_at: dueAt }),
   };
   const res = id
@@ -105,17 +109,17 @@ export async function savePlanItem(input: BlockInput, id?: string): Promise<Acti
     : await supabase.from("plan_items").insert(row).select("id").single();
   if (res.error || !res.data) return { ok: false, error: SAVE_FAILED };
   const today = localDate(new Date(), viewer.timezone || "UTC");
-  const blockId = res.data.id;
+  const slotId = res.data.id;
   await logActivity(
     supabase,
-    blockChanges(old, { ...row, plan_date: row.plan_date ?? today }, today).map((l) => ({ ...l, planItemId: blockId })),
+    slotChanges(old, { ...row, plan_date: row.plan_date ?? today }, today).map((l) => ({ ...l, planItemId: slotId })),
   );
   refreshPlan();
   return { ok: true, id: res.data.id };
 }
 
-const BLOCK_COLUMNS = "kind, title, plan_date, start_time, duration_minutes, subject_id, topic_id, mandatory";
-type BlockRow = {
+const SLOT_COLUMNS = "kind, title, plan_date, start_time, duration_minutes, subject_id, topic_id, mandatory";
+type SlotRow = {
   kind: string;
   title: string;
   plan_date: string | null;
@@ -126,8 +130,8 @@ type BlockRow = {
   mandatory: boolean;
 };
 
-/** The history lines for adding a block, or for editing `old` into `now`. */
-function blockChanges(old: BlockRow | null, now: BlockRow & { plan_date: string }, today: string): ActivityEntry[] {
+/** The history lines for adding a slot, or for editing `old` into `now`. */
+function slotChanges(old: SlotRow | null, now: SlotRow & { plan_date: string }, today: string): ActivityEntry[] {
   const when = [timeText(now.start_time), lengthText(now.duration_minutes), now.mandatory && "Mandatory"].filter(Boolean).join(" \u00b7 ");
   if (!old) return [{ day: now.plan_date, kind: "block_added", title: now.title, detail: when || null }];
   const lines: ActivityEntry[] = [];
@@ -138,7 +142,7 @@ function blockChanges(old: BlockRow | null, now: BlockRow & { plan_date: string 
   }
   const changed: string[] = [];
   if (old.title !== now.title) changed.push(`renamed from \u201c${old.title}\u201d`);
-  if (old.kind !== now.kind) changed.push(`now a ${now.kind === "session" ? "study block" : now.kind}`);
+  if (old.kind !== now.kind) changed.push(`now a ${now.kind === "session" ? "study slot" : now.kind}`);
   const from = (v: string | null, none: string) => v ?? none;
   if (timeText(old.start_time) !== timeText(now.start_time))
     changed.push(`start ${from(timeText(old.start_time), "unset")} \u2192 ${from(timeText(now.start_time), "unset")}`);
@@ -153,7 +157,7 @@ function blockChanges(old: BlockRow | null, now: BlockRow & { plan_date: string 
   return lines;
 }
 
-/** Puts a day's blocks in a new order. `ids` lists every block of the day; times follow the order (see reorderBlocks). */
+/** Puts a day's slots in a new order. `ids` lists every slot of the day; times follow the order (see reorderSlots). */
 export async function reorderPlanItems(day: string, ids: string[]): Promise<ActionResult<object>> {
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -171,7 +175,7 @@ export async function reorderPlanItems(day: string, ids: string[]): Promise<Acti
     .sort(sortItems);
   // One upsert, so the whole order saves or none of it does. Kind and title are only there because inserts need them.
   const saved = await supabase.from("plan_items").upsert(
-    reorderBlocks(before, ids).map((b) => {
+    reorderSlots(before, ids).map((b) => {
       const { kind, title } = rows.get(b.id)!;
       return { id: b.id, kind, title, plan_date: day, start_time: b.startTime, position: b.position };
     }),
@@ -179,12 +183,12 @@ export async function reorderPlanItems(day: string, ids: string[]): Promise<Acti
   );
   if (saved.error) return { ok: false, error: SAVE_FAILED };
   const order = before.map((b) => b.id);
-  // The block that was dragged: taking it out leaves the rest in the same order as before.
+  // The slot that was dragged: taking it out leaves the rest in the same order as before.
   const movedId = ids.find((id, i) => id !== order[i] && ids.filter((x) => x !== id).every((x, j) => x === order.filter((y) => y !== id)[j]));
   const movedRow = movedId ? rows.get(movedId) : undefined;
   if (movedId && movedRow) {
     const at = ids.indexOf(movedId);
-    const start = timeText(reorderBlocks(before, ids).find((b) => b.id === movedId)?.startTime);
+    const start = timeText(reorderSlots(before, ids).find((b) => b.id === movedId)?.startTime);
     await logActivity(supabase, {
       day,
       kind: "block_reordered",
@@ -193,7 +197,7 @@ export async function reorderPlanItems(day: string, ids: string[]): Promise<Acti
       detail: `Moved to ${at + 1} of ${ids.length}${start ? `, now starts ${start}` : ""}`,
     });
   } else {
-    await logActivity(supabase, { day, kind: "block_reordered", title: "Blocks reordered", detail: `${ids.length} blocks in a new order` });
+    await logActivity(supabase, { day, kind: "block_reordered", title: "Slots reordered", detail: `${ids.length} slots in a new order` });
   }
   refreshPlan();
   return { ok: true };
@@ -218,61 +222,58 @@ export async function deletePlanItem(id: string): Promise<ActionResult<object>> 
   return { ok: true };
 }
 
-/** A goal for one day; null goes back to the usual daily goal. */
-export async function setDayGoal(day: string, minutes: number | null): Promise<ActionResult<object>> {
-  const supabase = await createClient();
-  if (minutes == null) {
-    const { error } = await supabase.from("daily_targets").delete().eq("day", day);
-    if (error) return { ok: false, error: SAVE_FAILED };
-  } else {
-    if (!Number.isFinite(minutes) || minutes < 0 || minutes > 1440) return { ok: false, error: "Pick a goal between 0 and 24 hours." };
-    const viewer = await getViewer();
-    const { error } = await supabase
-      .from("daily_targets")
-      .upsert({ user_id: viewer.id, day, goal_minutes: Math.round(minutes) }, { onConflict: "user_id,day" });
-    if (error) return { ok: false, error: SAVE_FAILED };
-  }
-  await logActivity(supabase, {
-    day,
-    kind: "goal_changed",
-    title: minutes == null ? "Goal back to your usual" : `Goal for this day set to ${lengthText(Math.round(minutes)) ?? "0 min"}`,
-  });
-  refreshPlan();
-  return { ok: true };
-}
-
 /**
- * The usual daily goal, from today on. Past days without a goal of their own are judged by the profile's goal, so
- * they are first pinned to the old one: changing the goal must not rewrite the streak.
+ * Sets today's goal. It can be set once a day: the row in daily_targets is the lock, and its primary key turns down
+ * a second try, even from another tab. With "usual" the goal also becomes the usual one for the days after.
+ *
+ * Past days without a goal of their own are judged by the profile's goal, so they are first pinned to the old one:
+ * changing the usual goal must not rewrite the streak.
  */
-export async function setUsualGoal(minutes: number): Promise<ActionResult<object>> {
+export async function setTodayGoal(minutes: number, scope: "today" | "usual"): Promise<ActionResult<object>> {
   const goal = Math.round(minutes);
   if (!Number.isFinite(goal) || goal < 1 || goal > 1440) return { ok: false, error: "Pick a goal between 1 minute and 24 hours." };
   const [viewer, supabase] = await Promise.all([getViewer(), createClient()]);
   const today = localDate(new Date(), viewer.timezone || "UTC");
 
-  let past: { day: string | null; goal_minutes: number | null }[];
-  try {
-    past = await selectAll((from, to) =>
-      supabase.from("daily_progress").select("day, goal_minutes").lt("day", today).order("day").range(from, to),
+  if (scope === "usual") {
+    let past: { day: string | null; goal_minutes: number | null }[];
+    try {
+      past = await selectAll((from, to) =>
+        supabase.from("daily_progress").select("day, goal_minutes").lt("day", today).order("day").range(from, to),
+      );
+    } catch {
+      return { ok: false, error: SAVE_FAILED };
+    }
+    const pins = past.flatMap((d) =>
+      d.day && d.goal_minutes != null ? [{ user_id: viewer.id, day: d.day, goal_minutes: Number(d.goal_minutes) }] : [],
     );
-  } catch {
-    return { ok: false, error: SAVE_FAILED };
-  }
-  const pins = past.flatMap((d) =>
-    d.day && d.goal_minutes != null ? [{ user_id: viewer.id, day: d.day, goal_minutes: Number(d.goal_minutes) }] : [],
-  );
-  if (pins.length) {
-    const { error } = await supabase.from("daily_targets").upsert(pins, { onConflict: "user_id,day", ignoreDuplicates: true });
-    if (error) return { ok: false, error: SAVE_FAILED };
+    if (pins.length) {
+      const { error } = await supabase.from("daily_targets").upsert(pins, { onConflict: "user_id,day", ignoreDuplicates: true });
+      if (error) return { ok: false, error: SAVE_FAILED };
+    }
   }
 
-  const profile = await supabase.from("profiles").update({ daily_goal_minutes: goal }).eq("id", viewer.id).select("id").single();
-  if (profile.error) return { ok: false, error: SAVE_FAILED };
-  // A goal set just for today would hide the new one.
-  const own = await supabase.from("daily_targets").delete().eq("day", today);
-  if (own.error) return { ok: false, error: SAVE_FAILED };
-  await logActivity(supabase, { day: today, kind: "goal_changed", title: `Daily goal set to ${lengthText(goal)}`, detail: "Every day from today" });
+  const own = await supabase.from("daily_targets").insert({ user_id: viewer.id, day: today, goal_minutes: goal });
+  if (own.error) {
+    if (own.error.code !== UNIQUE_VIOLATION) return { ok: false, error: SAVE_FAILED };
+    refreshPlan();
+    return { ok: false, error: "Today\u2019s goal is already set. You can set a new one tomorrow." };
+  }
+
+  if (scope === "usual") {
+    const profile = await supabase.from("profiles").update({ daily_goal_minutes: goal }).eq("id", viewer.id).select("id").single();
+    if (profile.error) {
+      // Nothing was saved as far as the student can tell, so today must not stay locked.
+      await supabase.from("daily_targets").delete().eq("day", today);
+      return { ok: false, error: SAVE_FAILED };
+    }
+  }
+  await logActivity(supabase, {
+    day: today,
+    kind: "goal_changed",
+    title: `Today\u2019s goal set to ${lengthText(goal)}`,
+    detail: scope === "usual" ? "And every day after" : null,
+  });
   refreshPlan();
   return { ok: true };
 }

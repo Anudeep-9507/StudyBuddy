@@ -9,7 +9,7 @@ export type AgendaStatus = "done" | "now" | "next" | "planned" | "skipped";
 
 const KIND_WORD: Record<AgendaKind, string> = { session: "Study", revision: "Revision", task: "Task", break: "Break" };
 
-/** One block of today's plan on the timeline. Render inside <ol className="sb-list">. Only `next` gets a primary button. */
+/** One slot of today's plan on the timeline. Render inside <ol className="sb-list">. Only `next` gets a primary button. */
 export interface AgendaItemProps {
   time: string;
   kind?: AgendaKind;

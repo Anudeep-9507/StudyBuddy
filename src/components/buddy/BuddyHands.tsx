@@ -19,7 +19,10 @@ export type HandPose =
   | "sway"
   | "scratch"
   | "specs"
-  | "stick";
+  | "stick"
+  | "poke"
+  | "copter"
+  | "copterStick";
 
 /* The white mittens. Drawn around the palm: fingers up, thumb to the left. */
 const OPEN = (
@@ -133,6 +136,32 @@ const POSES: Record<HandPose, ReactNode> = {
     <>
       <Hand side="l" x={40} y={73} turn={62} fist />
       <Hand side="r" x={94} y={69} turn={-62} fist />
+    </>
+  ),
+  /* Inspecting: one fist on his hip, the other mitten reaching down to prod whatever he stands on. */
+  poke: (
+    <>
+      <Hand side="l" x={22} y={86} turn={26} fist />
+      <Hand side="r" x={106} y={100} turn={150} />
+    </>
+  ),
+  /* Flying: both mittens up on top of his head, holding the copter on. */
+  copter: (
+    <>
+      <Hand side="l" x={52} y={40} turn={28} />
+      <Hand side="r" x={80} y={38} turn={-28} />
+    </>
+  ),
+  /* Flying back to his post while strict: one mitten holds the copter on, the other keeps the stick. */
+  copterStick: (
+    <>
+      <Hand side="l" x={52} y={40} turn={28} />
+      <g className="bd-stick-fly">
+        <path className="bd-stick-edge" d="M113 76 L134 36" />
+        <path className="bd-stick-wood" d="M113 76 L134 36" />
+        <path className="bd-stick-tip" d="M132.2 39.4 L134 36" />
+      </g>
+      <Hand side="r" x={112} y={78} turn={-28} fist />
     </>
   ),
   stick: (

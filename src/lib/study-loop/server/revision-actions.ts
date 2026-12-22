@@ -4,6 +4,7 @@ import { refresh, revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { scheduleError } from "../revision-schedule";
 import type { ActionResult } from "./actions";
+import { chapterFor } from "./chapters";
 
 /** Server Actions for the Revision table: tick or un-tick a spaced rep, and add topics to revision. */
 
@@ -18,7 +19,7 @@ function refreshStudy() {
   revalidatePath("/today");
   revalidatePath("/syllabus");
   revalidatePath("/revision");
-  revalidatePath("/planner");
+  revalidatePath("/calendar");
   refresh();
 }
 
@@ -31,21 +32,6 @@ export async function setRepDone(revisionId: string, done: boolean): Promise<Act
   if (error) return fail(error);
   refreshStudy();
   return { ok: true };
-}
-
-/** The chapter a topic added from Revision goes in: the subject's first chapter, or a new "General" one. */
-async function chapterFor(supabase: Awaited<ReturnType<typeof createClient>>, subjectId: string): Promise<string | null> {
-  const first = await supabase
-    .from("chapters")
-    .select("id")
-    .eq("subject_id", subjectId)
-    .order("position")
-    .order("created_at")
-    .limit(1)
-    .maybeSingle();
-  if (first.data) return first.data.id;
-  const made = await supabase.from("chapters").insert({ subject_id: subjectId, name: "General" }).select("id").single();
-  return made.data?.id ?? null;
 }
 
 export interface AddToRevisionInput {

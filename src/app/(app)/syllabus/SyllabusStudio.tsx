@@ -2,8 +2,9 @@
 
 import { Check, ChevronDown, ChevronRight, FolderPlus, Plus, Search, Trash2 } from "lucide-react";
 import { useOptimistic, useState, useTransition, type CSSProperties, type FormEvent } from "react";
+import { emitBuddy } from "@/components/buddy/buddyBus";
 import { useToaster } from "@/components/study-loop/Toaster";
-import { Button, Dialog, Modal } from "@/components/ui";
+import { Button, Dialog, EmptyState, Modal } from "@/components/ui";
 import { relativeDay } from "@/lib/study-loop/dates";
 import { completeTopic, startTopic, undoCompleteTopic } from "@/lib/study-loop/server/actions";
 import type { SyllabusChapter, SyllabusSubject, SyllabusTopic, TopicProgress } from "@/lib/study-loop/server/syllabus";
@@ -108,9 +109,11 @@ export function SyllabusStudio({ subjects, today }: { subjects: SyllabusSubject[
 
   /** To Study, then In progress, then Mastered, then back to To Study. */
   const cycle = (topic: SyllabusTopic) => {
-    if (topic.progress === "todo") return mark(topic.id, "in-progress", () => startTopic(topic.id));
+    // Buddy hops over to the row that changed.
+    const row = typeof document !== "undefined" ? document.activeElement : null;
+    if (topic.progress === "todo") return mark(topic.id, "in-progress", () => startTopic(topic.id), () => emitBuddy("topic-started", { target: row }));
     if (topic.progress === "in-progress")
-      return mark(topic.id, "done", () => completeTopic(topic.id), (res) =>
+      return mark(topic.id, "done", () => completeTopic(topic.id), (res) => {
         toaster.show({
           tone: "success",
           title: `${topic.name} mastered.`,
@@ -130,8 +133,9 @@ export function SyllabusStudio({ subjects, today }: { subjects: SyllabusSubject[
               Undo
             </Button>
           ),
-        }),
-      );
+        });
+        emitBuddy("topic-done", { target: row });
+      });
     return mark(topic.id, "todo", () => undoCompleteTopic(topic.id), () =>
       toaster.show({
         tone: "success",
@@ -248,6 +252,31 @@ export function SyllabusStudio({ subjects, today }: { subjects: SyllabusSubject[
                 onAdding={setAddingChapter}
                 onDelete={() => setDeleting({ kind: "subject", id: active.id, name: active.name })}
               />
+              {active.chapters.length === 0 ? (
+                <EmptyState
+                  title="No chapters yet"
+                  body={`Add the first chapter of ${active.name}, then its topics.`}
+                  action={
+                    <Button size="sm" variant="soft" icon="plus" onClick={() => setAddingChapter(true)}>
+                      Add chapter
+                    </Button>
+                  }
+                />
+              ) : (
+                q &&
+                !active.chapters.some((c) => c.name.toLowerCase().includes(q) || c.topics.some((t) => t.name.toLowerCase().includes(q))) && (
+                  <EmptyState
+                    icon="search"
+                    title="No topics match your search"
+                    body={`Nothing in ${active.name} matches \u201c${query.trim()}\u201d.`}
+                    action={
+                      <Button size="sm" variant="soft" onClick={() => setQuery("")}>
+                        Clear search
+                      </Button>
+                    }
+                  />
+                )
+              )}
               <div className="sy-chapters">
                 {active.chapters.map((c) => {
                   const topics = c.topics.filter((t) => {

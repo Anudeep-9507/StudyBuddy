@@ -16,7 +16,10 @@ export type BuddyEventType =
   | "missed-day"
   | "behind"
   | "revision-due"
-  | "streak";
+  | "streak"
+  | "away-focus"
+  | "away-break"
+  | "away-done";
 
 export interface BuddyEvent {
   type: BuddyEventType;
@@ -26,7 +29,7 @@ export interface BuddyEvent {
   say?: string;
 }
 
-const LINES = {
+export const LINES = {
   idle: [
     "Small steps still count.",
     "Water break? I\u2019ll hold your place.",
@@ -37,12 +40,15 @@ const LINES = {
   pet: ["Hehe, that tickles.", "Thanks, I needed that.", "Best study partner ever.", "Okay, back to work, both of us."],
   overpet: ["Okay, okay! That\u2019s enough tickling.", "Hey! My pages are getting crumpled."],
   wake: ["Oh! You\u2019re back.", "I wasn\u2019t sleeping. I was resting my pages."],
+  lifted: ["Whoa! Where are we going?", "Wheee!", "Careful, my pages!"],
+  backHome: ["Back to my spot.", "Home sweet timer."],
+  placed: ["Ooh, nice spot.", "Thanks for the lift.", "I\u2019ll look around here."],
 };
 
-const EVENTS: Record<BuddyEventType, { mood: BuddyMood; ms: number; lines: string[] }> = {
+export const EVENTS: Record<BuddyEventType, { mood: BuddyMood; ms: number; lines: string[] }> = {
   welcome: { mood: "happy", ms: 2600, lines: ["Hi! Ready when you are.", "Good to see you. Let\u2019s make today count."] },
   "session-start": { mood: "focused", ms: 1800, lines: ["Let\u2019s do this. I\u2019ll keep quiet.", "Timer\u2019s on. Glasses on. Let\u2019s go."] },
-  "session-done": { mood: "celebrate", ms: 3200, lines: ["Session done. Nice work!", "That\u2019s one more block. Stretch a little."] },
+  "session-done": { mood: "celebrate", ms: 3200, lines: ["Session done. Nice work!", "That\u2019s one more slot. Stretch a little."] },
   "goal-done": { mood: "celebrate", ms: 4200, lines: ["Today\u2019s goal: done! I\u2019m so proud of you.", "Goal complete. Go enjoy your evening."] },
   break: { mood: "happy", ms: 2600, lines: ["Break time. Look away from the screen for a bit.", "Five minutes. Water, then back to it."] },
   distracted: {
@@ -50,14 +56,18 @@ const EVENTS: Record<BuddyEventType, { mood: BuddyMood; ms: number; lines: strin
     ms: 3400,
     lines: ["Hey! The timer\u2019s still running.", "Eyes back on the page, please.", "I saw that tab. Come back, we\u2019re so close."],
   },
-  back: { mood: "happy", ms: 2200, lines: ["There you are. Let\u2019s finish this block.", "Welcome back. Right where you left off."] },
+  back: { mood: "happy", ms: 2200, lines: ["There you are. Let\u2019s finish this slot.", "Welcome back. Right where you left off."] },
   "missed-day": { mood: "sad", ms: 4200, lines: ["We missed yesterday. Today\u2019s a fresh page.", "It happens. Let\u2019s start a new streak today."] },
   behind: { mood: "cheer", ms: 3000, lines: ["One more session and we\u2019re back on plan. You\u2019ve got this."] },
   "revision-due": { mood: "curious", ms: 3000, lines: ["Psst. A topic is due for revision."] },
   streak: { mood: "cheer", ms: 3000, lines: ["Another day on the streak. Keep it going!"] },
+  // Focus is running but the student is on another screen (see useAwayFocus). Lines come with real minutes.
+  "away-focus": { mood: "focused", ms: 3200, lines: ["The timer\u2019s still running on Today."] },
+  "away-break": { mood: "happy", ms: 3000, lines: ["Break time. Look away from the screen for a bit."] },
+  "away-done": { mood: "celebrate", ms: 3600, lines: ["Session done. Open Today to log it."] },
 };
 
-const FIDGETS: BuddyAction[] = ["look", "flap", "hop", "stretch", "spin", "wave", "scratch", "nod", "read", "think", "dance"];
+export const FIDGETS: BuddyAction[] = ["look", "flap", "hop", "stretch", "spin", "wave", "scratch", "nod", "read", "think", "dance"];
 const pick = <T,>(list: T[]): T => list[Math.floor(Math.random() * list.length)];
 
 /** Buddy with a life of his own: wanders, fidgets, naps, reacts and speaks. Fills its parent's width. */

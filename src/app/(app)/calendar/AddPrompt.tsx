@@ -1,0 +1,136 @@
+"use client";
+
+import { useId, useState, type FormEvent } from "react";
+import { useToaster } from "@/components/study-loop/Toaster";
+import { Button, Select } from "@/components/ui";
+import { repLabel, shortDay, type CalendarEntry } from "@/lib/study-loop/calendar";
+import type { ISODate } from "@/lib/study-loop/dates";
+import { scheduleRevisions } from "@/lib/study-loop/server/calendar-actions";
+import type { CalendarData } from "@/lib/study-loop/server/calendar";
+
+/** "Schedule prompt for this date": pick a subject, then the topics to revise on the selected day. */
+export function AddPrompt({
+  data,
+  entries,
+  date,
+  initialSubjectId,
+  onClose,
+}: {
+  data: CalendarData;
+  entries: CalendarEntry[];
+  date: ISODate;
+  initialSubjectId: string;
+  onClose: () => void;
+}) {
+  const { subjects, ladder } = data;
+  const id = useId();
+  const toaster = useToaster();
+  const [subjectId, setSubjectId] = useState(initialSubjectId);
+  const [round, setRound] = useState(1);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [newTopic, setNewTopic] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const topics = data.topics.filter((t) => t.subjectId === subjectId);
+  /** Where each topic already has the chosen repetition. */
+  const atRound = new Map(entries.filter((e) => e.round === round).map((e) => [e.topicId, e]));
+  const chosen = topics.filter((t) => picked.has(t.id) && !atRound.get(t.id)?.done);
+  const count = chosen.length + (newTopic.trim() ? 1 : 0);
+
+  const submit = async (ev: FormEvent) => {
+    ev.preventDefault();
+    if (!count || busy) return;
+    setBusy(true);
+    const res = await scheduleRevisions({ subjectId, topicIds: chosen.map((t) => t.id), newTopic, round, date });
+    setBusy(false);
+    if (!res.ok) {
+      toaster.show({ tone: "danger", title: res.error });
+      return;
+    }
+    toaster.show({
+      tone: "success",
+      title: `${res.scheduled} ${res.scheduled === 1 ? "topic" : "topics"} scheduled for ${shortDay(date)}`,
+      body: res.moved ? `${res.moved} moved from another day.` : undefined,
+    });
+    onClose();
+  };
+
+  return (
+    <form className="stc-add" onSubmit={(e) => void submit(e)} aria-labelledby={`${id}-title`}>
+      <span className="stc-add-label" id={`${id}-title`}>
+        Schedule prompt for this date
+      </span>
+      <div className="stc-add-row2">
+        <Select
+          size="sm"
+          aria-label="Subject"
+          value={subjectId}
+          options={subjects.map((s) => ({ value: s.id, label: s.name }))}
+          onChange={(v) => {
+            setSubjectId(v);
+            setPicked(new Set());
+          }}
+        />
+        <Select
+          size="sm"
+          aria-label="Repetition stage"
+          value={String(round)}
+          options={ladder.map((_, i) => ({ value: String(i + 1), label: repLabel(i + 1, ladder) }))}
+          onChange={(v) => setRound(Number(v))}
+        />
+      </div>
+
+      {topics.length ? (
+        <div className="stc-topics" role="group" aria-label="Topics to revise" tabIndex={0}>
+          {topics.map((t, i) => {
+            const at = atRound.get(t.id);
+            const tag = !at ? null : at.done ? "Revised" : at.date === date ? "On this day" : `Moves from ${shortDay(at.date)}`;
+            const locked = !!at && (at.done || at.date === date);
+            return (
+              <div key={t.id}>
+                {t.chapter !== topics[i - 1]?.chapter && <p className="stc-topics-chapter">{t.chapter}</p>}
+                <label className={`stc-topic${t.sub ? " is-sub" : ""}${locked ? " is-locked" : ""}`}>
+                  <input
+                    type="checkbox"
+                    className="sb-check"
+                    disabled={locked}
+                    checked={!locked && picked.has(t.id)}
+                    onChange={(e) => {
+                      const next = new Set(picked);
+                      if (e.target.checked) next.add(t.id);
+                      else next.delete(t.id);
+                      setPicked(next);
+                    }}
+                  />
+                  <span className="stc-topic-name">{t.name}</span>
+                  {tag && <span className="stc-topic-tag">{tag}</span>}
+                </label>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="stc-topics-none">No topics in this subject yet. Type the first one below.</p>
+      )}
+
+      <input
+        className="stc-input"
+        type="text"
+        maxLength={160}
+        placeholder="Add a topic that isn&rsquo;t listed"
+        aria-label="New topic name"
+        autoComplete="off"
+        value={newTopic}
+        onChange={(e) => setNewTopic(e.target.value)}
+      />
+      <div className="stc-add-row">
+        <Button type="submit" size="sm" disabled={busy || !count}>
+          {count > 1 ? `Schedule ${count} topics` : "Schedule"}
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onClose}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}

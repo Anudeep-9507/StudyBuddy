@@ -28,7 +28,7 @@ export interface ActivityEntry {
   kind: ActivityKind;
   title: string;
   detail?: string | null;
-  /** The plan block the line is about, so the block can show its own timeline. */
+  /** The plan slot the line is about, so the slot can show its own timeline. */
   planItemId?: string | null;
 }
 
@@ -55,7 +55,7 @@ export async function logActivity(supabase: Client, entries: ActivityEntry | Act
   }
 }
 
-/** "50 min", "1 h 05 min": a block length in a history line. */
+/** "50 min", "1 h 05 min": a slot length in a history line. */
 export function lengthText(minutes: number | null | undefined): string | null {
   if (!minutes) return null;
   if (minutes < 60) return `${minutes} min`;

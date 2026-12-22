@@ -37,6 +37,12 @@ export async function loadOpenSession(supabase: Client): Promise<OpenSession | n
   };
 }
 
+/** The open session and the server's clock, for the top bar to share with every screen (see FocusSync). */
+export async function loadSharedFocus(): Promise<{ open: OpenSession | null; serverNow: number }> {
+  const open = await loadOpenSession(await createClient());
+  return { open, serverNow: Date.now() };
+}
+
 export interface WeekSubject {
   id: string;
   name: string;
@@ -86,6 +92,8 @@ export interface TodayData {
   today: string;
   serverNow: number;
   day: DaySummary;
+  /** Today's goal was already set, so it stays until tomorrow. */
+  goalSet: boolean;
   agenda: AgendaEntry[];
   /** The plan for the next six days. */
   ahead: { date: string; agenda: AgendaEntry[] }[];
@@ -101,8 +109,8 @@ export interface TodayData {
 export interface Routine {
   /** The first day it repeats on. */
   startsOn: string;
-  /** How many blocks it lays onto each day. */
-  blocks: number;
+  /** How many slots it lays onto each day. */
+  slots: number;
 }
 
 /**
@@ -116,7 +124,7 @@ async function fillRoutine(supabase: Client, today: string): Promise<Routine | n
     return null;
   }
   const r = data as { active: boolean; starts_on?: string; blocks?: number } | null;
-  return r?.active && r.starts_on ? { startsOn: r.starts_on, blocks: r.blocks ?? 0 } : null;
+  return r?.active && r.starts_on ? { startsOn: r.starts_on, slots: r.blocks ?? 0 } : null;
 }
 
 /** Everything the Today screen shows, read in parallel as the signed-in student. */
@@ -126,7 +134,7 @@ export async function loadToday(): Promise<TodayData> {
   const timeZone = viewer.timezone || "UTC";
   const today = localDate(now, timeZone);
   const weekStart = addDays(today, -6);
-  // Before the plan is read, so the routine's blocks show on the days it just reached.
+  // Before the plan is read, so the routine's slots show on the days it just reached.
   const routine = await fillRoutine(supabase, today);
 
   const [plan, revisions, sessions, history, coverage, subjectRows, openSession, topicRows, target, exam] = await Promise.all([
@@ -158,7 +166,8 @@ export async function loadToday(): Promise<TodayData> {
     supabase.from("daily_targets").select("goal_minutes").eq("day", today).maybeSingle(),
     loadExam(),
   ]);
-  const goalMinutes = must(target)?.goal_minutes ?? viewer.dailyGoalMinutes;
+  const ownGoal = must(target);
+  const goalMinutes = ownGoal?.goal_minutes ?? viewer.dailyGoalMinutes;
 
   const planItems: (PlanItem & { planDate: string | null })[] = (must(plan) ?? []).map((p) => ({
     planDate: p.plan_date,
@@ -243,6 +252,7 @@ export async function loadToday(): Promise<TodayData> {
     today,
     serverNow: now.getTime(),
     day,
+    goalSet: ownGoal != null,
     agenda: buildAgenda(planItems.filter((p) => p.planDate === today), openSession?.planItemId),
     ahead: Array.from({ length: PLAN_DAYS - 1 }, (_, i) => {
       const date = addDays(today, i + 1);

@@ -126,7 +126,7 @@ describe("breaks and restart", () => {
     expect(changeTimer(pomo(), "resume", t0 + 57 * min)).toEqual(pomo());
   });
 
-  it("restarts the clock on show and keeps finished blocks", () => {
+  it("restarts the clock on show and keeps finished slots", () => {
     const at = t0 + 40 * min;
     expect(restartLoss(pomo(), computeTimer(pomo(), at))).toBe(10 * 60);
     const v = computeTimer(changeTimer(pomo(), "restart", at), at);

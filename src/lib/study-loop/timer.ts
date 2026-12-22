@@ -125,7 +125,7 @@ export function canSkipBreak(s: TimerSession, view: TimerView): boolean {
  * - resume: back to focus, right where it stopped. A planned break ends early.
  * - extend, extend-long: 5 or 10 more minutes of break, counted from now if it is already over.
  * - restart: the clock on show starts over, focus or break.
- * - { breakMinutes }: the break counts down from this many minutes, starting now. Finished focus blocks stay logged.
+ * - { breakMinutes }: the break counts down from this many minutes, starting now. Finished focus slots stay logged.
  */
 export function changeTimer(s: TimerSession, change: TimerChange, now: number): TimerSession {
   const view = computeTimer(s, now);
@@ -167,7 +167,7 @@ export function changeTimer(s: TimerSession, change: TimerChange, now: number): 
   }
 }
 
-/** Focus seconds a restart would drop: the part of the current focus block studied so far. */
+/** Focus seconds a restart would drop: the part of the current focus slot studied so far. */
 export function restartLoss(s: TimerSession, view: TimerView): number {
   if (view.status === "paused" || view.mode === "break") return 0;
   return view.segmentIndex < 0 ? view.focusSeconds : s.segments[view.segmentIndex].minutes * 60 - view.remaining;

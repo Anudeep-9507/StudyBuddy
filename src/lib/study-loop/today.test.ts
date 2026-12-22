@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildAgenda, buildDaySummary, dayStatus, greetingFor, reorderBlocks, streakLength, type PlanItem } from "./today";
+import { buildAgenda, buildDaySummary, dayStatus, greetingFor, reorderSlots, streakLength, type PlanItem } from "./today";
 
 describe("day summary", () => {
   it("greets by time of day with the first name", () => {
@@ -25,7 +25,7 @@ describe("day summary", () => {
     expect(streakLength([{ day: "2026-12-17", focusMinutes: 500, goalMinutes: 120 }], "2026-12-19")).toBe(0);
   });
 
-  it("leaves out days with a mandatory block that isn't done", () => {
+  it("leaves out days with a mandatory slot that isn't done", () => {
     const met = { focusMinutes: 130, goalMinutes: 120 };
     const days = [
       { day: "2026-12-16", ...met },
@@ -33,7 +33,7 @@ describe("day summary", () => {
       { day: "2026-12-18", ...met, mandatoryLeft: 0 },
     ];
     expect(streakLength(days, "2026-12-19")).toBe(1);
-    // Today still open: the streak up to yesterday stands, and today joins once the block is done.
+    // Today still open: the streak up to yesterday stands, and today joins once the slot is done.
     expect(streakLength([...days, { day: "2026-12-19", ...met, mandatoryLeft: 1 }], "2026-12-19")).toBe(1);
     expect(streakLength([...days, { day: "2026-12-19", ...met, mandatoryLeft: 0 }], "2026-12-19")).toBe(2);
   });
@@ -80,22 +80,22 @@ describe("agenda", () => {
     ]);
   });
 
-  it("gives skipped blocks a note", () => {
+  it("gives skipped slots a note", () => {
     expect(buildAgenda([item("a", "09:00", "skipped")])[0].note).toBe("Skipped");
   });
 });
 
-describe("reorderBlocks", () => {
-  const block = (id: string, startTime: string | null, durationMinutes: number | null) => ({ id, startTime, durationMinutes });
+describe("reorderSlots", () => {
+  const slot = (id: string, startTime: string | null, durationMinutes: number | null) => ({ id, startTime, durationMinutes });
 
-  it("keeps the day's start and gaps while blocks follow their own lengths", () => {
-    const day = [block("a", "09:00:00", 25), block("b", "09:30:00", 90), block("c", "11:00:00", 60)];
-    expect(reorderBlocks(day, ["b", "a", "c"]).map((b) => b.startTime)).toEqual(["09:00", "10:35", "11:00"]);
+  it("keeps the day's start and gaps while slots follow their own lengths", () => {
+    const day = [slot("a", "09:00:00", 25), slot("b", "09:30:00", 90), slot("c", "11:00:00", 60)];
+    expect(reorderSlots(day, ["b", "a", "c"]).map((b) => b.startTime)).toEqual(["09:00", "10:35", "11:00"]);
   });
 
-  it("gives an untimed block a time only when it moves ahead of a timed one", () => {
-    const day = [block("a", "09:00", 60), block("b", null, 30), block("c", null, null)];
-    expect(reorderBlocks(day, ["a", "c", "b"]).map((b) => b.startTime)).toEqual(["09:00", null, null]);
-    expect(reorderBlocks(day, ["b", "a", "c"]).map((b) => b.startTime)).toEqual(["09:00", "09:30", null]);
+  it("gives an untimed slot a time only when it moves ahead of a timed one", () => {
+    const day = [slot("a", "09:00", 60), slot("b", null, 30), slot("c", null, null)];
+    expect(reorderSlots(day, ["a", "c", "b"]).map((b) => b.startTime)).toEqual(["09:00", null, null]);
+    expect(reorderSlots(day, ["b", "a", "c"]).map((b) => b.startTime)).toEqual(["09:00", "09:30", null]);
   });
 });

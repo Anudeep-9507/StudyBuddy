@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
-import { Button } from "@/components/ui";
+import { Button, Select, type SelectOption } from "@/components/ui";
 import type { FocusChoice } from "@/lib/study-loop/server/queries";
 import type { Technique } from "@/lib/study-loop/timer";
 
@@ -11,6 +11,15 @@ export interface FocusSetupValue {
   technique: Technique;
   /** Focus minutes for a custom timer. */
   minutes: number;
+}
+
+/** A subject's topics under their chapter names, after a "none" choice. Names come as "Chapter \u00b7 Topic". */
+export function topicOptions(subject: FocusChoice | undefined, none: string): SelectOption[] {
+  const topics = (subject?.topics ?? []).map((t) => {
+    const [chapter, ...rest] = t.name.split(" \u00b7 ");
+    return rest.length ? { value: t.id, label: rest.join(" \u00b7 "), group: chapter } : { value: t.id, label: t.name };
+  });
+  return [{ value: "", label: none }, ...topics];
 }
 
 /**
@@ -44,38 +53,24 @@ export function FocusSetup({
         <label className="sb-label" htmlFor={`${id}-s`}>
           Subject
         </label>
-        <select
+        <Select
           id={`${id}-s`}
-          className="sb-input"
           value={v.subjectId ?? ""}
-          onChange={(e) => setV({ ...v, subjectId: e.target.value || null, topicId: null })}
-        >
-          <option value="">No subject</option>
-          {choices.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
+          options={[{ value: "", label: choices.length ? "No subject" : "No subjects yet" }, ...choices.map((c) => ({ value: c.id, label: c.name }))]}
+          onChange={(s) => setV({ ...v, subjectId: s || null, topicId: null })}
+        />
       </div>
       <div className="sb-field">
         <label className="sb-label" htmlFor={`${id}-t`}>
           Topic
         </label>
-        <select
+        <Select
           id={`${id}-t`}
-          className="sb-input"
           value={v.topicId ?? ""}
           disabled={!subject?.topics.length}
-          onChange={(e) => setV({ ...v, topicId: e.target.value || null })}
-        >
-          <option value="">{subject?.topics.length ? "No topic" : "No topics in this subject"}</option>
-          {subject?.topics.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </select>
+          options={topicOptions(subject, subject?.topics.length ? "No topic" : "No topics in this subject")}
+          onChange={(t) => setV({ ...v, topicId: t || null })}
+        />
       </div>
       {!running && (
         <fieldset className="sl-setup-technique">

@@ -3,6 +3,7 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 import { useToaster } from "@/components/study-loop/Toaster";
+import { Select } from "@/components/ui";
 import { daysBetween, type ISODate } from "@/lib/study-loop/dates";
 import { addToRevision } from "@/lib/study-loop/server/revision-actions";
 import type { PickableChapter, PickableTopic, RevisionTableData } from "@/lib/study-loop/server/revision-table";
@@ -32,6 +33,7 @@ export function AddToRevision({
   initialSubjectId: string;
   onClose: () => void;
 }) {
+  const id = useId();
   const toaster = useToaster();
   const [subjectId, setSubjectId] = useState(initialSubjectId);
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -100,21 +102,17 @@ export function AddToRevision({
 
   return (
     <form className="rv-add-form rv-pick" onSubmit={submit} aria-label="Add topics to revision">
-      <label className="rv-pick-subject">
-          <span className="rv-pick-label">Subject</span>
-          <select
-            name="subject"
-            className="rv-field rv-field-subject"
-            value={subjectId}
-            onChange={(e) => changeSubject(e.target.value)}
-          >
-            {data.subjects.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+      <div className="rv-pick-subject">
+        <label className="rv-pick-label" htmlFor={`${id}-subject`}>
+          Subject
         </label>
+        <Select
+          id={`${id}-subject`}
+          value={subjectId}
+          options={data.subjects.map((s) => ({ value: s.id, label: s.name }))}
+          onChange={changeSubject}
+        />
+      </div>
 
       <div className="rv-pick-list">
         {chapters.length === 0 && (

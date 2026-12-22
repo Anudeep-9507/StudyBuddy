@@ -1,9 +1,11 @@
 "use client";
 
 import { Check, Clock, Plus, Search } from "lucide-react";
+import Link from "next/link";
 import { useOptimistic, useState, useTransition } from "react";
+import { emitBuddy } from "@/components/buddy/buddyBus";
 import { useToaster } from "@/components/study-loop/Toaster";
-import { Modal } from "@/components/ui";
+import { Button, EmptyState, Modal } from "@/components/ui";
 import { cx } from "@/lib/cx";
 import {
   dueCount,
@@ -51,10 +53,12 @@ export function RevisionStudio({ data }: { data: RevisionTableData }) {
     const rep = row.reps.find((r) => r.round === round);
     if (!action || !rep) return;
     const done = action === "complete";
+    const cell = document.activeElement;
     startTransition(async () => {
       applyRep({ topicId: row.topicId, round, done });
       const res = await setRepDone(rep.id, done);
       if (!res.ok) toaster.show({ tone: "danger", title: res.error });
+      else emitBuddy(done ? "revision-done" : "revision-undone", { target: cell });
     });
   };
 
@@ -148,9 +152,39 @@ export function RevisionStudio({ data }: { data: RevisionTableData }) {
               {shown.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="rv-empty">
-                    {rows.length === 0
-                      ? "Nothing to revise yet. Use Add Topic to pick topics from your syllabus and choose how often they come back."
-                      : "No revision topics match your current filter."}
+                    {!data.subjects.length ? (
+                      <EmptyState
+                        title="No subjects yet"
+                        body="Add a subject and its topics in Syllabus, then bring them here to revise."
+                        action={<Link href="/syllabus" className="st-btn st-btn-tint st-btn-h9">Open Syllabus</Link>}
+                      />
+                    ) : rows.length === 0 ? (
+                      <EmptyState
+                        icon="restart"
+                        title="Nothing to revise yet"
+                        body="Pick topics from your syllabus and choose how often they come back."
+                        action={<Button size="sm" variant="soft" icon="plus" onClick={() => setAdding(true)}>Add topic</Button>}
+                      />
+                    ) : (
+                      <EmptyState
+                        icon="search"
+                        title="No topics match"
+                        body="Try another subject or search."
+                        action={
+                          <Button
+                            size="sm"
+                            variant="soft"
+                            onClick={() => {
+                              setSubjectId("all");
+                              setDueOnly(false);
+                              setQuery("");
+                            }}
+                          >
+                            Clear filters
+                          </Button>
+                        }
+                      />
+                    )}
                   </td>
                 </tr>
               ) : (

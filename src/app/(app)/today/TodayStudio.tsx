@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { BuddyEvent } from "@/components/buddy/BuddyCompanion";
 import { ExamStrip } from "@/components/exam/ExamStrip";
-import { PerchedBuddy } from "@/components/shell/PerchedBuddy";
+import { RoamingBuddy } from "@/components/shell/RoamingBuddy";
 import { useToaster } from "@/components/study-loop/Toaster";
 import { Button, Dialog, Icon, Modal } from "@/components/ui";
 import { formatClock, formatMinutes } from "@/lib/format";
 import { askForNotifications, everySecond, notify, ringAlarm, stopAlarm } from "@/lib/study-loop/alarm";
 import { serverClock, useServerClock } from "@/lib/study-loop/clock";
+import { publishFocus } from "@/lib/study-loop/focus-store";
 import { relativeDay } from "@/lib/study-loop/dates";
 import type { RevisionOutcome } from "@/lib/study-loop/ladder";
 import type { RevisionSlip } from "@/lib/study-loop/revisions";
@@ -20,7 +21,7 @@ import {
   updateSessionFocus,
   type StartSessionInput,
 } from "@/lib/study-loop/server/actions";
-import { setDayGoal, setUsualGoal } from "@/lib/study-loop/server/planner-actions";
+import { setTodayGoal } from "@/lib/study-loop/server/plan-actions";
 import type { TodayData } from "@/lib/study-loop/server/queries";
 import type { OpenSession } from "@/lib/study-loop/session";
 import {
@@ -44,19 +45,19 @@ import type { AgendaEntry, DaySummary } from "@/lib/study-loop/today";
 import { FocusSetup, type FocusSetupValue } from "./FocusSetup";
 import { GoalForm, type GoalScope } from "./GoalForm";
 import { LiveRoom } from "./LiveRoom";
-import { Schedule } from "./Schedule";
+import { Schedule, type NewSlot } from "./Schedule";
 import "./today-studio.css";
 import "./plan-forms.css";
 
-/** Revisions run as one 25-minute focus block. */
+/** Revisions run as one 25-minute focus slot. */
 const REVISION_MINUTES = 25;
 /** Wait between automatic tries to save a session that has run out. */
 const AUTO_FINISH_RETRY_MS = 15_000;
 /** A break that is over rings once more after this long, in case the first ring was missed. */
 const BREAK_REMINDER_MS = 60_000;
 
-/** The timer a plan block runs: its own length, or a Pomodoro when it has none. */
-function blockPlan(p: AgendaEntry["planItem"]): Pick<StartSessionInput, "technique" | "segments"> {
+/** The timer a plan slot runs: its own length, or a Pomodoro when it has none. */
+function slotPlan(p: Pick<AgendaEntry["planItem"], "kind" | "durationMinutes">): Pick<StartSessionInput, "technique" | "segments"> {
   if (p.kind === "break") return { technique: "custom", segments: [{ kind: "break", minutes: p.durationMinutes || 5 }] };
   if (p.durationMinutes) return { technique: "custom", segments: customPlan(p.durationMinutes) };
   return { technique: "pomodoro", segments: pomodoroPlan() };
@@ -109,6 +110,8 @@ export function TodayStudio({ data }: { data: TodayData }) {
   const tick = useServerClock();
   const clock = tick ?? data.serverNow;
   const view = session ? computeTimer(session.timer, clock) : null;
+  // Other screens follow this session, so Buddy stays strict there and the alarm still rings.
+  useEffect(() => publishFocus(session ? { id: session.id, timer: session.timer, topic: session.topic } : null), [session]);
 
   // ----------------------------------------------------------------------------- finishing
 
@@ -178,7 +181,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
     }
   }, [session, toaster, emit, askOutcome]);
 
-  // Alarms: a focus block ends, a break ends, or the plan runs out (then the session finishes on its own).
+  // Alarms: a focus slot ends, a break ends, or the plan runs out (then the session finishes on its own).
   const onTick = useEffectEvent(() => {
     if (!session) return;
     const v = computeTimer(session.timer, serverClock.now());
@@ -188,12 +191,12 @@ export function TodayStudio({ data }: { data: TodayData }) {
       if (!rest.over) breakAlarm.current = "waiting";
       else if (alarm === "waiting") {
         breakAlarm.current = { at: serverClock.now(), reminded: false };
-        ringAlarm(4);
+        ringAlarm();
         notify("Break\u2019s over", "Your focus timer is waiting for you.");
         toaster.show({ tone: "reminder", title: "Break\u2019s over.", body: "Press Resume focus when you\u2019re back, or add more minutes." });
       } else if (alarm && !alarm.reminded && serverClock.now() - alarm.at >= BREAK_REMINDER_MS) {
         alarm.reminded = true;
-        ringAlarm(2);
+        ringAlarm();
         notify("Still on a break?", "Your focus timer is waiting for you.");
       }
       return;
@@ -205,7 +208,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
       if (tried && at - tried.at < AUTO_FINISH_RETRY_MS) return;
       autoFinish.current = { id: session.id, at };
       if (!tried) {
-        ringAlarm(3);
+        ringAlarm();
         notify("Session done", "Nice work. Your time is being logged.");
       }
       void finish();
@@ -214,7 +217,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
     const prev = lastSegment.current;
     lastSegment.current = v.segmentIndex;
     if (prev === null || prev === v.segmentIndex) return;
-    ringAlarm(session.timer.segments[v.segmentIndex].kind === "break" ? 2 : 4);
+    ringAlarm();
     const seg = session.timer.segments[v.segmentIndex];
     if (seg.kind === "break") {
       notify("Break time", `${seg.minutes} min. Look away from the screen.`);
@@ -273,7 +276,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
     [session, toaster, emit],
   );
 
-  const nextBlock = data.agenda.find((a) => a.status === "next");
+  const nextSlot = data.agenda.find((a) => a.status === "next");
   const nextDue = data.inbox.due[0] ?? data.inbox.overdue[0];
 
   const names = (subjectId: string | null, topicId: string | null) => {
@@ -310,20 +313,33 @@ export function TodayStudio({ data }: { data: TodayData }) {
         ...names(setup.subjectId, setup.topicId),
       });
     }
-    if (nextBlock) return startBlock(nextBlock);
+    if (nextSlot) return startSlot(nextSlot);
     if (nextDue) return startRevision(nextDue);
     return start({ technique: "pomodoro", segments: pomodoroPlan() });
   };
 
-  const startBlock = (a: AgendaEntry) => {
+  const startSlot = (a: AgendaEntry) => {
     const p = a.planItem;
     return start({
-      ...blockPlan(p),
+      ...slotPlan(p),
       subjectId: p.subjectId,
       topicId: p.topicId,
       planItemId: p.id,
       subject: p.subject,
       topic: p.topic ?? p.title,
+    });
+  };
+
+  /** "Start now" in the Add slot form: the slot was just saved, so run it. */
+  const startNewSlot = (s: NewSlot) => {
+    const known = names(s.subjectId ?? null, s.topicId ?? null);
+    return start({
+      ...slotPlan(s),
+      subjectId: s.subjectId,
+      topicId: s.topicId,
+      planItemId: s.id,
+      subject: known.subject,
+      topic: known.topic ?? s.title,
     });
   };
 
@@ -381,17 +397,17 @@ export function TodayStudio({ data }: { data: TodayData }) {
   const { day, agenda } = data;
 
   const idleNames = setup ? names(setup.subjectId, setup.topicId) : null;
-  const idleSubject = idleNames ? idleNames.subject : (nextBlock ? nextBlock.planItem.subject : nextDue?.subject);
+  const idleSubject = idleNames ? idleNames.subject : (nextSlot ? nextSlot.planItem.subject : nextDue?.subject);
   const idleTopic = idleNames
     ? idleNames.topic
-    : nextBlock
-      ? (nextBlock.planItem.topic ?? nextBlock.title)
+    : nextSlot
+      ? (nextSlot.planItem.topic ?? nextSlot.title)
       : nextDue?.topic;
   // What Start would run, so the idle clock shows the length it will count down from.
   const idle: Pick<StartSessionInput, "technique" | "segments"> = setup
     ? { technique: setup.technique, segments: planFor(setup) }
-    : nextBlock
-      ? blockPlan(nextBlock.planItem)
+    : nextSlot
+      ? slotPlan(nextSlot.planItem)
       : nextDue
         ? { technique: "custom", segments: customPlan(REVISION_MINUTES) }
         : { technique: "pomodoro", segments: pomodoroPlan() };
@@ -402,8 +418,8 @@ export function TodayStudio({ data }: { data: TodayData }) {
   const setupValue: FocusSetupValue = session
     ? { subjectId: session.subjectId, topicId: session.topicId, technique: session.timer.technique, minutes: 25 }
     : (setup ?? {
-        subjectId: (nextBlock ? nextBlock.planItem.subjectId : nextDue?.subjectId) ?? null,
-        topicId: (nextBlock ? nextBlock.planItem.topicId : nextDue?.topicId) ?? null,
+        subjectId: (nextSlot ? nextSlot.planItem.subjectId : nextDue?.subjectId) ?? null,
+        topicId: (nextSlot ? nextSlot.planItem.topicId : nextDue?.topicId) ?? null,
         technique: "pomodoro",
         minutes: 25,
       });
@@ -435,15 +451,21 @@ export function TodayStudio({ data }: { data: TodayData }) {
         : `${formatClock(view.remaining)} of focus left when you\u2019re back`
       : breakNote(session.timer, view, clock, data.timeZone);
   const runningIndex = session?.planItemId ? agenda.findIndex((a) => a.id === session.planItemId) : -1;
-  const blockIndex = runningIndex >= 0 ? runningIndex : nextBlock ? agenda.indexOf(nextBlock) : -1;
-  const blockLabel = agenda.length && blockIndex >= 0 ? `Block ${blockIndex + 1} of ${agenda.length}` : technique;
+  const slotIndex = runningIndex >= 0 ? runningIndex : nextSlot ? agenda.indexOf(nextSlot) : -1;
+  const slotLabel = agenda.length && slotIndex >= 0 ? `Slot ${slotIndex + 1} of ${agenda.length}` : technique;
 
   return (
     <main id="main" className="st-main st-today">
+      {/* While focus runs his post is beside the timer's buttons; otherwise the timer card's top edge. */}
+      <RoamingBuddy
+        mood={view?.status === "running" && view.mode === "focus" ? "focused" : "idle"}
+        event={buddyEvent}
+        home=".st-actions-buddy"
+      />
       <ExamStrip {...data.exam} />
       <div className="st-today-top">
         <GoalCard
-          today={data.today}
+          goalSet={data.goalSet}
           goalMinutes={day.goalMinutes}
           doneMinutes={doneMinutes}
           status={doneMinutes >= day.goalMinutes && day.goalMinutes > 0 ? "done" : day.status}
@@ -454,9 +476,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
         />
 
         <section aria-label="Focus timer" className="st-timer-zone">
-          <div className="st-timer-buddy">
-            <PerchedBuddy mood={view?.status === "running" && view.mode === "focus" ? "focused" : "idle"} event={buddyEvent} size={60} align="right" />
-          </div>
+          {/* Buddy's home perch: he roams the page and comes back here, and stays while a focus slot runs. */}
           <article className={`st-card st-timer${onBreak ? " is-break" : ""}${rest?.over ? " is-over" : ""}`}>
             <div className="st-timer-head">
               {onBreak ? (
@@ -475,7 +495,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
                   {subject ?? "Pick a subject"}
                 </button>
               )}
-              <span className="st-meta st-nowrap">{onBreak ? `${rest?.over ? "Ended" : "Ends"} at ${breakEnds}` : blockLabel}</span>
+              <span className="st-meta st-nowrap">{onBreak ? `${rest?.over ? "Ended" : "Ends"} at ${breakEnds}` : slotLabel}</span>
             </div>
 
             <div className="st-timer-body">
@@ -504,6 +524,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
 
               {onBreak ? (
                 <div className="st-break-actions" role="group" aria-label="Break controls">
+                  <div className="st-actions-buddy" aria-hidden="true" />
                   {canResume ? (
                     <button type="button" className="st-tbtn st-tbtn-break is-wide" onClick={() => void change("resume")} disabled={busy}>
                       <Icon name="play" size={16} />
@@ -526,6 +547,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
                 </div>
               ) : (
                 <div className="st-timer-actions">
+                  <div className="st-actions-buddy" aria-hidden="true" />
                   {session ? (
                     <button type="button" className="st-tbtn st-tbtn-dark" onClick={onRestart} disabled={busy}>
                       <Icon name="restart" size={16} />
@@ -610,7 +632,9 @@ export function TodayStudio({ data }: { data: TodayData }) {
           choices={data.choices}
           runningId={session?.planItemId ?? null}
           onBreak={onBreak}
-          onStart={(a) => void startBlock(a)}
+          onStart={(a) => void startSlot(a)}
+          onStartNow={session ? null : (slot) => void startNewSlot(slot)}
+          timeZone={data.timeZone}
           routine={data.routine}
         />
         <LiveRoom viewerName={data.viewerName} subject={subject} />
@@ -668,14 +692,15 @@ const STATUS_WORD: Record<DaySummary["status"], string> = {
 };
 
 function GoalCard({
-  today,
+  goalSet,
   goalMinutes,
   doneMinutes,
   status,
   inProgress,
   onStart,
 }: {
-  today: string;
+  /** Set already, so it can't change until tomorrow. */
+  goalSet: boolean;
   goalMinutes: number;
   doneMinutes: number;
   status: DaySummary["status"];
@@ -689,7 +714,7 @@ function GoalCard({
   const saveGoal = async (minutes: number, scope: GoalScope) => {
     setSaving(true);
     setError(null);
-    const res = scope === "today" ? await setDayGoal(today, minutes) : await setUsualGoal(minutes);
+    const res = await setTodayGoal(minutes, scope);
     setSaving(false);
     if (!res.ok) {
       setError(res.error);
@@ -698,7 +723,8 @@ function GoalCard({
     setEditing(false);
     toaster.show({
       tone: "success",
-      title: scope === "today" ? `Today\u2019s goal is ${formatMinutes(minutes)}.` : `Your daily goal is ${formatMinutes(minutes)}.`,
+      title: `Today\u2019s goal is ${formatMinutes(minutes)}.`,
+      body: scope === "usual" ? "It\u2019s your goal from now on, too." : undefined,
     });
   };
   const goal = Math.max(0, goalMinutes);
@@ -724,9 +750,16 @@ function GoalCard({
           <span className="st-goal-sub">
             of {formatMinutes(goal)} daily target · {left ? `${formatMinutes(left)} left` : "goal met"}
           </span>
-          <button type="button" className="st-goal-edit" aria-haspopup="dialog" onClick={() => setEditing(true)}>
-            Change goal
-          </button>
+          {goalSet ? (
+            <span className="st-goal-locked">
+              <Icon name="lock" size={12} />
+              Set for today
+            </span>
+          ) : (
+            <button type="button" className="st-goal-edit" aria-haspopup="dialog" onClick={() => setEditing(true)}>
+              Set today&rsquo;s goal
+            </button>
+          )}
         </div>
         <div className="st-goal-ring">
           <svg viewBox="0 0 64 64" aria-hidden="true">
@@ -748,9 +781,9 @@ function GoalCard({
       </div>
 
       <Modal
-        open={editing}
-        title="Change your daily goal"
-        description="How much focus time you aim for. Set it for every day, or just today."
+        open={editing && !goalSet}
+        title={"Set today\u2019s goal"}
+        description={"How much focus time you aim for. You can set it once a day, so it can\u2019t be changed until tomorrow."}
         size="sm"
         onClose={() => {
           setEditing(false);
@@ -782,7 +815,7 @@ function GoalCard({
         </div>
         <button type="button" className="st-goal-cta" onClick={onStart}>
           <Icon name="play" size={16} />
-          <span>Start next block</span>
+          <span>Start next slot</span>
         </button>
       </div>
     </section>

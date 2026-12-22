@@ -41,6 +41,12 @@ export function localMinutes(at: Date, timeZone: string): number {
   return Number(p.hour) * 60 + Number(p.minute);
 }
 
+/** The time at `at` in `timeZone`, to the minute, as "14:05". */
+export function localTime(at: Date, timeZone: string): string {
+  const p = zonedParts(at, timeZone);
+  return `${p.hour}:${p.minute}`;
+}
+
 function toUTC(d: ISODate): number {
   const [y, m, day] = d.split("-").map(Number);
   return Date.UTC(y, m - 1, day);

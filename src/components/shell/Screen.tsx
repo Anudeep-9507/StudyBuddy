@@ -3,7 +3,7 @@ import { cx } from "@/lib/cx";
 import { RoamingBuddy } from "./RoamingBuddy";
 
 /**
- * A secondary screen: an h1 title, an optional lead line, the content, and Buddy roaming below it.
+ * A secondary screen: an h1 title, an optional lead line, the content, and Buddy roaming over it.
  * `wide` lets the content use the full frame, usually as a <ScreenSpread>; otherwise it stays one 720px column.
  */
 export function Screen({ title, lead, wide, children }: { title: string; lead?: string; wide?: boolean; children: ReactNode }) {

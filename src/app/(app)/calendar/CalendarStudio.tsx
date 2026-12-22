@@ -1,8 +1,10 @@
 "use client";
 
-import { Check, ChevronLeft, ChevronRight } from "lucide-react";
-import { useMemo, useState, type FormEvent } from "react";
+import { Check, ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
 import { useToaster } from "@/components/study-loop/Toaster";
+import { Button, EmptyState, Select } from "@/components/ui";
 import {
   dayTitle,
   entryTone,
@@ -16,8 +18,9 @@ import {
   type CalendarEntry,
 } from "@/lib/study-loop/calendar";
 import { completeRevision } from "@/lib/study-loop/server/actions";
-import { scheduleRevision } from "@/lib/study-loop/server/calendar-actions";
+import { removeRevision, scheduleRevisions } from "@/lib/study-loop/server/calendar-actions";
 import type { CalendarData } from "@/lib/study-loop/server/calendar";
+import { AddPrompt } from "./AddPrompt";
 import "./calendar-studio.css";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -26,7 +29,7 @@ const DOTS = ["st-dot-brand", "st-dot-streak", "st-dot-sky", "st-dot-success"];
 
 /** Calendar (Stitch "StudyBuddy — Calendar"): the revision rounds on a month grid, with the selected day beside it. */
 export function CalendarStudio({ data }: { data: CalendarData }) {
-  const { today, ladder, subjects, topics } = data;
+  const { today, ladder, subjects } = data;
   const toaster = useToaster();
 
   const [entries, setEntries] = useState<CalendarEntry[]>(data.entries);
@@ -40,9 +43,8 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
   const [month, setMonth] = useState(monthOf(today));
   const [selected, setSelected] = useState(today);
   const [subjectFilter, setSubjectFilter] = useState("all");
-  const [addSubject, setAddSubject] = useState(subjects[0]?.id ?? "");
-  const [addRound, setAddRound] = useState(1);
-  const [addTopic, setAddTopic] = useState("");
+  /** The "Schedule prompt" form shows only after Add is clicked. */
+  const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const dotOf = useMemo(() => {
@@ -62,7 +64,6 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
 
   const dueToday = entries.filter((e) => !e.done && e.date === today).length;
   const dayEntries = byDay.get(selected) ?? [];
-  const subjectTopics = topics.filter((t) => t.subjectId === addSubject);
 
   const markRevised = async (e: CalendarEntry) => {
     if (e.done || busy) return;
@@ -82,26 +83,30 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
     });
   };
 
-  const schedule = async (ev: FormEvent<HTMLFormElement>) => {
-    ev.preventDefault();
-    const name = addTopic.trim().toLowerCase();
-    if (!name || busy) return;
-    const topic = subjectTopics.find((t) => t.name.toLowerCase() === name);
-    if (!topic) {
-      toaster.show({ tone: "danger", title: "Pick a topic from this subject\u2019s syllabus." });
-      return;
-    }
+  const remove = async (e: CalendarEntry) => {
+    if (busy) return;
     setBusy(true);
-    const res = await scheduleRevision({ topicId: topic.id, round: addRound, date: selected });
+    setEntries((all) => all.filter((x) => x.id !== e.id));
+    const res = await removeRevision(e.id);
     setBusy(false);
     if (!res.ok) {
+      setEntries((all) => (all.some((x) => x.id === e.id) ? all : [...all, e]));
       toaster.show({ tone: "danger", title: res.error });
       return;
     }
-    setAddTopic("");
+    const undo = async () => {
+      toaster.dismiss();
+      const back = await scheduleRevisions({ subjectId: e.subjectId, topicIds: [e.topicId], round: e.round, date: e.date });
+      if (!back.ok) toaster.show({ tone: "danger", title: back.error });
+    };
     toaster.show({
       tone: "success",
-      title: `${topic.name} ${res.moved ? "moved to" : "scheduled for"} ${shortDay(selected)}`,
+      title: `${e.topic} removed from ${shortDay(e.date)}`,
+      action: (
+        <Button size="sm" variant="ghost" onClick={() => void undo()}>
+          Undo
+        </Button>
+      ),
     });
   };
 
@@ -109,6 +114,12 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
     setMonth(monthOf(today));
     setSelected(today);
   };
+
+  const addButton = (
+    <Button size="sm" variant="soft" icon="plus" className="stc-add-open" onClick={() => setAdding(true)}>
+      Add
+    </Button>
+  );
 
   return (
     <main id="main" className="st-main st-calendar">
@@ -121,19 +132,13 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
           </span>
         </div>
         <div className="stc-head-tools">
-          <select
-            className="stc-select"
+          <Select
+            className="stc-filter"
             aria-label="Filter by subject"
             value={subjectFilter}
-            onChange={(e) => setSubjectFilter(e.target.value)}
-          >
-            <option value="all">All Subjects</option>
-            {subjects.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+            options={[{ value: "all", label: "All Subjects" }, ...subjects.map((s) => ({ value: s.id, label: s.name }))]}
+            onChange={setSubjectFilter}
+          />
           <button type="button" className="stc-today-btn" onClick={jumpToday}>
             Today ({shortDay(today)})
           </button>
@@ -222,10 +227,27 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
 
           <div className="stc-items">
             {dayEntries.length === 0 ? (
-              <div className="stc-empty">
-                <p className="stc-empty-title">No revisions scheduled for {shortDay(selected)}.</p>
-                <p className="stc-empty-body">Use the form below to schedule a topic prompt.</p>
-              </div>
+              subjects.length === 0 ? (
+                <EmptyState
+                  title="No subjects yet"
+                  body="Add a subject and its topics in Syllabus, then schedule them here."
+                  action={
+                    <Link href="/syllabus" className="st-btn st-btn-tint st-btn-h9">
+                      Open Syllabus
+                    </Link>
+                  }
+                />
+              ) : (
+                // While the form is open it says what to do, so the empty state steps aside.
+                !adding && (
+                  <EmptyState
+                    icon="calendar"
+                    title={`Nothing to revise on ${shortDay(selected)}`}
+                    body="Add topics to bring them back on this day."
+                    action={addButton}
+                  />
+                )
+              )
             ) : (
               dayEntries.map((e) => (
                 <div key={e.id} className={`stc-item${e.done ? " is-done" : ""}`}>
@@ -238,74 +260,38 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
                     </div>
                     <span className="stc-item-topic">{e.topic}</span>
                   </div>
-                  <button
-                    type="button"
-                    className={`stc-check${e.done ? " is-done" : ""}`}
-                    aria-label={e.done ? "Revised" : "Mark as revised"}
-                    aria-disabled={e.done || undefined}
-                    onClick={() => void markRevised(e)}
-                  >
-                    <Check size={16} aria-hidden="true" />
-                  </button>
+                  <div className="stc-item-actions">
+                    {!e.done && (
+                      <button type="button" className="stc-check stc-remove" aria-label={`Remove ${e.topic} from ${shortDay(e.date)}`} title="Remove" onClick={() => void remove(e)}>
+                        <Trash2 size={16} aria-hidden="true" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className={`stc-check${e.done ? " is-done" : ""}`}
+                      aria-label={e.done ? "Revised" : "Mark as revised"}
+                      aria-disabled={e.done || undefined}
+                      onClick={() => void markRevised(e)}
+                    >
+                      <Check size={16} aria-hidden="true" />
+                    </button>
+                  </div>
                 </div>
               ))
             )}
           </div>
 
-          <form className="stc-add" onSubmit={(e) => void schedule(e)}>
-            <span className="stc-add-label">Schedule prompt for this date</span>
-            <div className="stc-add-row2">
-              <select
-                className="stc-input"
-                aria-label="Subject"
-                value={addSubject}
-                onChange={(e) => {
-                  setAddSubject(e.target.value);
-                  setAddTopic("");
-                }}
-              >
-                {subjects.length === 0 && <option value="">No subjects yet</option>}
-                {subjects.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-              <select
-                className="stc-input"
-                aria-label="Repetition stage"
-                value={addRound}
-                onChange={(e) => setAddRound(Number(e.target.value))}
-              >
-                {ladder.map((_, i) => (
-                  <option key={i} value={i + 1}>
-                    {repLabel(i + 1, ladder)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="stc-add-row">
-              <input
-                className="stc-input stc-input-grow"
-                type="text"
-                required
-                placeholder="Topic name..."
-                aria-label="Topic name"
-                list="stc-topic-options"
-                autoComplete="off"
-                value={addTopic}
-                onChange={(e) => setAddTopic(e.target.value)}
-              />
-              <datalist id="stc-topic-options">
-                {subjectTopics.map((t) => (
-                  <option key={t.id} value={t.name} />
-                ))}
-              </datalist>
-              <button type="submit" className="stc-add-btn" disabled={busy}>
-                Add
-              </button>
-            </div>
-          </form>
+          {adding ? (
+            <AddPrompt
+              data={data}
+              entries={entries}
+              date={selected}
+              initialSubjectId={subjectFilter !== "all" ? subjectFilter : (subjects[0]?.id ?? "")}
+              onClose={() => setAdding(false)}
+            />
+          ) : (
+            dayEntries.length > 0 && subjects.length > 0 && addButton
+          )}
         </aside>
       </div>
     </main>
