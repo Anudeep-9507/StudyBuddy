@@ -66,6 +66,14 @@
 .st-ring-face { position: absolute; inset: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: var(--radius-pill); background: var(--st-slab); color: var(--st-slab-ink); }
 .st-ring-label { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--st-slab-muted); }
 .st-ring-time { font-size: 56px; line-height: 1; font-weight: 800; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
+.st-ring-sound { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 72px; height: 72px; margin: 4px 0; padding: 0; border: 0; border-radius: var(--radius-pill); background: color-mix(in srgb, currentColor 16%, transparent); color: inherit; cursor: pointer; transition: background-color 150ms; }
+.st-ring-sound:hover { background: color-mix(in srgb, currentColor 28%, transparent); }
+.st-ring-sound:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+/* A small shake, and one soft wave going out. */
+.st-ring-sound > svg { animation: st-sound-shake 1.3s ease-in-out infinite; }
+.st-ring-sound::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid currentColor; opacity: 0; pointer-events: none; animation: st-sound-wave 1.3s ease-out infinite; }
+@keyframes st-sound-shake { 0%, 50%, 100% { transform: none; } 10%, 30% { transform: rotate(-8deg); } 20%, 40% { transform: rotate(8deg); } }
+@keyframes st-sound-wave { from { opacity: .45; transform: scale(1); } to { opacity: 0; transform: scale(1.35); } }
 .st-ring-topic { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; padding: 0 20px; box-sizing: border-box; overflow: hidden; text-align: center; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--st-slab-muted); }
 .st-timer-actions { position: relative; display: flex; justify-content: center; gap: 12px; width: 100%; }
 /* Buddy's home on Today, idle, focus or break: a marker beside the timer buttons he stands on. Phones: just above the buttons' right end. */
@@ -170,7 +178,7 @@ body:has(.st-timeline.is-sorting) { cursor: grabbing; user-select: none; -webkit
 .st-slot-pill.is-rest { color: var(--danger); }
 .st-sort-hint { color: var(--primary); }
 @media (prefers-reduced-motion: reduce) {
-  .is-over .st-ring-face, .st-slot.is-moved { animation: none; }
+  .is-over .st-ring-face, .st-slot.is-moved, .st-ring-sound > svg, .st-ring-sound::after { animation: none; }
   .is-sorting .st-slot, .is-sorting .st-slot.is-dragging.is-settling, .st-drop-gap, .st-timer { transition: none; }
 }
 .st-schedule-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-muted); font-variant-numeric: tabular-nums; }

@@ -9,6 +9,7 @@ import { useToaster } from "@/components/study-loop/Toaster";
 import { Button, Dialog, Icon, Modal } from "@/components/ui";
 import { formatClock, formatMinutes } from "@/lib/format";
 import { askForNotifications, everySecond } from "@/lib/study-loop/alarm";
+import { answerBreakAlarm, useRingingBreak } from "@/lib/study-loop/break-alarm";
 import { serverClock, useServerClock } from "@/lib/study-loop/clock";
 import { publishFocus } from "@/lib/study-loop/focus-store";
 import { clockTime, relativeDay } from "@/lib/study-loop/dates";
@@ -107,6 +108,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
   }
   useEffect(() => serverClock.sync(data.serverNow), [data.serverNow]);
 
+  const ringing = useRingingBreak();
   const tick = useServerClock();
   const clock = tick ?? data.serverNow;
   const view = session ? computeTimer(session.timer, clock) : null;
@@ -398,6 +400,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
   const topic = session ? session.topic : (idleTopic ?? null);
   const segment = view && view.segmentIndex >= 0 ? session?.timer.segments[view.segmentIndex] : undefined;
   const rest = session ? breakView(session.timer, clock) : null;
+  const sounding = !!rest?.over && !!ringing;
   const onBreak = !!rest || view?.mode === "break";
   const canResume = !!rest || (!!session && !!view && canSkipBreak(session.timer, view));
   const remaining = rest ? rest.remaining : view ? view.remaining : idleRemaining;
@@ -496,9 +499,16 @@ export function TodayStudio({ data }: { data: TodayData }) {
                   />
                 </svg>
                 <div className="st-ring-face" role="timer" aria-live="off" aria-label={`${faceLabel}, ${formatClock(remaining)}`}>
-                  {onBreak && <Icon name="coffee" size={20} className="st-ring-icon" />}
+                  {onBreak && !sounding && <Icon name="coffee" size={20} className="st-ring-icon" />}
                   <span className="st-ring-label">{faceLabel}</span>
-                  <span className="st-ring-time">{formatClock(remaining)}</span>
+                  {sounding ? (
+                    // The alarm is going: the clock has nothing left to show, so its place becomes the off switch.
+                    <button type="button" className="st-ring-sound" aria-label="Stop alarm" title="Stop alarm" onClick={answerBreakAlarm}>
+                      <Icon name="sound" size={36} />
+                    </button>
+                  ) : (
+                    <span className="st-ring-time">{formatClock(remaining)}</span>
+                  )}
                   {topic && !breakOnly && <span className="st-ring-topic">{onBreak && canResume ? `Next: ${topic}` : topic}</span>}
                 </div>
               </div>

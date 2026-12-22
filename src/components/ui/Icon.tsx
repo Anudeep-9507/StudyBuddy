@@ -37,6 +37,7 @@ import {
   Users,
   Video,
   VideoOff,
+  Volume2,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -87,6 +88,7 @@ const ICONS = {
   grip: GripVertical,
   "mic-off": MicOff,
   "video-off": VideoOff,
+  sound: Volume2,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;
