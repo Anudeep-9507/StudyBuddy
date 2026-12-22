@@ -5,9 +5,11 @@ import { Icon } from "@/components/ui/Icon";
 import { loadNoticeData } from "@/lib/study-loop/server/notices";
 import { loadSharedFocus } from "@/lib/study-loop/server/queries";
 import { loadShellStats } from "@/lib/study-loop/server/shell";
+import { loadSeat } from "@/lib/rooms/server/queries";
 import { FocusSync } from "./FocusSync";
 import { MainNav } from "./MainNav";
 import { NotificationBell } from "./NotificationBell";
+import { RoomSync } from "./RoomSync";
 import { StreakFlame } from "./StreakFlame";
 import { ThemeToggle } from "./ThemeToggle";
 import { ViewerAvatar } from "./ViewerAvatar";
@@ -32,6 +34,9 @@ export function TopBar() {
           <ThemeToggle />
           <Suspense fallback={null}>
             <FocusSeed />
+          </Suspense>
+          <Suspense fallback={null}>
+            <RoomSeed />
           </Suspense>
           <Suspense fallback={<BellLoading />}>
             <LoadedBell />
@@ -62,6 +67,11 @@ async function StreakPill() {
 async function FocusSeed() {
   const { open, serverNow } = await loadSharedFocus();
   return <FocusSync focus={open && { id: open.id, timer: open.timer, topic: open.topic }} serverNow={serverNow} />;
+}
+
+/** The study room the student sits in, so they stay in it on every screen. */
+async function RoomSeed() {
+  return <RoomSync {...await loadSeat()} />;
 }
 
 async function LoadedBell() {

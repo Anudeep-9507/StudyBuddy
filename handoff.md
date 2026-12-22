@@ -3,12 +3,12 @@
 Start here if you are an AI agent (Codex, Gemini, Claude or any other) or a person picking up this project. This file
 holds the standing rules, the current state and the known gaps. Details live in the documents linked below.
 
-Last updated: 21 December 2026. Check `git log` for anything newer.
+Last updated: 22 December 2026. Check `git log` for anything newer.
 
 ## What it is
 
-StudyBuddy is a calm study tracker for students: syllabus coverage, spaced revision, a focus timer, study slots, and
-later live study rooms and friends. Buddy, a living book, is the mascot. The owner is Anudeep.
+StudyBuddy is a calm study tracker for students: syllabus coverage, spaced revision, a focus timer, study slots,
+and study rooms with friends. Buddy, a living book, is the mascot. The owner is Anudeep.
 
 ## Read these first
 
@@ -66,8 +66,8 @@ npm run build
 ## Stack
 
 - Next.js 16 (App Router), React 19 and TypeScript. Styles are plain CSS, with design tokens in `src/styles/tokens.css`.
-- Supabase for Postgres, Auth and Row Level Security. Realtime is planned but not used yet.
-- Vercel for hosting, later. LiveKit Cloud for video rooms, later.
+- Supabase for Postgres, Auth and Row Level Security. Realtime carries study rooms.
+- Vercel for hosting, later.
 
 ## Hosted Supabase
 
@@ -84,11 +84,11 @@ npm run build
 
 | Screen | Route | State |
 | --- | --- | --- |
-| Today | `/today` | Focus timer that runs the next slot for that slot's length (no slot, no timer), with restart, breaks and alarms, study slots for today and the next six days that can be reordered, daily goal, streak. Its live room panel is sample data |
+| Today | `/today` | Focus timer that runs the next slot for that slot's length (no slot, no timer), with restart, breaks and alarms, study slots for today and the next six days that can be reordered, daily goal, streak. Its room panel shows the room you're in, or rooms to join |
 | Syllabus | `/syllabus` | Add and delete subjects, chapters and topics; topics move through To Study, In progress and Done |
 | Revision | `/revision` | Table of studied topics and their revision rounds, with filters, search and Add Topic |
 | Calendar | `/calendar` | Month view of revision rounds; mark as revised or schedule a round. `/planner` redirects here |
-| Rooms | `/rooms` | Full layout, but the rooms and people are sample data. Your own camera preview, timer, rain sound and desk note work locally |
+| Rooms | `/rooms` | Create, join, leave and rejoin public or private rooms; a tile per person, live presence, a shared focus timer, desk notes, study mates and friend requests. No audio or video |
 | Test tracker | `/tests` | Table of tests with date, taken tick and result. Only for students who said they take tests |
 | Settings | `/settings` | Theme and Buddy preferences, alarm and slot reminders, exam, tests, account |
 | Auth | `/sign-in` and others | Password, emailed sign-in link, sign-up and password reset |
@@ -150,6 +150,18 @@ Behaviour to preserve:
   minutes box (1 to 120) that sets the break counting down from that length.
   Finish comes back with focus (Anudeep, 21 Dec 2026).
 
+## Study rooms
+
+Asked for by Anudeep, 22 December 2026. **No webcam, microphone, WebRTC, video service or recordings, ever.**
+
+- How it works is in `docs/architecture.md` ("Study rooms"); the migration is `20261222180043_study_rooms.sql`, applied to the hosted project. Code is in
+  `src/lib/rooms`, `src/app/(app)/rooms` and `src/components/shell/RoomSync.tsx`.
+- The student keeps their seat on every screen, so they can run their own focus timer on Today while in a room. The two
+  timers are separate: room time doesn't count towards the daily goal.
+- `roomClock()` in `timer.ts` and `private.room_phase()` in SQL work out the same phase. Change them together.
+- Clients can't broadcast. Only the database functions do, so a new room event needs a change there.
+- Friends are found by exact username, which each student sets in Rooms > Study mates.
+
 ## Welcome screens
 
 - `/welcome` asks a new account six questions (name, aim, target and date, first subjects, time now, daily goal) and ends
@@ -181,9 +193,7 @@ Behaviour to preserve:
   no way to add one.
 - **To-dos and deadlines:** the database and `src/lib/study-loop/server/planner.ts` support them, but no screen does since
   Calendar replaced Planner.
-- **Live rooms:** needs a `study_rooms` table, LiveKit tokens and video, and Realtime presence. Replace the sample data in
-  `rooms/RoomsStudio.tsx` and `today/LiveRoom.tsx` under `src/app/(app)/`.
-- **Friends and study groups:** tables, policies and functions exist, but no screens use them.
+- **Study groups:** tables, policies and functions exist, but no screens use them. Friends are added from Rooms.
 - **Revision ladder and time zone settings:** stored on the profile with no screen to edit them.
 - **Production deployment:** not done.
 

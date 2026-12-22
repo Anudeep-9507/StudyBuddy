@@ -204,24 +204,17 @@ body:has(.st-timeline.is-sorting) { cursor: grabbing; user-select: none; -webkit
 .st-room-sub { margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .st-live-badge { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--radius-pill); background: var(--danger); color: var(--surface-100); font-size: 12px; line-height: 16px; font-weight: 800; text-transform: uppercase; }
 .st-live-dot { width: 6px; height: 6px; border-radius: var(--radius-pill); background: var(--surface-100); }
-.st-room-controls { display: flex; align-items: center; gap: 8px; }
-.st-mic { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: var(--radius-pill); background: var(--surface-200); border: 1px solid var(--border); color: var(--ink-muted); cursor: pointer; transition: color 150ms; }
-.st-mic:hover { color: var(--ink); }
-.st-mic:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 /* Four seats a row (two on phones); the rows stretch so the room matches the schedule beside it. */
-.st-room-grid { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(100px, 1fr); gap: 10px; }
+.st-room-grid { margin: 0; padding: 0; list-style: none; flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(100px, 1fr); gap: 10px; }
 @media (min-width: 640px) { .st-room-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.st-room-grid { align-content: start; grid-template-rows: none; grid-auto-rows: 148px; }
 .st-tile { position: relative; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-md); overflow: hidden; background: var(--surface-100); border: 1px solid var(--border); box-sizing: border-box; }
 .st-tile.is-you { border: 0; box-shadow: inset 0 0 0 2px var(--primary); }
-.st-tile-img { width: 36px; height: 36px; object-fit: contain; margin-bottom: 40px; }
+.st-tile-avatar { margin-bottom: 40px; }
 .st-tile-bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 4px 8px; background: color-mix(in srgb, var(--st-slab) 90%, transparent); }
 .st-tile-label { display: flex; flex-direction: column; min-width: 0; }
 .st-tile-subject { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--st-slab-muted); }
 .st-tile-name { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 12px; line-height: 16px; font-weight: 700; color: var(--st-slab-ink); }
-.st-tile-dot { flex: none; width: 8px; height: 8px; border-radius: var(--radius-pill); }
-.st-tile-dot.is-brand { background: var(--primary); }
-.st-tile-dot.is-sky { background: var(--sky); }
-.st-tile-dot.is-streak { background: var(--streak); }
-.st-tile-mic { flex: none; color: var(--st-slab-muted); }
 .st-room-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
-.st-room-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.st-room-list { flex: 1; }
+.st-room > .sb-empty { flex: 1; justify-content: center; }

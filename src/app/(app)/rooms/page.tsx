@@ -3,32 +3,49 @@ import { Suspense } from "react";
 import { RoamingBuddy } from "@/components/shell/RoamingBuddy";
 import { Toaster } from "@/components/study-loop/Toaster";
 import { Skeleton } from "@/components/ui";
-import { getViewer } from "@/lib/auth/viewer";
+import { loadRooms } from "@/lib/rooms/server/queries";
 import { RoomsStudio } from "./RoomsStudio";
 
 export const metadata: Metadata = { title: "Rooms" };
 
-/** Rooms, from the Stitch "StudyBuddy — Rooms" screen: the live room you're in, its timer, and the room directory. */
-export default function RoomsPage() {
+/**
+ * Rooms, in the layout of the Stitch "StudyBuddy — Rooms" screen: the room you sit in, its shared timer, your desk
+ * and study mates, and the room directory. An invite link is /rooms?invite=<code>.
+ */
+export default function RoomsPage({ searchParams }: PageProps<"/rooms">) {
   return (
     <Toaster>
       <Suspense fallback={<RoomsLoading />}>
-        <RoomsLoaded />
+        <RoomsLoaded searchParams={searchParams} />
       </Suspense>
       <RoamingBuddy />
     </Toaster>
   );
 }
 
-async function RoomsLoaded() {
-  const viewer = await getViewer();
-  return <RoomsStudio viewerName={viewer.name} />;
+async function RoomsLoaded({ searchParams }: Pick<PageProps<"/rooms">, "searchParams">) {
+  const [data, { invite }] = await Promise.all([loadRooms(), searchParams]);
+  return <RoomsStudio data={data} invite={typeof invite === "string" ? invite : null} />;
 }
 
 function RoomsLoading() {
   return (
     <main id="main" className="rm-main" aria-busy="true">
-      <Skeleton lines={6} label="Loading rooms" />
+      <h1 className="rm-title">Study rooms</h1>
+      <div className="rm-work">
+        <div className="rm-stage">
+          <div className="rm-grid" aria-hidden="true">
+            {Array.from({ length: 6 }, (_, i) => (
+              <div key={i} className="rm-tile is-loading" />
+            ))}
+          </div>
+        </div>
+        <div className="rm-rail">
+          <div className="rm-card">
+            <Skeleton lines={4} label="Loading study rooms" />
+          </div>
+        </div>
+      </div>
     </main>
   );
 }

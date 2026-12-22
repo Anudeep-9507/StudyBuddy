@@ -83,7 +83,7 @@ export const STOPS: readonly TourStop[] = [
     target: [".rm-stage", "#main"],
     icon: "users",
     title: "Study side by side",
-    text: "Rooms are for focusing together. This one\u2019s a preview for now.",
+    text: "Join a room and share one timer. I\u2019ll keep quiet.",
     mood: "happy",
     action: "wave",
   },

@@ -13,7 +13,7 @@ existing component kit; nothing here changes it.
 | Auth | Supabase Auth with cookie sessions through `@supabase/ssr` |
 | Data isolation | Row Level Security on every table in `public` |
 | Live presence | Supabase Realtime: Presence channels plus changes on `shared_status` |
-| Video rooms | LiveKit Cloud, added in the live rooms phase |
+| Study rooms | Supabase Realtime: private channels with Presence, and Broadcast sent by the database. No audio or video |
 
 One Next.js app and one database. No separate API service: pages read with
 the Supabase server client in Server Components, and writes go through
@@ -68,6 +68,7 @@ profiles 1─* study_sessions             (links to subject, topic, plan item, r
 profiles 1─* daily_targets              (per-day goal overrides)
 profiles *─* profiles via friendships   (pending, accepted)
 study_groups 1─* group_members *─1 profiles
+profiles 1─* study_rooms 1─* study_room_members *─1 profiles
 profiles 1─1 shared_status              (what friends and group mates see)
 ```
 
@@ -145,6 +146,31 @@ the owner can remove members.
 `today_minutes` and `goal_minutes`. It drives PartnerItem and GroupPulse
 and is published to Realtime.
 
+**study_rooms / study_room_members**: co-study rooms. A room has a name, `privacy`,
+`capacity` (2 to 20), `focus_minutes`, `break_minutes`, an invite code and its
+timer as timestamps (`timer_phase`, `timer_started_at`, `timer_paused_at`,
+`timer_round`). Focus and break follow from those, so nothing is written when a
+phase ends. A member row is a seat plus the desk's `subject` and `note`; one
+person has one seat at a time, and the row stays after they leave so they can
+come back to a private room without its code. See "Study rooms" below.
+
+### Study rooms
+
+- **Writes** go through the functions below only. Each checks the caller and
+  tells the room with `realtime.send()`; the tables are read-only to the API.
+- **Channels** are private. `room:<id>` carries Presence and the `members`,
+  `room` and `timer` broadcasts, for people seated there; clients may share
+  presence but not broadcast. `rooms:lobby` tells the directory to read again.
+- **Presence** says who is connected and whether they are studying, on a break
+  or away. It is never stored.
+- **Seats are leases.** An open tab renews `last_seen_at` every two minutes. A
+  seat not renewed for five is free again. Stale seats and rooms nobody has
+  used for a week are cleared when someone creates, joins or leaves a room, so
+  no scheduled job is needed. When the last person leaves, the timer stops.
+- **The host runs the timer.** While the host isn't in the room, anyone there can.
+- In the app, `src/lib/rooms/store.ts` holds the connection for every screen;
+  `RoomSync` in the top bar starts it.
+
 ### Security (RLS)
 
 - Owner-only for all study data: syllabus, revisions, plan, sessions,
@@ -152,6 +178,8 @@ and is published to Realtime.
 - Friends and group mates can read each other's profile and
   `shared_status`, nothing else. A pending request lets both sides see each
   other's profile so the request can be answered.
+- Anyone signed in can see public rooms, and the first name and avatar of the
+  people in them. Private rooms show only to people who own or have joined them.
 - `find_profile_by_username` matches exact usernames only, so the user list
   can't be browsed.
 - Membership checks are `security definer` helpers in a `private` schema
@@ -166,12 +194,12 @@ and is published to Realtime.
 | `join_group(text)` | this migration set | join a group by invite code, respecting its size |
 | `start_topic`, `complete_topic`, `uncomplete_topic` | study loop | topic progress in the syllabus (no revisions) |
 | `set_revision_schedule`, `add_to_revision`, `complete_revision`, `uncomplete_revision` | study loop | a subject's revision schedule; schedule or shift revision rounds atomically |
+| `create_study_room`, `join_study_room`, `leave_study_room`, `update_study_room`, `close_study_room` | rooms | rooms and seats, with capacity and invite codes |
+| `keep_study_seat`, `update_desk_note`, `control_room_timer` | rooms | the seat's lease, the desk, the shared timer |
+| `my_study_room`, `list_study_rooms`, `list_study_mates` | rooms | the room you're in, the directory, friends and what they're doing |
 
 ## Decisions left for later phases
 
-- **Live study rooms**: a `study_rooms` table (privacy, focus and break
-  lengths, phase clock, optional group) and a Next.js route that mints
-  LiveKit tokens, added with the rooms phase.
 - **Streak rule**: proposed as "a day counts when focus minutes reach that
   day's goal", computed from `daily_progress`; to confirm with the Today and
   Progress work.

@@ -577,7 +577,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
           routine={data.routine}
           request={request}
         />
-        <LiveRoom viewerName={data.viewerName} subject={subject} />
+        <LiveRoom />
       </div>
     </main>
   );

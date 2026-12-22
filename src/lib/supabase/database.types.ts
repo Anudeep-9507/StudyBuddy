@@ -479,6 +479,113 @@ export type Database = {
           },
         ]
       }
+      study_room_members: {
+        Row: {
+          room_id: string
+          user_id: string
+          subject: string | null
+          note: string | null
+          joined_at: string
+          last_seen_at: string
+          left_at: string | null
+        }
+        Insert: {
+          room_id: string
+          user_id?: string
+          subject?: string | null
+          note?: string | null
+          joined_at?: string
+          last_seen_at?: string
+          left_at?: string | null
+        }
+        Update: {
+          room_id?: string
+          user_id?: string
+          subject?: string | null
+          note?: string | null
+          joined_at?: string
+          last_seen_at?: string
+          left_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_room_members_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "study_rooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "study_room_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      study_rooms: {
+        Row: {
+          id: string
+          owner_id: string
+          name: string
+          privacy: string
+          invite_code: string
+          capacity: number
+          focus_minutes: number
+          break_minutes: number
+          timer_phase: string
+          timer_round: number
+          timer_started_at: string | null
+          timer_paused_at: string | null
+          timer_version: number
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id?: string
+          name: string
+          privacy?: string
+          invite_code?: string
+          capacity?: number
+          focus_minutes?: number
+          break_minutes?: number
+          timer_phase?: string
+          timer_round?: number
+          timer_started_at?: string | null
+          timer_paused_at?: string | null
+          timer_version?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          name?: string
+          privacy?: string
+          invite_code?: string
+          capacity?: number
+          focus_minutes?: number
+          break_minutes?: number
+          timer_phase?: string
+          timer_round?: number
+          timer_started_at?: string | null
+          timer_paused_at?: string | null
+          timer_version?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_rooms_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       study_sessions: {
         Row: {
           id: string
@@ -829,6 +936,50 @@ export type Database = {
       }
     }
     Functions: {
+      close_study_room: {
+        Args: { p_room_id: string }
+        Returns: undefined
+      }
+      control_room_timer: {
+        Args: { p_room_id: string; p_action: string }
+        Returns: Json
+      }
+      create_study_room: {
+        Args: { p_name: string; p_privacy: string; p_capacity: number; p_focus_minutes: number; p_break_minutes: number }
+        Returns: string
+      }
+      join_study_room: {
+        Args: { p_room_id?: string; p_invite_code?: string }
+        Returns: string
+      }
+      keep_study_seat: {
+        Args: { p_room_id: string; p_announce?: boolean }
+        Returns: string
+      }
+      leave_study_room: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      list_study_mates: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      list_study_rooms: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      my_study_room: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      update_desk_note: {
+        Args: { p_room_id: string; p_subject: string; p_note: string }
+        Returns: undefined
+      }
+      update_study_room: {
+        Args: { p_room_id: string; p_name: string; p_privacy: string; p_capacity: number; p_focus_minutes: number; p_break_minutes: number }
+        Returns: undefined
+      }
       complete_revision: {
         Args: { p_revision_id: string; p_outcome?: string }
         Returns: Json

@@ -249,7 +249,7 @@ Build only these seven capabilities:
 3. **Study sessions:** stopwatch, Pomodoro, custom timers, breaks and alarms.
 4. **Daily planner:** to-dos, study targets and task scheduling.
 5. **Accountability:** friends, small study groups, shared progress and study commitments.
-6. **Live study rooms:** public or private video rooms with silent focus periods and breaks.
+6. **Live study rooms:** public or private co-study rooms with avatars, desk notes and one shared focus timer. No audio or video.
 7. **Progress and streaks:** consistency, daily goals, weekly summaries and revision performance.
 
 **Out of scope for the MVP:** AI tutors, note-taking beyond a one-line task note, badges, XP, levels, coins or any virtual currency, leaderboards and rankings, streak freezes and multipliers, likes, comments, reactions, public profiles and activity feeds.
@@ -385,7 +385,7 @@ Actions that appear on hover also appear on keyboard focus, and are always visib
 
 ## Components
 
-React components with these names and props make up the system. Interactive ones (FocusTimer, AgendaItem, SubjectItem, Dialog, Toast, Buddy, BuddyCompanion) are client components. Icons come from **Lucide** (`lucide-react`): 24px grid, stroke width 2, `currentColor`; 16px in chips and small buttons, 20px in buttons and rows, 24px in navigation. One icon per idea: `flame` streak, `trophy` milestone, `check` / `circle-check` done, `circle-alert` overdue and errors, `clock` due times, `timer` sessions, `book-open` subjects, `calendar` deadlines, `bell` reminders, `video` streams, `users` people, `message-circle` chat, `house`, `chart-column`, `settings`, `search`, `plus`, `x`, `chevron-right`. An icon never carries meaning alone, and icon-only buttons have an accessible label.
+React components with these names and props make up the system. Interactive ones (FocusTimer, AgendaItem, SubjectItem, Dialog, Toast, Buddy, BuddyCompanion) are client components. Icons come from **Lucide** (`lucide-react`): 24px grid, stroke width 2, `currentColor`; 16px in chips and small buttons, 20px in buttons and rows, 24px in navigation. One icon per idea: `flame` streak, `trophy` milestone, `check` / `circle-check` done, `circle-alert` overdue and errors, `clock` due times, `timer` sessions, `book-open` subjects, `calendar` deadlines, `bell` reminders, `users` people, `message-circle` chat, `house`, `chart-column`, `settings`, `search`, `plus`, `x`, `chevron-right`. An icon never carries meaning alone, and icon-only buttons have an accessible label.
 
 ### Foundations
 
@@ -425,7 +425,7 @@ React components with these names and props make up the system. Interactive ones
 
 ### Live study rooms
 
-- **RoomPreview**: `name`, `privacy` (public | private, with a `globe` or `lock` icon), `phase` (focus = "Silent focus" | break), `phaseLeft`, `people`, `count`, `primary`, `onJoin`. A row with an AvatarStack and a soft "Join" (primary only for the room you're expected in). Joining during silent focus joins muted. Two or three on Today, never a browsing grid.
+- **RoomPreview**: `name`, `privacy` (public | private, with a `globe` or `lock` icon), `phase` (focus = "Silent focus" | break), `phaseLeft`, `people`, `count`, `primary`, `onJoin`. A row with an AvatarStack and a soft "Join" (primary only for the room you're expected in). Two or three on Today, never a browsing grid.
 - **LiveBadge**: `label` (default "Live"), `viewers`. A `danger` pill with `surface-100` uppercase text and a pulsing dot, plus "8 studying". Only while actually live.
 
 ### States and feedback
