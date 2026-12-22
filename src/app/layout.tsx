@@ -16,7 +16,7 @@ const jakarta = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: { default: "StudyBuddy", template: "%s · StudyBuddy" },
-  description: "A calm study tracker: your syllabus, revision, focus timer, planner and study partners in one place.",
+  description: "A calm study tracker: your syllabus, revision, focus mode, calendar and study partners in one place.",
   applicationName: "StudyBuddy",
 };
 

@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { createClient } from "@/lib/supabase/server";
-import { daysBetween, weekdayShort } from "../dates";
+import { daysBetween, shortTime, weekdayShort } from "../dates";
 
 /** What changed, as stored in activity_log.kind. */
 export type ActivityKind =
@@ -28,7 +28,7 @@ export interface ActivityEntry {
   kind: ActivityKind;
   title: string;
   detail?: string | null;
-  /** The plan block the line is about, so the block can show its own timeline. */
+  /** The plan slot the line is about, so the slot can show its own timeline. */
   planItemId?: string | null;
 }
 
@@ -55,7 +55,7 @@ export async function logActivity(supabase: Client, entries: ActivityEntry | Act
   }
 }
 
-/** "50 min", "1 h 05 min": a block length in a history line. */
+/** "50 min", "1 h 05 min": a slot length in a history line. */
 export function lengthText(minutes: number | null | undefined): string | null {
   if (!minutes) return null;
   if (minutes < 60) return `${minutes} min`;
@@ -72,7 +72,7 @@ export function dayText(d: string, today: string): string {
   return `${weekdayShort(d)} ${Number(d.slice(8))}`;
 }
 
-/** "09:30" from a stored "09:30:00". */
+/** "9:30 AM" from a stored "09:30:00". */
 export function timeText(t: string | null | undefined): string | null {
-  return t ? t.slice(0, 5) : null;
+  return t ? shortTime(t) : null;
 }

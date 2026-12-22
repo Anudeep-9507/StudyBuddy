@@ -2,7 +2,7 @@
 
 import { useId, useState, type FormEvent } from "react";
 import { useToaster } from "@/components/study-loop/Toaster";
-import { Button, Modal } from "@/components/ui";
+import { Button, Dialog, Modal } from "@/components/ui";
 import { EXAM_NAME_MAX, examProblem, type Exam, type ExamPlan } from "@/lib/study-loop/exam";
 import { saveExam } from "@/lib/study-loop/server/exam-actions";
 import "./exam.css";
@@ -34,6 +34,7 @@ function ExamForm({ plan, today, onClose }: { plan: ExamPlan; today: string; onC
   const [startsOn, setStartsOn] = useState(old && !past ? old.startsOn : today);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
 
   const save = async (exam: Exam | null) => {
     setBusy(true);
@@ -99,11 +100,24 @@ function ExamForm({ plan, today, onClose }: { plan: ExamPlan; today: string; onC
           Cancel
         </Button>
         {old && (
-          <Button size="sm" variant="danger" className="ex-form-remove" disabled={busy} onClick={() => void save(null)}>
+          <Button size="sm" variant="danger" className="ex-form-remove" disabled={busy} onClick={() => setConfirmRemove(true)}>
             Remove
           </Button>
         )}
       </div>
+      <Dialog
+        open={confirmRemove}
+        title={`Remove ${old?.name}?`}
+        body="Its countdown goes from Today. Your study data stays."
+        cancelLabel="Keep exam"
+        confirmLabel="Remove exam"
+        tone="danger"
+        onCancel={() => setConfirmRemove(false)}
+        onConfirm={() => {
+          setConfirmRemove(false);
+          void save(null);
+        }}
+      />
     </form>
   );
 }

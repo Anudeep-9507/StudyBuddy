@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useToaster } from "@/components/study-loop/Toaster";
-import { Icon } from "@/components/ui";
+import { Dialog, Icon } from "@/components/ui";
 import { examCountdown, examDay, inWeeks, type Exam } from "@/lib/study-loop/exam";
 import { saveExam } from "@/lib/study-loop/server/exam-actions";
 import type { ExamData } from "@/lib/study-loop/server/exam";
@@ -17,6 +17,7 @@ export function ExamStrip({ today, plan }: ExamData) {
   const toaster = useToaster();
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
   if (!plan) return null;
 
   const clear = async (done: string) => {
@@ -71,12 +72,25 @@ export function ExamStrip({ today, plan }: ExamData) {
           {past ? "Next exam" : "Change"}
         </button>
         {past && (
-          <button type="button" className="st-btn st-btn-h8 st-btn-quiet" disabled={busy} onClick={() => void clear("Countdown cleared.")}>
+          <button type="button" className="st-btn st-btn-h8 st-btn-quiet" disabled={busy} onClick={() => setConfirmClear(true)}>
             Clear
           </button>
         )}
       </div>
       {modal}
+      <Dialog
+        open={confirmClear}
+        title={`Remove ${plan.exam.name}?`}
+        body="Its countdown goes from Today. Your study data stays."
+        cancelLabel="Keep exam"
+        confirmLabel="Remove exam"
+        tone="danger"
+        onCancel={() => setConfirmClear(false)}
+        onConfirm={() => {
+          setConfirmClear(false);
+          void clear("Countdown cleared.");
+        }}
+      />
     </section>
   );
 }

@@ -2,14 +2,19 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Icon } from "@/components/ui/Icon";
+import { loadNoticeData } from "@/lib/study-loop/server/notices";
+import { loadSharedFocus } from "@/lib/study-loop/server/queries";
 import { loadShellStats } from "@/lib/study-loop/server/shell";
+import { FocusSync } from "./FocusSync";
 import { MainNav } from "./MainNav";
+import { NotificationBell } from "./NotificationBell";
+import { StreakFlame } from "./StreakFlame";
 import { ThemeToggle } from "./ThemeToggle";
 import { ViewerAvatar } from "./ViewerAvatar";
 
 /**
  * Studio top bar: logo on the left, the centred pill tabs (Revision and Calendar grouped), then the streak
- * pill, theme switch, reminders and the student's avatar. Full width, white, with a hairline underneath.
+ * pill, theme switch, notifications and the student's avatar. A white bar floating on the canvas, all four corners round.
  */
 export function TopBar() {
   return (
@@ -25,8 +30,11 @@ export function TopBar() {
             <StreakPill />
           </Suspense>
           <ThemeToggle />
-          <Suspense fallback={<BellButton due={0} />}>
-            <ReminderBell />
+          <Suspense fallback={null}>
+            <FocusSeed />
+          </Suspense>
+          <Suspense fallback={<BellLoading />}>
+            <LoadedBell />
           </Suspense>
           <Link href="/settings" className="sb-avatar-link sb-topbar-avatar" aria-label="Settings and profile">
             {/* The avatar waits for the session; the rest of the bar is in the static shell. */}
@@ -44,26 +52,27 @@ async function StreakPill() {
   const { streak } = await loadShellStats();
   return (
     <span className="sb-streak-pill">
-      <Icon name="flame" size={16} />
-      {streak > 0 ? `${streak}-day streak` : "No streak yet"}
+      <StreakFlame />
+      {streak}-day streak
     </span>
   );
 }
 
-async function ReminderBell() {
-  const { revisionsDue } = await loadShellStats();
-  return <BellButton due={revisionsDue} />;
+/** The open focus session, so every screen knows when focus is running (Buddy stays strict off Today too). */
+async function FocusSeed() {
+  const { open, serverNow } = await loadSharedFocus();
+  return <FocusSync focus={open && { id: open.id, timer: open.timer, topic: open.topic }} serverNow={serverNow} />;
 }
 
-function BellButton({ due }: { due: number }) {
+async function LoadedBell() {
+  return <NotificationBell data={await loadNoticeData()} />;
+}
+
+/** The bell while its notifications load. */
+function BellLoading() {
   return (
-    <Link
-      href="/revision"
-      className="sb-round-btn sb-round-btn-ink sb-bell"
-      aria-label={due ? `Reminders, ${due} ${due === 1 ? "revision" : "revisions"} due today` : "Reminders"}
-    >
+    <span className="sb-round-btn sb-round-btn-ink" aria-hidden="true">
       <Icon name="bell" size={20} />
-      {due > 0 && <span className="sb-bell-dot" aria-hidden="true" />}
-    </Link>
+    </span>
   );
 }

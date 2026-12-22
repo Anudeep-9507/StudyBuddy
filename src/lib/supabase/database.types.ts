@@ -241,6 +241,7 @@ export type Database = {
           topic_id: string | null
           position: number
           mandatory: boolean
+          from_routine: boolean
           created_at: string
           updated_at: string
         }
@@ -260,6 +261,7 @@ export type Database = {
           topic_id?: string | null
           position?: number
           mandatory?: boolean
+          from_routine?: boolean
           created_at?: string
           updated_at?: string
         }
@@ -279,6 +281,7 @@ export type Database = {
           topic_id?: string | null
           position?: number
           mandatory?: boolean
+          from_routine?: boolean
           created_at?: string
           updated_at?: string
         }
@@ -609,6 +612,124 @@ export type Database = {
           },
         ]
       }
+      routines: {
+        Row: {
+          user_id: string
+          blocks: Json
+          starts_on: string
+          filled_through: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          user_id?: string
+          blocks: Json
+          starts_on: string
+          filled_through: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          user_id?: string
+          blocks?: Json
+          starts_on?: string
+          filled_through?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "routines_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      test_settings: {
+        Row: {
+          user_id: string
+          takes_tests: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          user_id?: string
+          takes_tests: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          user_id?: string
+          takes_tests?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "test_settings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tests: {
+        Row: {
+          id: string
+          user_id: string
+          name: string
+          subject_id: string | null
+          test_date: string
+          taken: boolean
+          score: number | null
+          max_score: number | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id?: string
+          name: string
+          subject_id?: string | null
+          test_date: string
+          taken?: boolean
+          score?: number | null
+          max_score?: number | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          name?: string
+          subject_id?: string | null
+          test_date?: string
+          taken?: boolean
+          score?: number | null
+          max_score?: number | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tests_subject_id_user_id_fkey"
+            columns: ["subject_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "tests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       topics: {
         Row: {
           id: string
@@ -617,6 +738,7 @@ export type Database = {
           parent_topic_id: string | null
           name: string
           note: string | null
+          note_body: string | null
           position: number
           status: string
           studied_at: string | null
@@ -630,6 +752,7 @@ export type Database = {
           parent_topic_id?: string | null
           name: string
           note?: string | null
+          note_body?: string | null
           position?: number
           status?: string
           studied_at?: string | null
@@ -643,6 +766,7 @@ export type Database = {
           parent_topic_id?: string | null
           name?: string
           note?: string | null
+          note_body?: string | null
           position?: number
           status?: string
           studied_at?: string | null

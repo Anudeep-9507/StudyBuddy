@@ -7,7 +7,8 @@
 .bd * { transform-box: fill-box; }
 .bd-cover { fill: var(--buddy-body); }
 .bd-back { fill: var(--buddy-shade); }
-.bd-page { fill: var(--buddy-page); }
+/* White pages get a light blue edge so they read on light grounds too */
+.bd-page { fill: var(--buddy-page); stroke: color-mix(in srgb, var(--buddy-body) 55%, var(--buddy-page)); stroke-width: 1.6; stroke-linejoin: round; }
 .bd-ink, .bd-foot { fill: var(--buddy-face); }
 .bd-glint { fill: var(--buddy-page); opacity: .9; }
 .bd-tongue { fill: var(--buddy-shade); }
@@ -167,6 +168,44 @@
 .bd-anim.bd-act-dance .bd-foot-r { animation: bd-step 1s ease-in-out .5s 2; }
 @keyframes bd-groove { 0%, 50%, 100% { transform: translateY(1px) scale(1.02, .97); } 25% { transform: translate(5px, -2px) rotate(9deg); } 75% { transform: translate(-5px, -2px) rotate(-9deg); } }
 
+/* inspect: specs on, leans over the thing under his feet, scans it, prods it three times, then a cross little head shake */
+.bd-anim.bd-act-inspect .bd-float { animation: bd-inspect 3.6s ease-in-out; }
+.bd-anim.bd-act-inspect .bd-scan { animation: bd-scan .9s ease-in-out 4; }
+.bd-anim.bd-act-inspect .bd-eyes { animation: bd-peer-down 3.6s ease-in-out; }
+.bd-anim.bd-act-inspect .bd-mouth { animation: bd-until-huff 3.6s linear; }
+.bd-anim.bd-act-inspect .bd-mouth-late { animation: bd-from-huff 3.6s linear; }
+.bd-anim .bd-hands-poke .bd-hand-r { animation: bd-poke 3.6s ease-in-out both; }
+.bd-anim .bd-hands-poke .bd-hand-l { animation: bd-pat 1.2s ease-in-out 3; }
+@keyframes bd-inspect { 0%, 100% { transform: none; } 12%, 64% { transform: translate(3px, 3px) rotate(11deg); } 70% { transform: rotate(4deg); } 76% { transform: rotate(-4deg); } 82% { transform: rotate(4deg); } 88% { transform: rotate(-2deg); } }
+@keyframes bd-peer-down { 0%, 100% { transform: none; } 12%, 64% { transform: translate(2px, 3px); } }
+@keyframes bd-poke { 0%, 14% { transform: translateY(-10px); } 22%, 34%, 46% { transform: translateY(4px) rotate(-6deg); } 28%, 40%, 52% { transform: translateY(-3px); } 64% { transform: translateY(-2px); } 100% { transform: translateY(-12px); } }
+@keyframes bd-until-huff { 0%, 68% { opacity: 1; } 68.1%, 100% { opacity: 0; } }
+@keyframes bd-from-huff { 0%, 68% { opacity: 0; } 68.1%, 100% { opacity: 1; } }
+
+/* leap: he flies between spots on a head copter, both mittens holding it on, gently swaying */
+.bd-copter-stem { fill: none; stroke: var(--buddy-face); stroke-width: 2.6; stroke-linecap: round; }
+.bd-copter-hub { fill: var(--buddy-face); }
+.bd-copter-blade { fill: var(--buddy-spark); stroke: var(--buddy-face); stroke-width: 1.2; stroke-linejoin: round; }
+.bd-copter-blades { transform-box: view-box; transform-origin: 66px 16.5px; }
+.bd-anim .bd-copter { animation: bd-copter-in .22s ease-out both; }
+.bd-anim .bd-copter-blades { animation: bd-rotor .16s linear infinite; }
+.bd-anim.bd-act-leap .bd-float { animation: bd-hover .9s ease-in-out infinite; }
+.bd-anim.bd-act-leap .bd-shadow { opacity: 0; }
+.bd-anim.bd-act-leap .bd-feet { animation: bd-hover .9s ease-in-out infinite; }
+.bd-anim .bd-hands-jump .bd-hand { animation-fill-mode: both; }
+@keyframes bd-rotor { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(-1); } }
+@keyframes bd-copter-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes bd-hover { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) translateY(-2px); } }
+/* carried: picked up by the student, dangling and kicking his feet */
+.bd-anim.bd-act-carried .bd-float { animation: bd-dangle 1.2s ease-in-out infinite; transform-box: view-box; transform-origin: 64px 20px; }
+.bd-anim.bd-act-carried .bd-foot-l { animation: bd-step .35s ease-in-out infinite; }
+.bd-anim.bd-act-carried .bd-foot-r { animation: bd-step .35s ease-in-out .17s infinite; }
+.bd-anim.bd-act-carried .bd-shadow { opacity: 0; }
+@keyframes bd-dangle { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+/* land: squash on touchdown */
+.bd-anim.bd-act-land .bd-float, .bd-anim.bd-act-land .bd-feet { animation: bd-land .42s ease-out; }
+@keyframes bd-land { 0% { transform: scale(1.14, .82); } 55% { transform: scale(.97, 1.04); } 100% { transform: none; } }
+
 /* Hands: white mittens that pop out for a mood or a fidget and tuck away after it */
 .bd-mitt { fill: var(--buddy-page); stroke: var(--buddy-shade); stroke-width: 1.7; stroke-linejoin: round; }
 .bd-mitt-shade { fill: var(--buddy-shade); opacity: .16; }
@@ -174,7 +213,7 @@
 .bd-hands { transition: opacity 160ms ease-in; }
 .bd-hands.is-leaving { opacity: 0; }
 /* .bd * sets fill-box, which would also move the rotate and scale in the markup off the palm */
-.bd-hand, .bd-hand g, .bd-stick { transform-box: view-box; transform-origin: 0 0; }
+.bd-hand, .bd-hand g, .bd-stick, .bd-stick-fly { transform-box: view-box; transform-origin: 0 0; }
 .bd-anim .bd-hands { animation: bd-hands-in 220ms ease-out; }
 @keyframes bd-hands-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
@@ -212,10 +251,10 @@
 /* Timer on: the glasses go on by hand, then the pointer taps his palm. Four taps, a long rest, again. */
 .bd-anim .bd-glasses.is-going-on, .bd-anim .bd-hands-specs { animation: bd-put-on 1.5s ease-out both; }
 @keyframes bd-put-on { 0% { opacity: 0; transform: translateY(26px); } 20% { opacity: 1; transform: translateY(24px); } 55% { transform: translateY(-2px); } 65%, 72% { transform: none; } 80% { transform: translateY(-1.5px); } 88%, 100% { opacity: 1; transform: none; } }
-.bd-stick path { fill: none; stroke-linecap: round; }
+.bd-stick path, .bd-stick-fly path { fill: none; stroke-linecap: round; }
 .bd-stick-edge { stroke: var(--buddy-face); stroke-width: 5.4; }
 .bd-stick-wood { stroke: var(--buddy-spark); stroke-width: 2.8; }
-.bd-stick .bd-stick-tip { stroke: var(--buddy-page); stroke-width: 2.8; }
+.bd-stick .bd-stick-tip, .bd-stick-fly .bd-stick-tip { stroke: var(--buddy-page); stroke-width: 2.8; }
 .bd-stick { transform-origin: 107px 98px; }
 .bd-anim .bd-hands-stick .bd-stick { animation: bd-tap 7s ease-in infinite; }
 .bd-anim .bd-hands-stick .bd-hand-l { animation: bd-tapped 7s ease-out infinite; }
@@ -248,7 +287,25 @@
 .bd-perch { position: relative; margin-top: 44px; }
 .bd-perch > .bd-perch-seat { position: absolute; left: var(--space-6); top: -62px; width: 240px; z-index: 3; }
 
+/* The roamer: Buddy loose on the page, standing on the top edge of cards, rows and headings.
+   A fixed layer above the content and below dialogs and toasts; only Buddy himself takes the pointer. */
+.bd-roamer { position: fixed; inset: 0; z-index: 30; pointer-events: none; overflow: hidden; }
+.bd-roamer .bd-pet { position: absolute; left: 0; top: 0; bottom: auto; pointer-events: auto; will-change: transform; cursor: grab; touch-action: none; }
+.bd-roamer.is-dragging .bd-pet { cursor: grabbing; }
+/* Away from his perch he talks in a smaller bubble, to match his smaller size */
+.bd-roamer.is-small .bd-bubble { max-width: 180px; padding: 6px 10px; border-radius: 12px; font-size: 12px; line-height: 16px; }
+.bd-roamer.is-small .bd-bubble-tail { width: 10px; height: 10px; margin-left: -5px; }
+.bd-roam-bubble { position: absolute; left: 0; top: 0; z-index: 2; will-change: transform; }
+.bd-roamer .bd-bubble { position: relative; }
+/* The alarm: his bubble carries buttons, above any dialog, at a readable size wherever he is. */
+.bd-roamer.has-prompt { z-index: 60; }
+.bd-roamer.has-prompt .bd-bubble { max-width: 244px; padding: 12px 14px; border-radius: 16px; font-size: 14px; line-height: 20px; pointer-events: auto; }
+.bd-bubble-actions { margin-top: 10px; }
+/* What he is inspecting gets a dashed outline while he looks */
+.bd-inspected { position: absolute; left: 0; top: 0; box-sizing: border-box; border: 2px dashed color-mix(in srgb, var(--primary) 60%, transparent); border-radius: var(--radius-md); background: color-mix(in srgb, var(--primary) 5%, transparent); animation: bd-fade-in 240ms ease-out; }
+@keyframes bd-fade-in { from { opacity: 0; } to { opacity: 1; } }
+
 @media (prefers-reduced-motion: reduce) {
-  .bd *, .bd-bubble { animation: none !important; transition: none !important; }
+  .bd *, .bd-bubble, .bd-inspected { animation: none !important; transition: none !important; }
 }
 

@@ -1,9 +1,11 @@
 "use client";
 
-import { Check, Clock, Plus, Search } from "lucide-react";
+import { Check, Clock, NotebookPen, Plus, Search } from "lucide-react";
+import Link from "next/link";
 import { useOptimistic, useState, useTransition } from "react";
+import { emitBuddy } from "@/components/buddy/buddyBus";
 import { useToaster } from "@/components/study-loop/Toaster";
-import { Modal } from "@/components/ui";
+import { Button, Dialog, EmptyState, Modal } from "@/components/ui";
 import { cx } from "@/lib/cx";
 import {
   dueCount,
@@ -17,16 +19,19 @@ import {
 } from "@/lib/study-loop/revision-table";
 import { setRepDone } from "@/lib/study-loop/server/revision-actions";
 import type { RevisionTableData } from "@/lib/study-loop/server/revision-table";
-import { AddToRevision } from "./AddToRevision";
+import { AddToRevision, type RevisionPrefill } from "./AddToRevision";
 import "./revision-studio.css";
 
 const ORDINALS = ["1st", "2nd", "3rd"];
 const ordinal = (n: number) => ORDINALS[n - 1] ?? `${n}th`;
 
+/** A rep waiting for its yes: ticking and un-ticking both ask first. */
+type RepAsk = { row: RevisionRow; round: number; done: boolean; cell: Element };
+
 type RepChange = { topicId: string; round: number; done: boolean };
 
 /** Spaced Revision (Stitch "StudyBuddy — Revision"): every studied topic, its reps, and when the next one is due. */
-export function RevisionStudio({ data }: { data: RevisionTableData }) {
+export function RevisionStudio({ data, prefill }: { data: RevisionTableData; prefill?: RevisionPrefill }) {
   const toaster = useToaster();
   const [, startTransition] = useTransition();
   const [rows, applyRep] = useOptimistic(data.rows, (current: RevisionRow[], c: RepChange) =>
@@ -40,21 +45,36 @@ export function RevisionStudio({ data }: { data: RevisionTableData }) {
   const [subjectId, setSubjectId] = useState<string>("all");
   const [dueOnly, setDueOnly] = useState(false);
   const [query, setQuery] = useState("");
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(!!prefill && data.subjects.length > 0);
+  /** What the form opens with, when another screen sent the student here to add. */
+  const [prefilled, setPrefilled] = useState(prefill);
+  const closeAdd = () => {
+    setAdding(false);
+    if (!prefilled) return;
+    setPrefilled(undefined);
+    // A reload shouldn't open the form again.
+    window.history.replaceState(null, "", "/revision");
+  };
+  const [asking, setAsking] = useState<RepAsk | null>(null);
 
   const shown = filterRows(rows, { subjectId, dueOnly, query });
   // Each subject has its own schedule, so the header shows one only when a subject is picked.
   const ladder = subjectId !== "all" ? data.subjects.find((s) => s.id === subjectId)?.ladder : null;
 
-  const toggleRep = (row: RevisionRow, round: number) => {
+  const askRep = (row: RevisionRow, round: number, cell: Element) => {
     const action = repAction(row.reps, round);
+    if (action) setAsking({ row, round, done: action === "complete", cell });
+  };
+
+  const toggleRep = ({ row, round, done, cell }: RepAsk) => {
+    setAsking(null);
     const rep = row.reps.find((r) => r.round === round);
-    if (!action || !rep) return;
-    const done = action === "complete";
+    if (!rep) return;
     startTransition(async () => {
       applyRep({ topicId: row.topicId, round, done });
       const res = await setRepDone(rep.id, done);
       if (!res.ok) toaster.show({ tone: "danger", title: res.error });
+      else emitBuddy(done ? "revision-done" : "revision-undone", { target: cell });
     });
   };
 
@@ -115,13 +135,14 @@ export function RevisionStudio({ data }: { data: RevisionTableData }) {
         title="Add topics to revision"
         description="Pick a subject and the topics to revise, then how often they come back."
         size="md"
-        onClose={() => setAdding(false)}
+        onClose={closeAdd}
       >
         <AddToRevision
           key={subjectId}
           data={data}
           initialSubjectId={subjectId !== "all" ? subjectId : (data.subjects[0]?.id ?? "")}
-          onClose={() => setAdding(false)}
+          prefill={prefilled}
+          onClose={closeAdd}
         />
       </Modal>
 
@@ -148,9 +169,39 @@ export function RevisionStudio({ data }: { data: RevisionTableData }) {
               {shown.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="rv-empty">
-                    {rows.length === 0
-                      ? "Nothing to revise yet. Use Add Topic to pick topics from your syllabus and choose how often they come back."
-                      : "No revision topics match your current filter."}
+                    {!data.subjects.length ? (
+                      <EmptyState
+                        title="No subjects yet"
+                        body="Add a subject and its topics in Syllabus, then bring them here to revise."
+                        action={<Link href="/syllabus" className="st-btn st-btn-tint st-btn-h9">Open Syllabus</Link>}
+                      />
+                    ) : rows.length === 0 ? (
+                      <EmptyState
+                        icon="restart"
+                        title="Nothing to revise yet"
+                        body="Pick topics from your syllabus and choose how often they come back."
+                        action={<Button size="sm" variant="soft" icon="plus" onClick={() => setAdding(true)}>Add topic</Button>}
+                      />
+                    ) : (
+                      <EmptyState
+                        icon="search"
+                        title="No topics match"
+                        body="Try another subject or search."
+                        action={
+                          <Button
+                            size="sm"
+                            variant="soft"
+                            onClick={() => {
+                              setSubjectId("all");
+                              setDueOnly(false);
+                              setQuery("");
+                            }}
+                          >
+                            Clear filters
+                          </Button>
+                        }
+                      />
+                    )}
                   </td>
                 </tr>
               ) : (
@@ -178,7 +229,7 @@ export function RevisionStudio({ data }: { data: RevisionTableData }) {
                                 aria-disabled={action === null}
                                 title={action === null ? (rep.done ? "Un-tick later reps first" : "Tick earlier reps first") : undefined}
                                 className={cx("rv-rep", rep.done && "is-done", action === null && "is-locked")}
-                                onClick={() => toggleRep(row, rep.round)}
+                                onClick={(e) => askRep(row, rep.round, e.currentTarget)}
                               >
                                 {rep.done ? <Check aria-hidden="true" /> : rep.round}
                               </button>
@@ -194,8 +245,16 @@ export function RevisionStudio({ data }: { data: RevisionTableData }) {
                         {nextRepLabel(row)}
                       </span>
                     </td>
-                    <td className="rv-last rv-note" title={row.note ?? undefined}>
-                      {row.note || "\u2014"}
+                    <td className="rv-last rv-note">
+                      <Link
+                        href={`/revision/notes?topic=${row.topicId}`}
+                        className={cx("rv-note-link", !row.note && "is-empty")}
+                        title={row.note ?? undefined}
+                        aria-label={row.note ? `Note for ${row.topic}: ${row.note}` : `Add a note for ${row.topic}`}
+                      >
+                        <NotebookPen aria-hidden="true" />
+                        <span>{row.note || "Add note"}</span>
+                      </Link>
                     </td>
                   </tr>
                 ))
@@ -204,6 +263,16 @@ export function RevisionStudio({ data }: { data: RevisionTableData }) {
           </table>
         </div>
       </section>
+
+      <Dialog
+        open={!!asking}
+        title={asking ? `Mark the ${ordinal(asking.round)} revision of ${asking.row.topic} as ${asking.done ? "done" : "not done"}?` : ""}
+        body={asking?.done ? "It counts as revised today." : "It goes back to being due."}
+        cancelLabel={asking?.done ? "Not yet" : "Keep it done"}
+        confirmLabel={asking?.done ? "Mark as done" : "Mark as not done"}
+        onCancel={() => setAsking(null)}
+        onConfirm={() => asking && toggleRep(asking)}
+      />
     </div>
   );
 }

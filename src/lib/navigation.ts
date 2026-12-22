@@ -11,7 +11,7 @@ export const DESTINATIONS: ReadonlyArray<{
   { href: "/today", label: "Today", icon: "house" },
   { href: "/syllabus", label: "Syllabus", icon: "book" },
   { href: "/revision", label: "Revision", icon: "later", group: "review" },
-  { href: "/planner", label: "Calendar", icon: "calendar", group: "review" },
+  { href: "/calendar", label: "Calendar", icon: "calendar", group: "review" },
   { href: "/rooms", label: "Rooms", icon: "users" },
 ];
 

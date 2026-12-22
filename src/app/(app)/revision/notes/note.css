@@ -1,0 +1,10 @@
+/* A topic's note: one reading-width column on the shared st-main frame. */
+.nt { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 720px; margin: 0 auto; }
+.nt-back { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; font-size: 14px; line-height: 20px; }
+.nt-title { margin: 0; font-size: 24px; line-height: 32px; font-weight: 800; letter-spacing: -0.025em; color: var(--ink); overflow-wrap: anywhere; }
+.nt-place { margin: 4px 0 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink-muted); }
+.nt-form { display: flex; flex-direction: column; gap: 16px; }
+.nt-body { height: auto; min-height: 240px; padding: 10px 12px; line-height: 24px; resize: vertical; }
+.nt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.nt-save { margin-left: auto; }
+@media (max-width: 639px) { .nt-form { padding: 16px; } }

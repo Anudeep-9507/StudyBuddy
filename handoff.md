@@ -7,7 +7,7 @@ Last updated: 21 December 2026. Check `git log` for anything newer.
 
 ## What it is
 
-StudyBuddy is a calm study tracker for students: syllabus coverage, spaced revision, a focus timer, study blocks, and
+StudyBuddy is a calm study tracker for students: syllabus coverage, spaced revision, a focus timer, study slots, and
 later live study rooms and friends. Buddy, a living book, is the mascot. The owner is Anudeep.
 
 ## Read these first
@@ -84,12 +84,13 @@ npm run build
 
 | Screen | Route | State |
 | --- | --- | --- |
-| Today | `/today` | Focus timer (Pomodoro, custom, stopwatch), with restart, breaks and alarms, study blocks for today and the next six days that can be reordered, daily goal, streak. Its live room panel is sample data |
+| Today | `/today` | Focus timer that runs the next slot for that slot's length (no slot, no timer), with restart, breaks and alarms, study slots for today and the next six days that can be reordered, daily goal, streak. Its live room panel is sample data |
 | Syllabus | `/syllabus` | Add and delete subjects, chapters and topics; topics move through To Study, In progress and Done |
 | Revision | `/revision` | Table of studied topics and their revision rounds, with filters, search and Add Topic |
-| Calendar | `/planner` | Month view of revision rounds; mark as revised or schedule a round. The route kept its old name |
+| Calendar | `/calendar` | Month view of revision rounds; mark as revised or schedule a round. `/planner` redirects here |
 | Rooms | `/rooms` | Full layout, but the rooms and people are sample data. Your own camera preview, timer, rain sound and desk note work locally |
-| Settings | `/settings` | Theme and Buddy preferences, exam, account |
+| Test tracker | `/tests` | Table of tests with date, taken tick and result. Only for students who said they take tests |
+| Settings | `/settings` | Theme and Buddy preferences, alarm and slot reminders, exam, tests, account |
 | Auth | `/sign-in` and others | Password, emailed sign-in link, sign-up and password reset |
 
 Exam countdown (Anudeep, 21 Dec 2026): a strip across the top of Today asks once whether the student is preparing for an
@@ -97,23 +98,54 @@ exam, then shows the days left on a timeline from the day they started to exam d
 or change the exam. Code is in `src/components/exam` and `src/lib/study-loop/exam.ts`, data in `exam_plans` (applied to
 the hosted project).
 
+Test tracker (Anudeep, 22 Dec 2026): Syllabus asks once, under the subjects, "Do you take any tests?". Yes puts a card
+there with the next tests and a "Go to test tracker" button, which opens `/tests`: a table of tests to add, tick as taken
+and give a result. Nothing about it shows on Today. Add a test can also add a subject, which joins the syllabus. No hides
+all of it, and `/tests` then goes back to Syllabus; Settings can change the answer and the tests are kept. Code is in `src/components/tests`,
+`src/app/(app)/tests` and `src/lib/study-loop/test-tracker.ts`, data in `test_settings` and `tests`.
+
 Behaviour to preserve:
 
 - Finishing a topic in Syllabus does not schedule revisions. Topics are added to revision only from the Revision page
   (Add Topic: pick a subject, then its chapters' topics). Every add shows the schedules to pick from: Balanced (Day 1,
   3, 7, 14, 30, recommended), Intensive (Day 1, 2, 4, 7, 14) or Custom intervals, with the subject's last choice
   picked. The one used is saved on `subjects.revision_ladder` as that subject's default (Anudeep, 21 Dec 2026).
-- Rounds are completed in order. A shaky result brings the next round to tomorrow.
+- Rounds are completed in order. When a slot's topic has a revision due, finishing it asks
+  "How did it go?": Got it, or Add revision, which also marks it done and then opens `/revision?add=…&subject=…&topic=…`
+  with the "Add topics to revision" form prefilled. A topic already in revision starts its schedule again from today,
+  numbered on from the rounds already done. "Shaky" is no longer offered; old results keep it (Anudeep, 22 Dec 2026).
 - Un-marking a topic in Syllabus leaves its revision rounds alone.
 - Changing the usual daily goal does not rewrite past days or the streak.
 - Ticking a topic holds its new state on screen until the refreshed page has it, so the Syllabus bars never step back
   (`mark` in `SyllabusStudio.tsx`).
-- A block can be mandatory (optional tick in Add a block). A day counts towards the streak only when its goal is met and
-  every mandatory block of that day is done; skipped is not done. Today's mandatory blocks can be started out of turn.
-- Block start times are picked on the 12-hour clock with AM and PM (`StartTime.tsx`) and stored as 24-hour times.
+- A slot can be mandatory (optional tick in Add a slot). A day counts towards the streak only when its goal is met and
+  every mandatory slot of that day is done; skipped is not done. Today's mandatory slots can be started out of turn.
+- "Repeat daily" in the slot form puts that one slot in the daily routine (`routines.blocks`) and on every planned day
+  after it; editing it carries the change to later copies, and unticking it asks, then removes later ones not done yet.
+  Slots are matched to the routine by what they are (`matchDaily` in `daily.ts`, `saveDaily` in `server/daily-slot.ts`).
+- Repeating a schedule for the next day (`repeatNextDay`, `planRepeat` in `daily.ts`) leaves the slots that repeat daily
+  where they are, and a copy whose time is taken starts at the next free time, so slots never overlap. "Replace" removes
+  the day's other planned slots, mandatory or not. The `copy_plan_day` function in the database is no longer called.
+- A completed slot plays a short two-note sound, once, on whichever screen is open (`slot-done.ts`); the alarm is still
+  only for breaks (Anudeep, 22 Dec 2026).
+- What used to be called a block is a slot, in the UI and code (Anudeep, 22 Dec 2026). The database keeps its old names:
+  `activity_log.kind` values start with `block_` and the routine stores `blocks`.
+- A slot needs a start time. "Start now" in Add a slot saves the current minute as the start and runs the timer.
+- The page behind the cards is light blue, and light red during a break on every screen (`--st-canvas` in `studio.css`).
+- The bell lists slots about to start or late, revisions due and a timer that is over (`src/lib/study-loop/notices.ts`,
+  `NotificationBell.tsx`). Browser alerts only work while StudyBuddy is open in a tab; there is no push server. Read and
+  sent marks are per device. Slot reminder timing is in Settings.
+- Slot start times are picked on the 12-hour clock with AM and PM (`StartTime.tsx`), typed or from the lists, and stored as 24-hour times.
 - A break stops the focus clock. When it ends an alarm rings and the timer waits for Resume, so rest is never logged as focus.
-- Restart starts over the clock on show; finished Pomodoro blocks stay logged. It asks first if a minute or more would be lost.
-- Reordering a day's blocks keeps its start time and gaps, and gives the blocks new times to match (`reorderBlocks`).
+- Deleting, removing and marking a revision done or not done all ask first with `Dialog`; keep that for new screens
+  (Anudeep, 22 Dec 2026).
+- A topic has one note, a title and a description, on `/revision/notes?topic=<id>`, opened from the Revision table's
+  Notes column.
+- Focus always belongs to a slot of today: `startSession(planItemId)` reads its length, subject and topic on the server. With no slot left, Today offers "Add slots to focus".
+- Restart starts over the clock on show, and always asks first: the time on it doesn't count toward today's goal.
+- Mandatory asks first and is locked on its own day only: that day the form disables it, and `savePlanItem` and `deletePlanItem` refuse to take it off, delete it, move it to another day or make it shorter (reordering within the day is fine). Before its day comes it can still be changed or deleted. On any day `finishSession` marks it done only after its full time; ending early logs the time and leaves it planned (Anudeep, 22 Dec 2026).
+- While the alarm rings, a click anywhere in the timer ring turns it off; the speaker then shows crossed out.
+- Reordering a day's slots keeps its start time and gaps, and gives the slots new times to match (`reorderSlots`).
 - During a break the timer card turns red and shows break controls only: Resume focus, +5 min, +10 min and a
   minutes box (1 to 120) that sets the break counting down from that length.
   Finish comes back with focus (Anudeep, 21 Dec 2026).

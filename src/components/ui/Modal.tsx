@@ -23,7 +23,7 @@ export interface ModalProps {
 
 const noSubscribe = () => () => {};
 
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([tabindex="-1"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export function Modal({ open, title, description, size = "md", className, onClose, children }: ModalProps) {
   const titleId = useId();
@@ -41,7 +41,7 @@ export function Modal({ open, title, description, size = "md", className, onClos
     const opener = document.activeElement as HTMLElement | null;
     const el = box.current;
     // The first field, else the first control after the close button.
-    const first = el?.querySelector<HTMLElement>("[data-autofocus], input:not([type=hidden]):not([disabled]), select, textarea")
+    const first = el?.querySelector<HTMLElement>('[data-autofocus], input:not([type=hidden]):not([disabled]):not([tabindex="-1"]), [role=combobox]:not([disabled]), select, textarea')
       ?? el?.querySelectorAll<HTMLElement>(FOCUSABLE)[1];
     first?.focus();
     const scroll = document.documentElement.style.overflow;
@@ -50,6 +50,8 @@ export function Modal({ open, title, description, size = "md", className, onClos
     const onKey = (e: KeyboardEvent) => {
       // A confirmation on top of the modal answers its own keys.
       if (document.querySelector(".sb-scrim [role=alertdialog]")) return;
+      // So does another modal opened from this one.
+      if ([...document.querySelectorAll(".sb-modal")].at(-1) !== el) return;
       if (e.key === "Escape") {
         e.preventDefault();
         close.current();

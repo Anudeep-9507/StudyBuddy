@@ -1,7 +1,8 @@
 import type { FocusSegment } from "@/components/ui/FocusTimer";
+import { clockTime } from "./dates";
 
 /**
- * The focus timer's clock. Time left is always worked out from timestamps (start, total paused time, current pause),
+ * Focus mode's clock. Time left is always worked out from timestamps (start, total paused time, current pause),
  * never from counting ticks, so a reload, a sleeping laptop or a throttled background tab shows the right time.
  * The same shape is stored on the study_sessions row (segments, started_at, paused_ms, paused_at).
  */
@@ -76,6 +77,15 @@ export function customPlan(minutes: number): PlannedSegment[] {
   return [{ kind: "focus", minutes: Math.max(1, Math.round(minutes)) }];
 }
 
+/** What a slot saved without a length runs for. New slots always have one. */
+export const DEFAULT_SLOT_MINUTES = 50;
+
+/** The timer a plan slot runs: exactly its own length. */
+export function slotTimer(slot: { kind: string; durationMinutes?: number | null }): PlannedSegment[] {
+  const minutes = slot.durationMinutes || (slot.kind === "break" ? BREAK_MINUTES : DEFAULT_SLOT_MINUTES);
+  return slot.kind === "break" ? [{ kind: "break", minutes }] : customPlan(minutes);
+}
+
 export function techniqueLabel(technique: Technique, segments: readonly PlannedSegment[]): string {
   if (technique === "stopwatch") return "Stopwatch";
   const focus = segments.find((s) => s.kind === "focus");
@@ -83,11 +93,19 @@ export function techniqueLabel(technique: Technique, segments: readonly PlannedS
   // A break cut short or stretched keeps an uneven length.
   if (technique === "pomodoro" && focus && rest) return `Pomodoro ${focus.minutes} / ${Math.max(1, Math.round(rest.minutes))}`;
   const total = segments.filter((s) => s.kind === "focus").reduce((n, s) => n + s.minutes, 0);
-  return `Focus ${total} min`;
+  return total || !rest ? `Focus ${total} min` : `Break ${Math.max(1, Math.round(rest.minutes))} min`;
 }
 
 export function plannedFocusSeconds(segments: readonly PlannedSegment[]): number {
   return segments.filter((s) => s.kind === "focus").reduce((n, s) => n + s.minutes * 60, 0);
+}
+
+/** Allowed gap between the browser's clock and the server's when a timer finishes on its own. */
+const FULL_TIME_SLACK_SECONDS = 5;
+
+/** The whole planned focus time was studied. A mandatory slot is done only then. */
+export function ranFullTime(segments: readonly PlannedSegment[], focusSeconds: number): boolean {
+  return focusSeconds + FULL_TIME_SLACK_SECONDS >= plannedFocusSeconds(segments);
 }
 
 /** Milliseconds of timer time that have passed (excluding pauses). */
@@ -125,7 +143,7 @@ export function canSkipBreak(s: TimerSession, view: TimerView): boolean {
  * - resume: back to focus, right where it stopped. A planned break ends early.
  * - extend, extend-long: 5 or 10 more minutes of break, counted from now if it is already over.
  * - restart: the clock on show starts over, focus or break.
- * - { breakMinutes }: the break counts down from this many minutes, starting now. Finished focus blocks stay logged.
+ * - { breakMinutes }: the break counts down from this many minutes, starting now. Finished focus slots stay logged.
  */
 export function changeTimer(s: TimerSession, change: TimerChange, now: number): TimerSession {
   const view = computeTimer(s, now);
@@ -167,7 +185,7 @@ export function changeTimer(s: TimerSession, change: TimerChange, now: number): 
   }
 }
 
-/** Focus seconds a restart would drop: the part of the current focus block studied so far. */
+/** Focus seconds a restart would drop: the part of the current focus slot studied so far. */
 export function restartLoss(s: TimerSession, view: TimerView): number {
   if (view.status === "paused" || view.mode === "break") return 0;
   return view.segmentIndex < 0 ? view.focusSeconds : s.segments[view.segmentIndex].minutes * 60 - view.remaining;
@@ -239,20 +257,14 @@ export function computeTimer(s: TimerSession, now: number): TimerView {
 }
 
 /**
- * "5 min break at 18:59" while focusing before a break; empty otherwise. `endsAt` is the epoch ms the current
+ * "5 min break at 6:59 PM" while focusing before a break; empty otherwise. `endsAt` is the epoch ms the current
  * segment ends.
  */
 export function breakNote(s: TimerSession, view: TimerView, now: number, timeZone: string): string {
   if (view.finished || view.mode !== "focus" || view.segmentIndex < 0) return "";
   const next = s.segments[view.segmentIndex + 1];
   if (!next || next.kind !== "break") return "";
-  const at = new Date(now + view.remaining * 1000).toLocaleTimeString("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    timeZone,
-  });
-  return `${next.minutes} min break at ${at}`;
+  return `${next.minutes} min break at ${clockTime(new Date(now + view.remaining * 1000), timeZone)}`;
 }
 
 /** Ending before the plan runs out needs a confirmation Dialog; a stopwatch never does. */

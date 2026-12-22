@@ -116,6 +116,13 @@
 
 /* text-xs font-medium text-ink-muted max-w-[240px] truncate */
 .rv-table .rv-note { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-muted); max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-note-link { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; color: var(--ink); text-decoration: none; }
+.rv-note-link svg { width: 14px; height: 14px; color: var(--ink-muted); }
+.rv-note-link span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rv-note-link.is-empty { color: var(--ink-muted); }
+.rv-note-link:hover, .rv-note-link:hover svg { color: var(--primary); }
+.rv-note-link:hover span { text-decoration: underline; }
+.rv-note-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
 /* py-10 text-center text-sm font-medium text-ink-muted */
 .rv-table .rv-empty { padding: 40px 16px; text-align: center; font-size: 14px; font-weight: 500; color: var(--ink-muted); }
 
@@ -142,13 +149,17 @@
 .rv-pick-topics .rv-pick-topics { padding-left: 26px; }
 .rv-pick-tag { margin-left: auto; padding: 0 8px; height: 20px; display: inline-flex; align-items: center; border-radius: var(--radius-pill); background: var(--st-success-tint); color: var(--success); font-size: 11px; line-height: 16px; font-weight: 700; white-space: nowrap; }
 
-/* Revision schedule: three plain choices; intervals only under Custom. */
-.rv-sched-options { display: flex; flex-wrap: wrap; gap: 8px; }
-.rv-sched-option { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface-100); color: var(--ink); font: inherit; font-size: 13px; line-height: 18px; font-weight: 700; cursor: pointer; transition: border-color 150ms, background-color 150ms, color 150ms; }
+/* Revision schedule: three choices, the presets with their days as badges; intervals only under Custom. */
+.rv-sched-options { display: flex; flex-direction: column; gap: 8px; }
+.rv-sched-option { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); text-align: left; background: var(--surface-100); color: var(--ink); font: inherit; font-size: 13px; line-height: 18px; font-weight: 700; cursor: pointer; transition: border-color 150ms, background-color 150ms, color 150ms; }
 .rv-sched-option:hover { border-color: var(--primary); }
 .rv-sched-option.is-active { border-color: var(--primary); background: var(--primary-tint); color: var(--primary); }
 .rv-sched-option:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .rv-sched-tag { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--primary); color: var(--on-primary); font-size: 10px; line-height: 14px; font-weight: 700; }
+.rv-sched-head { display: inline-flex; align-items: center; gap: 8px; }
+.rv-sched-days { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.rv-sched-day { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: var(--radius-pill); background: var(--surface-200); color: var(--ink); font-size: 11px; line-height: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rv-sched-option.is-active .rv-sched-day { background: var(--surface-100); }
 .rv-sched-custom { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rv-sched-interval { display: inline-flex; align-items: center; gap: 2px; }
 .rv-sched-interval label { display: inline-flex; align-items: center; gap: 6px; }

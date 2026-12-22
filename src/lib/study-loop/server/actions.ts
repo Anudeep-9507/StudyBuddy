@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { addDays, localDate } from "../dates";
 import type { RevisionOutcome } from "../ladder";
 import { storedSegments, timerFromRow, type OpenSession } from "../session";
-import { changeTimer, computeTimer, techniqueLabel, type PlannedSegment, type Technique, type TimerChange, type TimerSession } from "../timer";
+import { changeTimer, computeTimer, ranFullTime, slotTimer, techniqueLabel, type TimerChange, type TimerSession } from "../timer";
 import { dayText, lengthText, logActivity, type ActivityEntry } from "./activity";
 import { loadOpenSession } from "./queries";
 
@@ -29,7 +29,7 @@ function refreshStudyScreens() {
   revalidatePath("/today");
   revalidatePath("/syllabus");
   revalidatePath("/revision");
-  revalidatePath("/planner");
+  revalidatePath("/calendar");
   refresh();
 }
 
@@ -77,30 +77,57 @@ export async function completeRevision(
 
 // ----------------------------------------------------------------------------- focus sessions
 
-export interface StartSessionInput {
-  technique: Technique;
-  segments: PlannedSegment[];
-  subjectId?: string | null;
-  topicId?: string | null;
-  planItemId?: string | null;
-  revisionId?: string | null;
+/** The topic's next revision, when it is due by `today`: what "How did it go?" asks about once the session ends. */
+async function dueRevision(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  topicId: string | null,
+  today: string,
+): Promise<string | null> {
+  if (!topicId) return null;
+  const { data } = await supabase
+    .from("revisions")
+    .select("id, due_on")
+    .eq("topic_id", topicId)
+    .is("completed_at", null)
+    .order("round")
+    .limit(1)
+    .maybeSingle();
+  return data && data.due_on <= today ? data.id : null;
 }
 
+/**
+ * Starts the timer for one of today's slots. Focus always belongs to a slot: the length, subject and topic are read
+ * from it here, so a stale tab can't run a slot that is done, deleted or on another day.
+ */
 export async function startSession(
-  input: StartSessionInput,
+  planItemId: string,
 ): Promise<ActionResult<{ session: OpenSession; serverNow: number }>> {
   const [supabase, viewer] = await Promise.all([createClient(), getViewer()]);
+  const today = localDate(new Date(), viewer.timezone || "UTC");
+  const { data: slot, error: readError } = await supabase
+    .from("plan_items")
+    .select("id, title, kind, duration_minutes, subject_id, topic_id")
+    .eq("id", planItemId)
+    .eq("plan_date", today)
+    .eq("status", "planned")
+    .maybeSingle();
+  if (readError) return fail(readError);
+  if (!slot) {
+    refreshStudyScreens();
+    return { ok: false, error: "That slot isn\u2019t waiting on today\u2019s schedule any more. Pick another one." };
+  }
+  const segments = slotTimer({ kind: slot.kind, durationMinutes: slot.duration_minutes });
   const { data, error } = await supabase
     .from("study_sessions")
     .insert({
       // The insert trigger recomputes local_date from started_at and the profile time zone.
-      local_date: localDate(new Date(), viewer.timezone || "UTC"),
-      technique: input.technique,
-      segments: input.segments.map(({ kind, minutes }) => ({ kind, minutes })),
-      subject_id: input.subjectId ?? null,
-      topic_id: input.topicId ?? null,
-      plan_item_id: input.planItemId ?? null,
-      revision_id: input.revisionId ?? null,
+      local_date: today,
+      technique: "custom",
+      segments: segments.map(({ kind, minutes }) => ({ kind, minutes })),
+      subject_id: slot.subject_id,
+      topic_id: slot.topic_id,
+      plan_item_id: slot.id,
+      revision_id: await dueRevision(supabase, slot.topic_id, today),
     })
     .select("id")
     .single();
@@ -110,17 +137,12 @@ export async function startSession(
   }
   const session = await loadOpenSession(supabase);
   if (!session) return fail(null);
-  let block: string | null = null;
-  if (input.planItemId) {
-    const p = await supabase.from("plan_items").select("title").eq("id", input.planItemId).maybeSingle();
-    block = p.data?.title ?? null;
-  }
   await logActivity(supabase, {
-    day: localDate(new Date(), viewer.timezone || "UTC"),
+    day: today,
     kind: "timer_started",
-    planItemId: input.planItemId ?? null,
-    title: block ?? ([session.subject, session.topic].filter(Boolean).join(" \u00b7 ") || "Focus session"),
-    detail: `${input.revisionId ? "Revision, " : ""}${techniqueLabel(input.technique, input.segments)}`,
+    planItemId: slot.id,
+    title: slot.title,
+    detail: techniqueLabel("custom", segments),
   });
   refresh();
   return { ok: true, session, serverNow: Date.now() };
@@ -160,6 +182,8 @@ export async function changeSessionTimer(
     ...timerLine(change, row.paused_at != null, localDate(new Date(now), viewer.timezone || "UTC")),
     planItemId: row.plan_item_id,
   });
+  // The shell follows the timer too: the bell, and the page turning red on a break.
+  refresh();
   return { ok: true, timer, serverNow: now };
 }
 
@@ -175,7 +199,7 @@ function timerLine(change: TimerChange, onBreak: boolean, day: string): Activity
     case "resume":
       return { day, kind: "timer_resumed", title: "Back to focus" };
     case "restart":
-      return { day, kind: "timer_restarted", title: onBreak ? "Break restarted" : "Timer restarted", detail: onBreak ? null : "The clock started over" };
+      return { day, kind: "timer_restarted", title: onBreak ? "Break restarted" : "Timer restarted", detail: onBreak ? null : "The clock started over, and the time on it doesn\u2019t count" };
     default:
       return { day, kind: "timer_extended", title: "Break made longer", detail: change === "extend-long" ? "Long break" : null };
   }
@@ -183,11 +207,12 @@ function timerLine(change: TimerChange, onBreak: boolean, day: string): Activity
 
 /**
  * Ends the session and stores the focus time, worked out on the server from the stored timestamps. A session
- * started from a plan block marks that block done.
+ * started from a plan slot marks that slot done, except a mandatory one that didn't get its full time: that stays
+ * planned, and `unfinished` is its title. `revisionId` is the revision to ask about, when it is still open.
  */
 export async function finishSession(
   sessionId: string,
-): Promise<ActionResult<{ focusSeconds: number; revisionId: string | null; planItemId: string | null }>> {
+): Promise<ActionResult<{ focusSeconds: number; revisionId: string | null; unfinished: string | null; slotDone: boolean }>> {
   const supabase = await createClient();
   const { data: row, error: readError } = await supabase
     .from("study_sessions")
@@ -195,7 +220,7 @@ export async function finishSession(
     .eq("id", sessionId)
     .single();
   if (readError || !row) return fail(readError, "That session no longer exists. Refresh and try again.");
-  if (row.ended_at) return { ok: true, focusSeconds: 0, revisionId: row.revision_id, planItemId: row.plan_item_id };
+  if (row.ended_at) return { ok: true, focusSeconds: 0, revisionId: null, unfinished: null, slotDone: false };
 
   const now = Date.now();
   const timer = timerFromRow(row);
@@ -215,15 +240,34 @@ export async function finishSession(
     .is("ended_at", null);
   if (error) return fail(error);
 
-  let block: string | null = null;
+  let slot: string | null = null;
+  let unfinished: string | null = null;
   if (row.plan_item_id) {
-    const done = await supabase
+    let mark = supabase
       .from("plan_items")
       .update({ status: "done", completed_at: new Date(now).toISOString() })
       .eq("id", row.plan_item_id)
-      .eq("status", "planned")
-      .select("title");
-    block = done.data?.[0]?.title ?? null;
+      .eq("status", "planned");
+    const full = ranFullTime(timer.segments, focusSeconds);
+    if (!full) mark = mark.eq("mandatory", false);
+    const done = await mark.select("title");
+    slot = done.data?.[0]?.title ?? null;
+    if (!slot && !full) {
+      const left = await supabase
+        .from("plan_items")
+        .select("title")
+        .eq("id", row.plan_item_id)
+        .eq("status", "planned")
+        .eq("mandatory", true)
+        .maybeSingle();
+      unfinished = left.data?.title ?? null;
+    }
+  }
+  // It may have been ticked on another screen while the timer ran. A slot that isn't done is asked about next time.
+  let revisionId: string | null = null;
+  if (row.revision_id && !unfinished) {
+    const open = await supabase.from("revisions").select("id").eq("id", row.revision_id).is("completed_at", null).maybeSingle();
+    revisionId = open.data?.id ?? null;
   }
   const viewer = await getViewer();
   const minutes = Math.round(focusSeconds / 60);
@@ -231,27 +275,30 @@ export async function finishSession(
     day: localDate(new Date(now), viewer.timezone || "UTC"),
     kind: "timer_finished",
     planItemId: row.plan_item_id,
-    title: block ? `Finished ${block}` : "Session finished",
-    detail: `${minutes ? `${lengthText(minutes)} logged` : "Under a minute logged"}${block ? ", block marked done" : ""}`,
+    title: slot ? `Finished ${slot}` : unfinished ? `Stopped ${unfinished} early` : "Session finished",
+    detail: `${minutes ? `${lengthText(minutes)} logged` : "Under a minute logged"}${slot ? ", slot marked done" : unfinished ? ", mandatory slot not done yet" : ""}`,
   });
   refreshStudyScreens();
-  return { ok: true, focusSeconds, revisionId: row.revision_id, planItemId: row.plan_item_id };
+  return { ok: true, focusSeconds, revisionId, unfinished, slotDone: slot !== null };
 }
 
-// ----------------------------------------------------------------------------- plan blocks
+// ----------------------------------------------------------------------------- plan slots
 
 export async function setPlanItemStatus(
   planItemId: string,
   status: "planned" | "done" | "skipped",
 ): Promise<ActionResult<object>> {
   const [supabase, viewer] = await Promise.all([createClient(), getViewer()]);
+  // A mandatory slot is done only when focus mode has run its full time (finishSession).
   const { data, error } = await supabase
     .from("plan_items")
     .update({ status, completed_at: status === "done" ? new Date().toISOString() : null })
     .eq("id", planItemId)
+    .eq("mandatory", false)
     .select("title, plan_date");
   if (error) return fail(error);
   const item = data?.[0];
+  if (!item) return { ok: false, error: "A mandatory slot is done only after its full time." };
   if (item) {
     await logActivity(supabase, {
       day: item.plan_date ?? localDate(new Date(), viewer.timezone || "UTC"),
@@ -265,7 +312,7 @@ export async function setPlanItemStatus(
   return { ok: true };
 }
 
-/** "Later": moves a block to tomorrow at the same time. Undo moves it back to `toDate`. */
+/** "Later": moves a slot to tomorrow at the same time. Undo moves it back to `toDate`. */
 export async function movePlanItem(
   planItemId: string,
   toDate?: string,
@@ -275,11 +322,14 @@ export async function movePlanItem(
   const today = localDate(new Date(), viewer.timezone);
   const { data: row, error: readError } = await supabase
     .from("plan_items")
-    .select("plan_date, title")
+    .select("plan_date, title, mandatory")
     .eq("id", planItemId)
     .single();
-  if (readError || !row) return fail(readError, "That block no longer exists. Refresh and try again.");
+  if (readError || !row) return fail(readError, "That slot no longer exists. Refresh and try again.");
   const planDate = toDate ?? addDays(row.plan_date ?? today, 1);
+  if (row.mandatory && row.plan_date && row.plan_date <= today && row.plan_date !== planDate) {
+    return { ok: false, error: "This slot is mandatory, so it can\u2019t move to another day." };
+  }
   const { error } = await supabase.from("plan_items").update({ plan_date: planDate }).eq("id", planItemId);
   if (error) return fail(error);
   const fromDay = row.plan_date ?? today;
@@ -299,22 +349,22 @@ export async function updateSessionFocus(
   subjectId: string | null,
   topicId: string | null,
 ): Promise<ActionResult<object>> {
-  const supabase = await createClient();
+  const [supabase, viewer] = await Promise.all([createClient(), getViewer()]);
+  const today = localDate(new Date(), viewer.timezone || "UTC");
   const { data: updated, error } = await supabase
     .from("study_sessions")
-    .update({ subject_id: subjectId, topic_id: topicId })
+    .update({ subject_id: subjectId, topic_id: topicId, revision_id: await dueRevision(supabase, topicId, today) })
     .eq("id", sessionId)
     .is("ended_at", null)
     .select("plan_item_id");
   if (error) return fail(error);
-  const [viewer, subject, topic] = await Promise.all([
-    getViewer(),
+  const [subject, topic] = await Promise.all([
     subjectId ? supabase.from("subjects").select("name").eq("id", subjectId).maybeSingle() : null,
     topicId ? supabase.from("topics").select("name").eq("id", topicId).maybeSingle() : null,
   ]);
   const names = [subject?.data?.name, topic?.data?.name].filter(Boolean).join(" \u00b7 ");
   await logActivity(supabase, {
-    day: localDate(new Date(), viewer.timezone || "UTC"),
+    day: today,
     kind: "timer_focus_changed",
     planItemId: updated?.[0]?.plan_item_id ?? null,
     title: names ? `Switched focus to ${names}` : "Cleared the subject",

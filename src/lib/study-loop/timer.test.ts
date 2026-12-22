@@ -9,8 +9,10 @@ import {
   isEarlyFinish,
   pauseTimer,
   pomodoroPlan,
+  ranFullTime,
   restartLoss,
   resumeTimer,
+  slotTimer,
   techniqueLabel,
   type TimerSession,
 } from "./timer";
@@ -24,6 +26,14 @@ describe("timer", () => {
     expect(techniqueLabel("pomodoro", pomodoroPlan())).toBe("Pomodoro 25 / 5");
     expect(techniqueLabel("custom", customPlan(40))).toBe("Focus 40 min");
     expect(techniqueLabel("stopwatch", [])).toBe("Stopwatch");
+  });
+
+  it("runs a slot for exactly its own length", () => {
+    expect(slotTimer({ kind: "session", durationMinutes: 35 })).toEqual([{ kind: "focus", minutes: 35 }]);
+    expect(slotTimer({ kind: "break", durationMinutes: 10 })).toEqual([{ kind: "break", minutes: 10 }]);
+    // Saved before a length was required.
+    expect(slotTimer({ kind: "session", durationMinutes: null })).toEqual([{ kind: "focus", minutes: 50 }]);
+    expect(techniqueLabel("custom", slotTimer({ kind: "break", durationMinutes: 10 }))).toBe("Break 10 min");
   });
 
   it("counts down the first focus segment", () => {
@@ -52,6 +62,15 @@ describe("timer", () => {
     expect(isEarlyFinish(pomo(), computeTimer(pomo(), t0 + min))).toBe(true);
   });
 
+  it("counts a slot's full time only once all of its focus has run", () => {
+    const plan = customPlan(50);
+    expect(ranFullTime(plan, 49 * 60)).toBe(false);
+    expect(ranFullTime(plan, 50 * 60 - 1)).toBe(true);
+    expect(ranFullTime(plan, 50 * 60)).toBe(true);
+    // The break after the last focus isn't needed.
+    expect(ranFullTime(pomodoroPlan(), 50 * 60)).toBe(true);
+  });
+
   it("freezes while paused and survives a reload from stored timestamps", () => {
     let s = pauseTimer(pomo(), t0 + 10 * min);
     expect(computeTimer(s, t0 + 40 * min).remaining).toBe(15 * 60);
@@ -73,7 +92,7 @@ describe("timer", () => {
   it("says when the next break starts, in the student's time zone", () => {
     const s = pomo();
     const now = t0 + 7 * min;
-    expect(breakNote(s, computeTimer(s, now), now, "Asia/Kolkata")).toBe("5 min break at 17:55");
+    expect(breakNote(s, computeTimer(s, now), now, "Asia/Kolkata")).toBe("5 min break at 5:55 PM");
   });
 });
 
@@ -126,7 +145,7 @@ describe("breaks and restart", () => {
     expect(changeTimer(pomo(), "resume", t0 + 57 * min)).toEqual(pomo());
   });
 
-  it("restarts the clock on show and keeps finished blocks", () => {
+  it("restarts the clock on show and keeps finished slots", () => {
     const at = t0 + 40 * min;
     expect(restartLoss(pomo(), computeTimer(pomo(), at))).toBe(10 * 60);
     const v = computeTimer(changeTimer(pomo(), "restart", at), at);
@@ -138,6 +157,17 @@ describe("breaks and restart", () => {
     const again = changeTimer(onBreak, "restart", t0 + 13 * min);
     expect(breakView(again, t0 + 13 * min)?.remaining).toBe(5 * 60);
     expect(computeTimer(again, t0 + 13 * min).remaining).toBe(15 * 60);
+  });
+
+  it("drops the time before a restart from what is logged", () => {
+    const slot: TimerSession = { technique: "custom", segments: slotTimer({ kind: "session", durationMinutes: 50 }), startedAt: t0, pausedMs: 0, pausedAt: null };
+    // 20 minutes, a 5 minute break, 10 more, then a restart.
+    let s = changeTimer(slot, "break", t0 + 20 * min);
+    s = changeTimer(s, "resume", t0 + 25 * min);
+    expect(restartLoss(s, computeTimer(s, t0 + 35 * min))).toBe(30 * 60);
+    s = changeTimer(s, "restart", t0 + 35 * min);
+    expect(computeTimer(s, t0 + 35 * min)).toMatchObject({ focusSeconds: 0, remaining: 50 * 60 });
+    expect(computeTimer(s, t0 + 47 * min).focusSeconds).toBe(12 * 60);
   });
 
   it("keeps the break length when stored", () => {

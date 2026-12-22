@@ -3,31 +3,40 @@
 import Link from "next/link";
 import { useEffect, useEffectEvent, useOptimistic, useRef, useState, useTransition, type KeyboardEvent, type PointerEvent } from "react";
 import { useToaster } from "@/components/study-loop/Toaster";
-import { Dialog, Icon, Modal } from "@/components/ui";
+import { Button, Dialog, EmptyState, Icon, Modal } from "@/components/ui";
 import { formatMinutes } from "@/lib/format";
-import { addDays, relativeDay, type ISODate } from "@/lib/study-loop/dates";
-import { deletePlanItem, reorderPlanItems, savePlanItem, type BlockInput } from "@/lib/study-loop/server/planner-actions";
+import { serverClock } from "@/lib/study-loop/clock";
+import { addDays, localTime, relativeDay, type ISODate } from "@/lib/study-loop/dates";
+import { deletePlanItem, reorderPlanItems, savePlanItem, type SlotInput } from "@/lib/study-loop/server/plan-actions";
 import type { FocusChoice, Routine, TodayData } from "@/lib/study-loop/server/queries";
 import { reorderAgenda, type AgendaEntry } from "@/lib/study-loop/today";
-import { BlockForm, dayLabel } from "./BlockForm";
+import { SlotForm, dayLabel } from "./SlotForm";
 import { RepeatSchedule } from "./RepeatSchedule";
-import { BlockHistory, ScheduleHistory } from "./ScheduleHistory";
+import { SlotHistory, ScheduleHistory } from "./ScheduleHistory";
 
 /** "50m" under an hour, "1h 05m" above: the schedule's compact durations. */
 function shortMinutes(m: number): string {
   return m < 60 ? `${Math.max(0, Math.round(m))}m` : formatMinutes(m);
 }
 
-/** A block being dragged. Rows keep their place in the page and only shift visually until it is dropped. */
+/** A slot as it was just saved, with its new id. */
+export type NewSlot = SlotInput & { id: string };
+
+/** Asks the schedule to open a slot's form, or the add form with no slot. A new object each time it is asked. */
+export interface OpenRequest {
+  slotId: string | null;
+}
+
+/** A slot being dragged. Rows keep their place in the page and only shift visually until it is dropped. */
 interface Drag {
   id: string;
   from: number;
   to: number;
-  /** Pointer position in the page when it was picked up, and how far the block has moved since. */
+  /** Pointer position in the page when it was picked up, and how far the slot has moved since. */
   startY: number;
   dy: number;
   rows: { top: number; height: number }[];
-  /** Let go, and gliding into its slot. */
+  /** Let go, and gliding into place. */
   settling: boolean;
 }
 
@@ -35,22 +44,22 @@ const SETTLE_MS = 180;
 /** How far a mouse moves on a row before it counts as a drag rather than a click. */
 const DRAG_START_PX = 5;
 
-/** How far the dragged block sits from its old place once it is in slot `to`. */
-function slotOffset({ from, to, rows }: Drag): number {
+/** How far the dragged slot sits from its old place once it is in place `to`. */
+function dropOffset({ from, to, rows }: Drag): number {
   const passed = to > from ? rows.slice(from + 1, to + 1) : rows.slice(to, from);
   return passed.reduce((n, r) => n + r.height, 0) * (to > from ? 1 : -1);
 }
 
 /** Where a row is drawn during a drag, relative to its place in the page. */
 function shiftOf(d: Drag, i: number): number {
-  if (i === d.from) return d.settling ? slotOffset(d) : d.dy;
+  if (i === d.from) return d.settling ? dropOffset(d) : d.dy;
   const height = d.rows[d.from].height;
   if (i > d.from && i <= d.to) return -height;
   if (i < d.from && i >= d.to) return height;
   return 0;
 }
 
-/** The plan for today and the next six days: add, edit, reorder and delete blocks, and start today's next one. */
+/** The plan for today and the next six days: add, edit, reorder and delete slots, and start today's next one. */
 export function Schedule({
   today,
   agenda: todayAgenda,
@@ -59,28 +68,47 @@ export function Schedule({
   runningId,
   onBreak,
   onStart,
+  onStartNow,
+  timeZone,
   routine,
+  request,
 }: {
   today: ISODate;
   agenda: AgendaEntry[];
   ahead: TodayData["ahead"];
   choices: FocusChoice[];
   runningId: string | null;
-  /** The running block is paused for a break. */
+  /** The running slot is paused for a break. */
   onBreak: boolean;
   onStart: (a: AgendaEntry) => void;
+  /** Runs the timer for a slot that was just added. Null while a timer is already running. */
+  onStartNow: ((slot: NewSlot) => void) | null;
+  /** The student's time zone, for noting the current time. */
+  timeZone: string;
   /** The daily routine, when the student repeats a schedule every day. */
   routine: Routine | null;
+  /** The timer's and goal card's way to open a form here. */
+  request: OpenRequest | null;
 }) {
   const toaster = useToaster();
   const [picked, setPicked] = useState<ISODate>(today);
-  /** The block being edited, "new" for the add form, or null. */
+  /** The day picker is folded to the day on show until it is clicked. */
+  const [daysOpen, setDaysOpen] = useState(false);
+  /** The slot being edited, "new" for the add form, or null. */
   const [open, setOpen] = useState<AgendaEntry | "new" | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [repeatOpen, setRepeatOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const [seenRequest, setSeenRequest] = useState(request);
+  if (request !== seenRequest) {
+    setSeenRequest(request);
+    setPicked(today);
+    setError(null);
+    setOpen(request && ((request.slotId && todayAgenda.find((a) => a.id === request.slotId)) || "new"));
+  }
 
   const days = [today, ...ahead.map((d) => d.date)];
   const date = days.includes(picked) ? picked : today;
@@ -93,9 +121,9 @@ export function Schedule({
   const [drag, setDrag] = useState<Drag | null>(null);
   /** A mouse press on a row that may turn into a drag. */
   const press = useRef<{ id: string; x: number; y: number } | null>(null);
-  /** Set by a drag so the click that ends it doesn't open the block. */
+  /** Set by a drag so the click that ends it doesn't open the slot. */
   const swallowClick = useRef(false);
-  /** The block that just moved, lit up for a moment so the eye can find it. */
+  /** The slot that just moved, lit up for a moment so the eye can find it. */
   const [justMoved, setJustMoved] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const list = useRef<HTMLOListElement>(null);
@@ -114,7 +142,7 @@ export function Schedule({
     rest.splice(to, 0, id);
     return rest;
   };
-  /** The day as it would be if the block were dropped now, so times update while it moves. */
+  /** The day as it would be if the slot were dropped now, so times update while it moves. */
   const preview = drag ? reorderAgenda(planned, moved(agenda.map((a) => a.id), drag.id, drag.to)) : agenda;
   const place = (ids: string[], a: AgendaEntry, to: number) => {
     saveOrder(ids);
@@ -124,14 +152,14 @@ export function Schedule({
   const lift = (id: string, clientY: number) => {
     const from = agenda.findIndex((a) => a.id === id);
     if (drag || from < 0 || !list.current) return;
-    const rows = [...list.current.querySelectorAll<HTMLElement>(".st-block")].map((el) => ({ top: el.offsetTop, height: el.offsetHeight }));
+    const rows = [...list.current.querySelectorAll<HTMLElement>(".st-slot")].map((el) => ({ top: el.offsetTop, height: el.offsetHeight }));
     setDrag({ id, from, to: from, startY: clientY + window.scrollY, dy: 0, rows, settling: false });
   };
   const pressRow = (e: PointerEvent<HTMLLIElement>, id: string) => {
     swallowClick.current = false;
     if (e.button !== 0 || agenda.length < 2) return;
     const target = e.target as HTMLElement;
-    if (target.closest(".st-block-grip")) lift(id, e.clientY);
+    if (target.closest(".st-slot-grip")) lift(id, e.clientY);
     // With a mouse the whole row drags. Touch keeps to the grip, so a swipe still scrolls the page.
     else if (e.pointerType === "mouse" && !target.closest(".st-btn")) press.current = { id, x: e.clientX, y: e.clientY };
   };
@@ -178,7 +206,7 @@ export function Schedule({
       window.removeEventListener("keydown", key);
     };
   }, []);
-  // Once the block has glided into its slot, the page takes the new order.
+  // Once the slot has glided into place, the page takes the new order.
   const land = useEffectEvent(() => {
     if (!drag) return;
     setDrag(null);
@@ -205,7 +233,7 @@ export function Schedule({
     setError(null);
   };
 
-  const save = async (input: BlockInput) => {
+  const save = async (input: SlotInput, run?: (slot: NewSlot) => void) => {
     setBusy(true);
     setError(null);
     const res = await savePlanItem(input, editing?.id);
@@ -215,13 +243,27 @@ export function Schedule({
       return;
     }
     show(null);
+    if (res.repeatFailed) {
+      toaster.show({ tone: "danger", title: "The slot is saved, but not its daily repeat.", body: "Open the slot and try Repeat daily again." });
+      if (!run) return;
+    }
     const on = input.planDate ?? date;
     setPicked(on);
+    if (run) {
+      run({ ...input, id: res.id });
+      return;
+    }
     toaster.show({
       tone: "success",
-      title: editing ? "Block saved." : `Added ${on === today ? "to today" : relativeDay(on, today).replace(/^tomorrow$/, "for tomorrow")}.`,
-      body: input.title,
+      title: editing ? "Slot saved." : `Added ${on === today ? "to today" : relativeDay(on, today).replace(/^tomorrow$/, "for tomorrow")}.`,
+      body: input.repeatDaily ? `${input.title}, repeats daily` : input.title,
     });
+  };
+
+  /** "Start now": the current minute becomes the start time, and the timer runs. */
+  const startNow = (input: Omit<SlotInput, "startTime">) => {
+    if (!onStartNow) return;
+    void save({ ...input, startTime: localTime(new Date(serverClock.now()), timeZone) }, onStartNow);
   };
 
   const remove = async () => {
@@ -235,13 +277,13 @@ export function Schedule({
       return;
     }
     show(null);
-    toaster.show({ tone: "success", title: "Block deleted.", body: editing.title });
+    toaster.show({ tone: "success", title: "Slot deleted.", body: editing.title });
   };
 
   const done = agenda.filter((a) => a.status === "done").length;
   const total = agenda.reduce((n, a) => n + (a.planItem.durationMinutes ?? 0), 0);
   const stateOf = (a: AgendaEntry) => {
-    // Only today's next block, and its mandatory ones, can be started.
+    // Only today's next slot, and its mandatory ones, can be started.
     if (!isToday) return a.status === "next" || a.status === "now" ? "planned" : a.status;
     return a.id === runningId ? "now" : a.status === "now" && !runningId ? "next" : a.status;
   };
@@ -254,34 +296,39 @@ export function Schedule({
             {(planned.length > 0 || routine) && (
               <button
                 type="button"
-                className={`st-btn st-btn-quiet st-btn-h8${routine ? " is-repeating" : ""}`}
+                className={`st-icon-btn${routine ? " is-repeating" : ""}`}
                 aria-haspopup="dialog"
+                aria-label={routine ? "Repeats daily. Change repeat" : "Repeat this schedule"}
+                data-tip={routine ? "Repeats daily" : "Repeat"}
                 onClick={() => setRepeatOpen(true)}
               >
-                <Icon name="restart" size={14} />
-                <span>{routine ? "Repeats daily" : "Repeat"}</span>
+                <Icon name="repeat" size={16} />
               </button>
             )}
-            <button type="button" className="st-btn st-btn-quiet st-btn-h8" aria-haspopup="dialog" onClick={() => setHistoryOpen(true)}>
-              <Icon name="later" size={14} />
-              <span>History</span>
+            <button type="button" className="st-icon-btn" aria-haspopup="dialog" aria-label="Schedule history" data-tip="History" onClick={() => setHistoryOpen(true)}>
+              <Icon name="later" size={16} />
             </button>
             <button type="button" className="st-btn st-btn-tint st-btn-h8" aria-haspopup="dialog" onClick={() => show("new")}>
               <Icon name="plus" size={14} />
-              <span>Add block</span>
+              <span>Add slot</span>
             </button>
           </div>
         </div>
 
         <div className="st-days" role="group" aria-label="Day to plan">
-          {days.map((d, i) => (
+          <button type="button" className="st-btn st-btn-h8 st-btn-primary st-days-toggle" aria-expanded={daysOpen} onClick={() => setDaysOpen((o) => !o)}>
+            {dayLabel(date, days.indexOf(date))}
+            <span className="sr-only">, {daysOpen ? "hide" : "show"} other days</span>
+            <Icon name="down" size={14} />
+          </button>
+          {daysOpen && days.map((d, i) => d !== date && (
             <button
               key={d}
               type="button"
-              className={d === date ? "st-btn st-btn-h8 st-btn-primary" : "st-btn st-btn-h8 st-btn-quiet"}
-              aria-pressed={d === date}
+              className="st-btn st-btn-h8 st-btn-quiet st-day-option"
               onClick={() => {
                 setPicked(d);
+                setDaysOpen(false);
                 show(null);
               }}
             >
@@ -292,25 +339,25 @@ export function Schedule({
 
         <Modal
           open={!!open}
-          title={editing ? editing.title : "Add a block"}
+          title={editing ? editing.title : "Add a slot"}
           size={editing ? "lg" : "md"}
           description={
             editing
               ? "Its timeline so far, and what it covers, when it starts and how long it runs."
-              : `Plan a study block, task or break for ${days.indexOf(date) < 2 ? dayLabel(date, days.indexOf(date)).toLowerCase() : dayLabel(date, days.indexOf(date))}.`
+              : `Plan a study slot for ${days.indexOf(date) < 2 ? dayLabel(date, days.indexOf(date)).toLowerCase() : dayLabel(date, days.indexOf(date))}.`
           }
           onClose={() => show(null)}
         >
           {open && (
-            <div className={editing ? "st-block-modal" : undefined}>
+            <div className={editing ? "st-slot-modal" : undefined}>
               {editing && (
-                <BlockHistory
+                <SlotHistory
                   planItemId={editing.id}
                   today={today}
                   version={`${editing.status}|${editing.time}|${runningId === editing.id}|${onBreak}`}
                 />
               )}
-              <BlockForm
+              <SlotForm
                 key={editing?.id ?? `new-${date}`}
                 item={editing?.planItem}
                 date={date}
@@ -320,6 +367,7 @@ export function Schedule({
                 busy={busy}
                 error={error}
                 onSave={(input) => void save(input)}
+                onStartNow={!editing && onStartNow ? startNow : undefined}
                 onDelete={editing ? () => setConfirmDelete(true) : undefined}
                 onCancel={() => show(null)}
               />
@@ -332,8 +380,8 @@ export function Schedule({
             {drag && (
               <li
                 aria-hidden="true"
-                className="st-drop-slot"
-                style={{ top: drag.rows[drag.from].top + slotOffset(drag), height: drag.rows[drag.from].height }}
+                className="st-drop-gap"
+                style={{ top: drag.rows[drag.from].top + dropOffset(drag), height: drag.rows[drag.from].height }}
               />
             )}
             {agenda.map((a, i) => {
@@ -347,7 +395,7 @@ export function Schedule({
               return (
                 <li
                   key={a.id}
-                  className={`st-block is-${state}${lifted ? " is-dragging" : ""}${lifted && settling ? " is-settling" : ""}${lit ? " is-moved" : ""}`}
+                  className={`st-slot is-${state}${lifted ? " is-dragging" : ""}${lifted && settling ? " is-settling" : ""}${lit ? " is-moved" : ""}`}
                   style={drag ? { transform: `translateY(${shiftOf(drag, i)}px)` } : undefined}
                   onPointerDown={(e) => pressRow(e, a.id)}
                   onAnimationEnd={lit ? () => setJustMoved(null) : undefined}
@@ -355,38 +403,44 @@ export function Schedule({
                   {agenda.length > 1 && (
                     <button
                       type="button"
-                      className="st-block-grip"
+                      className="st-slot-grip"
                       aria-label={`Move ${a.title}. Use the up and down arrow keys`}
                       onKeyDown={(e) => nudge(e, a, i)}
                     >
                       <Icon name="grip" size={16} />
                     </button>
                   )}
-                  <span className="st-block-time">{preview[at]?.time ?? a.time}</span>
-                  <div className="st-block-rail">
+                  <span className="st-slot-time">{preview[at]?.time ?? a.time}</span>
+                  <div className="st-slot-rail">
                     {at > 0 && <span aria-hidden="true" className={prev === "done" ? "st-rail-up is-lit" : "st-rail-up"} />}
                     {at < agenda.length - 1 && (
                       <span aria-hidden="true" className={state === "done" ? "st-rail-down is-lit" : "st-rail-down"} />
                     )}
-                    <span className="st-block-node">
+                    <span className="st-slot-node">
                       {state === "done" && <Icon name="check" size={12} />}
-                      {state === "now" && <span className="st-block-pulse st-live-pulse" />}
+                      {state === "now" && <span className="st-slot-pulse st-live-pulse" />}
                     </span>
                   </div>
-                  <div className="st-block-row">
-                    <div className="st-block-name">
-                      <button type="button" className="st-block-title" onClick={(e) => (e.detail === 0 || !swallowClick.current) && show(a)}>
+                  <div className="st-slot-row">
+                    <div className="st-slot-name">
+                      <button type="button" className="st-slot-title" onClick={(e) => (e.detail === 0 || !swallowClick.current) && show(a)}>
                         {a.title}
                         <span className="sr-only">
                           {state === "done" ? ", done" : state === "now" ? (onBreak ? ", on a break" : ", in focus") : state === "skipped" ? ", skipped" : ""}. Edit
                         </span>
                       </button>
-                      {a.planItem.mandatory && <span className="st-block-must">Mandatory</span>}
+                      {a.planItem.mandatory && <span className="st-slot-must">Mandatory</span>}
+                      {a.planItem.repeatsDaily && (
+                        <span className="st-slot-daily" title="Repeats daily">
+                          <Icon name="repeat" size={14} />
+                          <span className="sr-only">Repeats daily</span>
+                        </span>
+                      )}
                     </div>
                     {state === "now" ? (
-                      <span className={onBreak ? "st-block-pill is-rest" : "st-block-pill"}>{onBreak ? "On a break" : "In focus"}</span>
+                      <span className={onBreak ? "st-slot-pill is-rest" : "st-slot-pill"}>{onBreak ? "On a break" : "In focus"}</span>
                     ) : state === "next" || (isToday && state === "planned" && a.planItem.mandatory) ? (
-                      // A mandatory block can be started out of turn, so an earlier optional one never holds up the streak.
+                      // A mandatory slot can be started out of turn, so an earlier optional one never holds up the streak.
                       <button type="button" className={`st-btn st-btn-h7 ${state === "next" ? "st-btn-primary" : "st-btn-tint"}`} onClick={() => onStart(a)}>
                         Start
                       </button>
@@ -401,11 +455,16 @@ export function Schedule({
             })}
           </ol>
         ) : (
-          <p className="st-schedule-empty">
-            {isToday
-              ? "Nothing planned for today. Add a few study blocks and they line up here, with the next one ready to start."
-              : "Nothing planned for this day yet."}
-          </p>
+          <EmptyState
+            icon="calendar"
+            title={isToday ? "Nothing planned for today" : `Nothing planned for ${relativeDay(date, today) === "tomorrow" ? "tomorrow" : dayLabel(date, days.indexOf(date))}`}
+            body={isToday ? "Add a study slot and it lines up here, ready to start." : "Add a study slot to plan ahead."}
+            action={
+              <Button size="sm" variant="soft" icon="plus" onClick={() => show("new")}>
+                Add slot
+              </Button>
+            }
+          />
         )}
       </div>
 
@@ -414,10 +473,10 @@ export function Schedule({
           {drag
             ? `Drop at ${drag.to + 1} of ${agenda.length}${preview[drag.to]?.time ? `, starts ${preview[drag.to].time}` : ""}`
             : agenda.length
-            ? `${done} of ${agenda.length} blocks completed · ${total ? `${formatMinutes(total)} total` : "no durations set"}`
-            : "No blocks yet"}
+            ? `${done} of ${agenda.length} slots completed · ${total ? `${formatMinutes(total)} total` : "no durations set"}`
+            : "No slots yet"}
         </span>
-        <Link href="/planner" className="st-link">
+        <Link href="/calendar" className="st-link">
           Open calendar
         </Link>
       </div>
@@ -430,8 +489,9 @@ export function Schedule({
         open={repeatOpen}
         date={date}
         today={today}
-        blocks={planned.length}
-        nextDayBlocks={(ahead.find((d) => d.date === addDays(date, 1))?.agenda ?? []).filter((a) => a.planItem.status === "planned").length}
+        slots={planned.length}
+        dailySlots={planned.filter((a) => a.planItem.repeatsDaily).length}
+        nextDaySlots={(ahead.find((d) => d.date === addDays(date, 1))?.agenda ?? []).filter((a) => a.planItem.status === "planned" && !a.planItem.repeatsDaily).length}
         routine={routine}
         onClose={() => setRepeatOpen(false)}
         onRepeated={(d) => days.includes(d) && setPicked(d)}
@@ -447,10 +507,10 @@ export function Schedule({
 
       <Dialog
         open={confirmDelete}
-        title="Delete this block?"
-        body="Focus time you already logged stays."
+        title="Delete this slot?"
+        body={`${editing?.planItem.repeatsDaily ? "Only this day\u2019s slot goes; it still repeats on the other days. " : ""}Focus time you already logged stays.`}
         cancelLabel="Keep it"
-        confirmLabel="Delete block"
+        confirmLabel="Delete slot"
         tone="danger"
         onCancel={() => setConfirmDelete(false)}
         onConfirm={() => void remove()}

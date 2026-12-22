@@ -1,15 +1,44 @@
 "use client";
 
-import { BuddyCompanion } from "@/components/buddy/BuddyCompanion";
+import { useEffect, useSyncExternalStore } from "react";
+import type { BuddyEvent } from "@/components/buddy/BuddyCompanion";
+import type { BuddyMood } from "@/components/buddy/Buddy";
+import { BuddyRoamer } from "@/components/buddy/BuddyRoamer";
+import { BUDDY_SCALE, CHAT_GAP, useSettings } from "@/lib/preferences/settings";
 import { useBuddyPreference } from "@/lib/preferences/store";
+import { useRingingBreak } from "@/lib/study-loop/break-alarm";
+import { announceBuddy, BreakOverActions, breakOverLine } from "./TimerAlarm";
+import { useAwayFocus } from "./useAwayFocus";
 
-/** Buddy wandering along the bottom edge of a screen, on a stage no taller than 160px, in normal flow. */
-export function RoamingBuddy() {
+const PHONE = "(max-width: 719px)";
+function subscribe(fn: () => void) {
+  const mq = window.matchMedia(PHONE);
+  mq.addEventListener("change", fn);
+  return () => mq.removeEventListener("change", fn);
+}
+
+/**
+ * Buddy loose on the screen: small while roaming (50px, 44px on phones), full size on his home perch. One per screen.
+ * Today passes its own mood and events. Every other screen follows the open focus session (useAwayFocus), so he
+ * stays strict there while focus runs.
+ */
+export function RoamingBuddy({ mood: ownMood, event: ownEvent, home }: { mood?: BuddyMood; event?: BuddyEvent | null; home?: string }) {
+  const away = useAwayFocus(ownMood === undefined);
+  const mood = ownMood ?? away.mood;
+  const event = ownEvent ?? away.event;
   const [pref] = useBuddyPreference();
+  const [settings] = useSettings();
+  const k = BUDDY_SCALE[settings.buddySize];
+  const phone = useSyncExternalStore(subscribe, () => window.matchMedia(PHONE).matches, () => false);
+  // While the alarm rings he says why, with the buttons that stop it.
+  const talks = pref === "show";
+  useEffect(() => (talks ? announceBuddy() : undefined), [talks]);
+  const ringing = useRingingBreak();
   if (pref === "hidden") return null;
-  return (
-    <div className="sb-roam">
-      <BuddyCompanion size={72} height={140} muted={pref === "muted"} />
-    </div>
-  );
+  return <BuddyRoamer mood={mood} event={event} home={home} size={Math.round((phone ? 44 : 50) * k)}
+      homeSize={Math.round((phone ? 68 : 88) * k)}
+      roam={settings.buddyRoam}
+      reactive={settings.buddyReact}
+      chattiness={CHAT_GAP[settings.buddyChat]} muted={pref === "muted"}
+      prompt={talks && ringing ? { key: ringing.key, text: breakOverLine(ringing), actions: <BreakOverActions alarm={ringing} /> } : null} />;
 }

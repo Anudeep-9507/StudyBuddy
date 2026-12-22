@@ -6,6 +6,8 @@ import { addDays, localDate } from "../dates";
 import { buildRevisionInbox, type OpenRevision, type RevisionInbox } from "../revisions";
 import { timerFromRow, type OpenSession } from "../session";
 import { loadExam, type ExamData } from "./exam";
+import { matchDaily } from "../daily";
+import { loadRoutine, PLAN_DAYS } from "./daily-slot";
 import { must, selectAll } from "./read";
 import { buildAgenda, buildDaySummary, type AgendaEntry, type DaySummary, type PlanItem } from "../today";
 
@@ -35,6 +37,12 @@ export async function loadOpenSession(supabase: Client): Promise<OpenSession | n
     planItemId: data.plan_item_id,
     revisionId: data.revision_id,
   };
+}
+
+/** The open session and the server's clock, for the top bar to share with every screen (see FocusSync). */
+export async function loadSharedFocus(): Promise<{ open: OpenSession | null; serverNow: number }> {
+  const open = await loadOpenSession(await createClient());
+  return { open, serverNow: Date.now() };
 }
 
 export interface WeekSubject {
@@ -78,7 +86,6 @@ export async function loadChoices(supabase: Client): Promise<FocusChoice[]> {
 }
 
 /** Days that can be planned from Today, counting today. */
-const PLAN_DAYS = 7;
 
 export interface TodayData {
   viewerName: string;
@@ -86,6 +93,8 @@ export interface TodayData {
   today: string;
   serverNow: number;
   day: DaySummary;
+  /** Today's goal was already set, so it stays until tomorrow. */
+  goalSet: boolean;
   agenda: AgendaEntry[];
   /** The plan for the next six days. */
   ahead: { date: string; agenda: AgendaEntry[] }[];
@@ -101,8 +110,8 @@ export interface TodayData {
 export interface Routine {
   /** The first day it repeats on. */
   startsOn: string;
-  /** How many blocks it lays onto each day. */
-  blocks: number;
+  /** How many slots it lays onto each day. */
+  slots: number;
 }
 
 /**
@@ -116,7 +125,7 @@ async function fillRoutine(supabase: Client, today: string): Promise<Routine | n
     return null;
   }
   const r = data as { active: boolean; starts_on?: string; blocks?: number } | null;
-  return r?.active && r.starts_on ? { startsOn: r.starts_on, blocks: r.blocks ?? 0 } : null;
+  return r?.active && r.starts_on ? { startsOn: r.starts_on, slots: r.blocks ?? 0 } : null;
 }
 
 /** Everything the Today screen shows, read in parallel as the signed-in student. */
@@ -126,10 +135,10 @@ export async function loadToday(): Promise<TodayData> {
   const timeZone = viewer.timezone || "UTC";
   const today = localDate(now, timeZone);
   const weekStart = addDays(today, -6);
-  // Before the plan is read, so the routine's blocks show on the days it just reached.
+  // Before the plan is read, so the routine's slots show on the days it just reached.
   const routine = await fillRoutine(supabase, today);
 
-  const [plan, revisions, sessions, history, coverage, subjectRows, openSession, topicRows, target, exam] = await Promise.all([
+  const [plan, revisions, sessions, history, coverage, subjectRows, openSession, topicRows, target, exam, daily] = await Promise.all([
     supabase
       .from("plan_items")
       .select("id, plan_date, kind, title, note, start_time, duration_minutes, status, position, mandatory, subject_id, topic_id, subjects(name), topics(name)")
@@ -157,10 +166,19 @@ export async function loadToday(): Promise<TodayData> {
     ),
     supabase.from("daily_targets").select("goal_minutes").eq("day", today).maybeSingle(),
     loadExam(),
+    // Best effort, like filling it: without it no slot shows as repeating.
+    routine ? loadRoutine(supabase).catch(() => null) : null,
   ]);
-  const goalMinutes = must(target)?.goal_minutes ?? viewer.dailyGoalMinutes;
+  const ownGoal = must(target);
+  const goalMinutes = ownGoal?.goal_minutes ?? viewer.dailyGoalMinutes;
 
-  const planItems: (PlanItem & { planDate: string | null })[] = (must(plan) ?? []).map((p) => ({
+  const planRows = must(plan) ?? [];
+  const repeating = new Set(
+    [...new Set(planRows.map((p) => p.plan_date))].flatMap((d) => [
+      ...matchDaily(planRows.filter((p) => p.plan_date === d), daily?.blocks ?? []).keys(),
+    ]),
+  );
+  const planItems: (PlanItem & { planDate: string | null })[] = planRows.map((p) => ({
     planDate: p.plan_date,
     id: p.id,
     kind: p.kind as PlanItem["kind"],
@@ -171,6 +189,7 @@ export async function loadToday(): Promise<TodayData> {
     status: p.status as PlanItem["status"],
     position: p.position,
     mandatory: p.mandatory,
+    repeatsDaily: repeating.has(p.id),
     subjectId: p.subject_id,
     subject: one(p.subjects)?.name ?? null,
     topicId: p.topic_id,
@@ -243,6 +262,7 @@ export async function loadToday(): Promise<TodayData> {
     today,
     serverNow: now.getTime(),
     day,
+    goalSet: ownGoal != null,
     agenda: buildAgenda(planItems.filter((p) => p.planDate === today), openSession?.planItemId),
     ahead: Array.from({ length: PLAN_DAYS - 1 }, (_, i) => {
       const date = addDays(today, i + 1);

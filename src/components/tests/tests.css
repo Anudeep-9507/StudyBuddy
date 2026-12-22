@@ -1,0 +1,46 @@
+/* The test tracker. Its table is the Revision table (revision-studio.css); this adds the result, edit button and forms. */
+.tt-none { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-muted); }
+
+.tt-result { display: inline-flex; align-items: baseline; gap: 8px; padding: 4px 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.tt-result strong { font-weight: 800; }
+.tt-result span { font-size: 12px; font-weight: 700; color: var(--ink-muted); }
+.tt-result:hover strong { color: var(--primary); }
+
+.rv-table .tt-edit-cell { width: 1%; }
+.tt-edit { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--ink-muted); cursor: pointer; }
+.tt-edit svg { width: 16px; height: 16px; }
+.tt-edit:hover { background: var(--surface-200); color: var(--ink); }
+.tt-result:focus-visible, .tt-edit:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+
+.tt-form { display: flex; flex-direction: column; gap: 16px; }
+.tt-form .sb-field { min-width: 0; }
+.tt-form .sb-input { width: 100%; min-width: 0; box-sizing: border-box; }
+.tt-form .sb-hint { margin: 0; }
+.tt-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tt-error { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--danger); }
+.tt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tt-delete { margin-left: auto; }
+
+/* Phones: the subject gives way, so the result shows without scrolling. */
+@media (max-width: 639px) {
+  .rv-table .tt-subject { display: none; }
+  .rv-table:has(.tt-subject) :is(th, td) { padding-left: 8px; padding-right: 8px; }
+  .rv-table:has(.tt-subject) .rv-topic { min-width: 96px; }
+  .tt-result { flex-direction: column; gap: 0; }
+}
+
+/* Its question and card under the subjects on Syllabus. */
+.tt-ask-title { margin: 0 0 4px; font-size: 16px; line-height: 24px; font-weight: 800; color: var(--ink); }
+.tt-ask-actions { display: flex; gap: 8px; }
+.tt-ask-actions .st-btn { flex: 1; }
+.tt-card-add { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border: 0; border-radius: 8px; background: none; color: var(--primary); font: inherit; font-size: 12px; line-height: 16px; font-weight: 700; cursor: pointer; }
+.tt-card-add svg { width: 14px; height: 14px; }
+.tt-card-add:hover { background: var(--primary-tint); }
+.tt-card-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.tt-card-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.tt-card-row + .tt-card-row { border-top: 1px solid var(--border); }
+.tt-card-row > :not(.tt-card-test) { flex-shrink: 0; }
+.tt-card-test { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tt-card-test > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tt-card-name { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink); }
+.tt-card-test:hover .tt-card-name { color: var(--primary); }

@@ -6,14 +6,14 @@ import { MAX_DAY, MAX_INTERVALS, nextIntervalDay, SCHEDULE_PRESETS, type Schedul
 
 export type ScheduleChoice = SchedulePresetId | "custom";
 
-const OPTIONS: { id: ScheduleChoice; name: string; recommended?: boolean }[] = [
-  ...SCHEDULE_PRESETS.map((p) => ({ id: p.id, name: p.name, recommended: p.recommended })),
+const OPTIONS: { id: ScheduleChoice; name: string; recommended?: boolean; days?: readonly number[] }[] = [
+  ...SCHEDULE_PRESETS.map((p) => ({ id: p.id, name: p.name, recommended: p.recommended, days: p.days })),
   { id: "custom", name: "Custom" },
 ];
 
 /**
- * The revision schedule for topics being added: Balanced (recommended), Intensive or Custom, as plain choices.
- * Intervals appear only for Custom. Days count from the day a topic is added.
+ * The revision schedule for topics being added: Balanced (recommended) and Intensive with their days as badges, or
+ * Custom, whose intervals are edited below. Days count from the day a topic is added.
  */
 export function SchedulePicker({
   choice,
@@ -41,8 +41,19 @@ export function SchedulePicker({
             className={cx("rv-sched-option", choice === o.id && "is-active")}
             onClick={() => onChoice(o.id)}
           >
-            {o.name}
-            {o.recommended && <span className="rv-sched-tag">Recommended</span>}
+            <span className="rv-sched-head">
+              {o.name}
+              {o.recommended && <span className="rv-sched-tag">Recommended</span>}
+            </span>
+            {o.days && (
+              <span className="rv-sched-days">
+                {o.days.map((d) => (
+                  <span key={d} className="rv-sched-day">
+                    Day {d}
+                  </span>
+                ))}
+              </span>
+            )}
           </button>
         ))}
       </div>

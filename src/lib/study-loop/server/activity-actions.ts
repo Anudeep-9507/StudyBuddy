@@ -42,11 +42,11 @@ export async function loadDayHistory(day: string): Promise<ActionResult<{ lines:
 }
 
 /**
- * Everything that happened to one plan block, on any day, newest first: when it was added, each edit, move and
+ * Everything that happened to one plan slot, on any day, newest first: when it was added, each edit, move and
  * reorder, the timer runs started from it, and when it was finished, skipped or deleted.
  */
-export async function loadBlockHistory(planItemId: string): Promise<ActionResult<{ lines: HistoryLine[] }>> {
-  if (!/^[0-9a-f-]{36}$/i.test(planItemId)) return { ok: false, error: "That block isn\u2019t valid." };
+export async function loadSlotHistory(planItemId: string): Promise<ActionResult<{ lines: HistoryLine[] }>> {
+  if (!/^[0-9a-f-]{36}$/i.test(planItemId)) return { ok: false, error: "That slot isn\u2019t valid." };
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("activity_log")
@@ -58,6 +58,6 @@ export async function loadBlockHistory(planItemId: string): Promise<ActionResult
     if (MISSING_TABLE.includes(error.code)) return { ok: true, lines: [] };
     return { ok: false, error: LOAD_FAILED };
   }
-  // A move to another day is logged on both days; the block's own story needs only "Moved to ...".
+  // A move to another day is logged on both days; the slot's own story needs only "Moved to ...".
   return { ok: true, lines: data.filter((r) => !(r.kind === "block_moved" && r.detail?.startsWith("Moved here"))).map(toLine) };
 }

@@ -18,13 +18,26 @@ export type BuddyAction =
   | "read"
   | "think"
   | "dance"
-  | "adjust";
+  | "adjust"
+  | "inspect"
+  | "leap"
+  | "land"
+  | "carried";
 
 type Eyes = "open" | "happy" | "closed" | "focus" | "wide";
 type Mouth = "grin" | "smile" | "flat" | "frown" | "huff" | "o";
 
 /* Face parts per mood. */
-const FACE: Record<BuddyMood, { eyes: Eyes; mouth: Mouth; brows?: "sad" | "angry"; glasses?: boolean; blush?: boolean }> = {
+interface Face {
+  eyes: Eyes;
+  mouth: Mouth;
+  brows?: Brows;
+  glasses?: boolean;
+  blush?: boolean;
+  /** A second mouth that takes over near the end of an act (think, inspect). */
+  lateMouth?: Mouth;
+}
+const FACE: Record<BuddyMood, Face> = {
   idle: { eyes: "open", mouth: "smile" },
   happy: { eyes: "happy", mouth: "grin" },
   cheer: { eyes: "happy", mouth: "grin" },
@@ -61,7 +74,8 @@ const MOOD_HANDS: Partial<Record<BuddyMood, HandPose>> = {
   love: "cheeks",
 };
 /* Each fidget is a small act of its own: a body move (buddy.css), hands to match and a face to go with it. */
-const ACTS: Record<BuddyAction, { ms: number; hands?: HandPose; eyes?: Eyes; mouth?: Mouth; brows?: "quizzical" }> = {
+type Brows = "sad" | "angry" | "strict" | "quizzical" | "annoyed";
+const ACTS: Record<BuddyAction, { ms: number; hands?: HandPose; eyes?: Eyes; mouth?: Mouth; brows?: Brows; glasses?: boolean; lateMouth?: Mouth }> = {
   look: { ms: 1900, hands: "visor", eyes: "wide", mouth: "o" },
   flap: { ms: 1700, hands: "wings", eyes: "happy", mouth: "grin" },
   hop: { ms: 1300, hands: "jump", eyes: "wide", mouth: "grin" },
@@ -71,14 +85,24 @@ const ACTS: Record<BuddyAction, { ms: number; hands?: HandPose; eyes?: Eyes; mou
   scratch: { ms: 1800, hands: "scratch", mouth: "flat", brows: "quizzical" },
   nod: { ms: 1500, eyes: "closed", mouth: "smile" },
   read: { ms: 1800, hands: "page", mouth: "smile" },
-  think: { ms: 2300, hands: "tap", mouth: "flat", brows: "quizzical" },
+  think: { ms: 2300, hands: "tap", mouth: "flat", brows: "quizzical", lateMouth: "grin" },
   dance: { ms: 2000, hands: "sway", eyes: "happy", mouth: "smile" },
   adjust: { ms: 1300 },
+  /* Specs on, leans over the thing under his feet, pokes it, and huffs: someone left it like this. */
+  inspect: { ms: 3600, hands: "poke", eyes: "focus", mouth: "flat", brows: "annoyed", glasses: true, lateMouth: "huff" },
+  /* Flying between two spots: a head copter, held on with both hands. */
+  leap: { ms: 900, hands: "copter", eyes: "happy", mouth: "grin" },
+  /* Picked up by the student: dangling, feet kicking. */
+  carried: { ms: 600000, hands: "jump", eyes: "wide", mouth: "o" },
+  /* Touching down: a quick squash. */
+  land: { ms: 420, eyes: "happy", mouth: "grin" },
 };
 /** How long a fidget runs. */
 export const actionMs = (action: BuddyAction): number => ACTS[action].ms;
 /** While strict his hands are busy with the pointer, so only these fit. */
 export const STRICT_ACTIONS: BuddyAction[] = ["adjust", "look", "nod", "read"];
+/* Being carried or flying back to his post also happens while strict; he keeps his specs and stick. */
+const STRICT_MOVES: BuddyAction[] = [...STRICT_ACTIONS, "leap", "land", "carried"];
 const PUT_ON_MS = 1700;
 const HANDS_LEAVE_MS = 180;
 
@@ -194,9 +218,9 @@ export function Buddy({ mood: moodProp, size = 96, action, walking, strict = fal
   const mood: BuddyMood = moodProp && FACE[moodProp] ? moodProp : "idle";
   const reduce = useReducedMotion();
   // Strong moods have moves of their own; fidgets belong to the calm ones.
-  const fits = strict ? mood === "focused" && STRICT_ACTIONS.includes(action ?? "hop") : mood === "idle" || mood === "happy";
+  const fits = strict ? mood === "focused" && STRICT_MOVES.includes(action ?? "hop") : mood === "idle" || mood === "happy";
   const act = action && !reduce && fits ? action : null;
-  const face = act && !strict ? { ...FACE[mood], ...ACTS[act] } : FACE[mood];
+  const face: Face = act && !strict ? { ...FACE[mood], ...ACTS[act] } : FACE[mood];
   const [blink, setBlink] = useState(false);
   const [pointerLook, setPointerLook] = useState<[number, number] | null>(null);
   const ref = useRef<SVGSVGElement>(null);
@@ -220,7 +244,9 @@ export function Buddy({ mood: moodProp, size = 96, action, walking, strict = fal
     strict && puttingOn && !reduce
       ? "specs"
       : strict
-        ? "stick"
+        ? act === "leap"
+          ? "copterStick"
+          : "stick"
         : ((act ? ACTS[act].hands : MOOD_HANDS[mood]) ?? null);
   const [shown, setShown] = useState<HandPose | null>(wanted);
   useEffect(() => {
@@ -229,7 +255,8 @@ export function Buddy({ mood: moodProp, size = 96, action, walking, strict = fal
     return () => clearTimeout(t);
   }, [wanted, shown, reduce]);
   const glasses = (face.glasses || strict) && (wanted !== "specs" || shown === "specs");
-  const brows = face.brows ?? (strict && mood === "focused" ? "strict" : undefined);
+  const brows: Brows | undefined = face.brows ?? (strict && mood === "focused" ? "strict" : undefined);
+  const inspecting = act === "inspect";
 
   // Random blinks every 2 to 6s, sometimes a double blink.
   useEffect(() => {
@@ -352,6 +379,12 @@ export function Buddy({ mood: moodProp, size = 96, action, walking, strict = fal
                 <path className="bd-stroke bd-thin bd-brow-up" d="M75 54 Q81 49 87 52" />
               </g>
             )}
+            {brows === "annoyed" && (
+              <g>
+                <path className="bd-stroke bd-thin" d="M47 58.5 L58 61" />
+                <path className="bd-stroke bd-thin" d="M75 60 L86 56.5" />
+              </g>
+            )}
             {brows === "angry" && (
               <g>
                 <path className="bd-stroke bd-thin" d="M48 56 L59 60" />
@@ -359,7 +392,7 @@ export function Buddy({ mood: moodProp, size = 96, action, walking, strict = fal
               </g>
             )}
             {glasses && (
-              <g className={cx("bd-glasses", wanted === "specs" && "is-going-on")}>
+              <g className={cx("bd-glasses", (wanted === "specs" || inspecting) && "is-going-on")}>
                 <circle cx={EYE_L[0]} cy={EYE_L[1] + 1} r={7.5} />
                 <circle cx={EYE_R[0]} cy={EYE_R[1] + 1} r={7.5} />
                 <path d="M61.5 68 Q67 64.5 72.5 66" />
@@ -372,10 +405,20 @@ export function Buddy({ mood: moodProp, size = 96, action, walking, strict = fal
               </g>
             )}
             <g className="bd-mouth">{mouth(face.mouth)}</g>
-            {act === "think" && <g className="bd-mouth-late">{mouth("grin")}</g>}
+            {face.lateMouth && <g className="bd-mouth-late">{mouth(face.lateMouth)}</g>}
           </g>
         </g>
         {extras(mood)}
+        {act === "leap" && (
+          <g className="bd-copter">
+            <path className="bd-copter-stem" d="M66 45 V19" />
+            <circle className="bd-copter-hub" cx={66} cy={18} r={3.2} />
+            <g className="bd-copter-blades">
+              <path className="bd-copter-blade" d="M66 16.5 C56 13.5 42 13.6 36 16 C42 18.6 56 18.8 66 16.5 Z" />
+              <path className="bd-copter-blade" d="M66 16.5 C76 13.5 90 13.6 96 16 C90 18.6 76 18.8 66 16.5 Z" />
+            </g>
+          </g>
+        )}
         {shown && <BuddyHands pose={shown} leaving={wanted !== shown} />}
       </g>
     </svg>

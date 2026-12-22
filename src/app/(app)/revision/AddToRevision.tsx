@@ -1,13 +1,20 @@
 "use client";
 
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useToaster } from "@/components/study-loop/Toaster";
+import { Select } from "@/components/ui";
 import { daysBetween, type ISODate } from "@/lib/study-loop/dates";
 import { addToRevision } from "@/lib/study-loop/server/revision-actions";
 import type { PickableChapter, PickableTopic, RevisionTableData } from "@/lib/study-loop/server/revision-table";
 import { presetFor, SCHEDULE_PRESETS, scheduleError } from "@/lib/study-loop/revision-schedule";
 import { SchedulePicker, type ScheduleChoice } from "./SchedulePicker";
+
+/** A subject and topic to open the form with. Ones that are missing or gone fall back to the usual start. */
+export interface RevisionPrefill {
+  subjectId?: string;
+  topicId?: string;
+}
 
 /** Every topic and subtopic of a list, flattened. */
 const flatten = (topics: PickableTopic[]): PickableTopic[] => topics.flatMap((t) => [t, ...flatten(t.subtopics)]);
@@ -21,23 +28,40 @@ function whenLabel(date: string | null, today: ISODate): string | null {
 
 /**
  * Add to revision: pick a subject, then the chapters' topics to revise, then the revision schedule. The schedule
- * starts on the subject's last choice, and the one used becomes the subject's default.
+ * starts on the subject's last choice, and the one used becomes the subject's default. A prefilled topic comes picked
+ * with its chapter open; if it is in revision already, adding it starts its schedule again.
  */
 export function AddToRevision({
   data,
-  initialSubjectId,
+  initialSubjectId: usualSubjectId,
+  prefill,
   onClose,
 }: {
   data: RevisionTableData;
   initialSubjectId: string;
+  prefill?: RevisionPrefill;
   onClose: () => void;
 }) {
+  const id = useId();
   const toaster = useToaster();
+  const formRef = useRef<HTMLFormElement>(null);
+  const [start] = useState(() => {
+    const chapter = prefill?.topicId ? data.chapters.find((c) => flatten(c.topics).some((t) => t.id === prefill.topicId)) : undefined;
+    const topic = chapter && flatten(chapter.topics).find((t) => t.id === prefill?.topicId);
+    const subject = chapter?.subjectId ?? data.subjects.find((s) => s.id === prefill?.subjectId)?.id;
+    return { subjectId: subject ?? usualSubjectId, chapter, topic };
+  });
+  const initialSubjectId = start.subjectId;
+  /** The prefilled topic, when it is in revision already: the one such topic that can be picked. */
+  const again = start.topic?.inRevision ? start.topic : undefined;
   const [subjectId, setSubjectId] = useState(initialSubjectId);
-  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(start.topic ? [start.topic.id] : []));
   const [newTopic, setNewTopic] = useState("");
-  // Chapters open like Syllabus: closed until clicked.
-  const [openChapters, setOpenChapters] = useState<Set<string>>(new Set());
+  // Chapters open like Syllabus: closed until clicked, but for the prefilled topic's.
+  const [openChapters, setOpenChapters] = useState<Set<string>>(() => new Set(start.chapter ? [start.chapter.id] : []));
+  useEffect(() => {
+    if (start.topic) formRef.current?.querySelector(".rv-pick-topics input:checked:not(:disabled)")?.closest("li")?.scrollIntoView({ block: "nearest" });
+  }, [start]);
   const [saving, setSaving] = useState(false);
 
   // The schedule starts on the subject's last choice; Balanced the first time.
@@ -77,7 +101,13 @@ export function AddToRevision({
 
   const save = async (schedule: number[]) => {
     setSaving(true);
-    const res = await addToRevision({ subjectId, topicIds: [...picked], newTopic, schedule });
+    const res = await addToRevision({
+      subjectId,
+      topicIds: [...picked].filter((id) => id !== again?.id),
+      againTopicId: again && picked.has(again.id) ? again.id : undefined,
+      newTopic,
+      schedule,
+    });
     setSaving(false);
     if (!res.ok) return toaster.show({ tone: "danger", title: res.error });
     const when = whenLabel(res.firstDueOn, data.today);
@@ -99,22 +129,18 @@ export function AddToRevision({
   };
 
   return (
-    <form className="rv-add-form rv-pick" onSubmit={submit} aria-label="Add topics to revision">
-      <label className="rv-pick-subject">
-          <span className="rv-pick-label">Subject</span>
-          <select
-            name="subject"
-            className="rv-field rv-field-subject"
-            value={subjectId}
-            onChange={(e) => changeSubject(e.target.value)}
-          >
-            {data.subjects.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+    <form ref={formRef} className="rv-add-form rv-pick" onSubmit={submit} aria-label="Add topics to revision">
+      <div className="rv-pick-subject">
+        <label className="rv-pick-label" htmlFor={`${id}-subject`}>
+          Subject
         </label>
+        <Select
+          id={`${id}-subject`}
+          value={subjectId}
+          options={data.subjects.map((s) => ({ value: s.id, label: s.name }))}
+          onChange={changeSubject}
+        />
+      </div>
 
       <div className="rv-pick-list">
         {chapters.length === 0 && (
@@ -134,10 +160,16 @@ export function AddToRevision({
               })
             }
             picked={picked}
+            againId={again?.id}
             toggle={toggle}
           />
         ))}
       </div>
+      {again && picked.has(again.id) && (
+        <p className="rv-pick-empty">
+          {again.name} is already in revision. Adding it starts its schedule again from today, and the revisions you&rsquo;ve done stay.
+        </p>
+      )}
 
       <label className="rv-pick-new">
         <span className="rv-pick-label">Not in your syllabus?</span>
@@ -185,17 +217,20 @@ function ChapterPick({
   expanded,
   onToggle,
   picked,
+  againId,
   toggle,
 }: {
   chapter: PickableChapter;
   expanded: boolean;
   onToggle: () => void;
   picked: Set<string>;
+  /** A topic in revision that can be picked all the same. */
+  againId?: string;
   toggle: (ids: string[], on: boolean) => void;
 }) {
   const bodyId = useId();
   const all = flatten(chapter.topics);
-  const open = all.filter((t) => !t.inRevision);
+  const open = all.filter((t) => !t.inRevision || t.id === againId);
   const pickedHere = open.filter((t) => picked.has(t.id)).length;
   const Chevron = expanded ? ChevronDown : ChevronRight;
   return (
@@ -204,7 +239,7 @@ function ChapterPick({
         <Chevron aria-hidden="true" />
         <span className="rv-chapter-name">{chapter.name}</span>
         <span className="rv-chapter-count">
-          {pickedHere > 0 ? `${pickedHere} picked` : all.length === 0 ? "No topics" : `${all.length - open.length}/${all.length} in revision`}
+          {pickedHere > 0 ? `${pickedHere} picked` : all.length === 0 ? "No topics" : `${all.filter((t) => t.inRevision).length}/${all.length} in revision`}
         </span>
       </button>
       {expanded && (
@@ -231,7 +266,7 @@ function ChapterPick({
                   <span>Select all</span>
                 </label>
               )}
-              <TopicList topics={chapter.topics} picked={picked} toggle={toggle} depth={0} />
+              <TopicList topics={chapter.topics} picked={picked} againId={againId} toggle={toggle} depth={0} />
             </>
           )}
         </div>
@@ -243,32 +278,37 @@ function ChapterPick({
 function TopicList({
   topics,
   picked,
+  againId,
   toggle,
   depth,
 }: {
   topics: PickableTopic[];
   picked: Set<string>;
+  againId?: string;
   toggle: (ids: string[], on: boolean) => void;
   depth: number;
 }) {
   if (!topics.length) return null;
   return (
     <ul className="rv-pick-topics" data-depth={depth}>
-      {topics.map((t) => (
-        <li key={t.id}>
-          <label className={t.inRevision ? "rv-pick-row is-in" : "rv-pick-row"}>
-            <input
-              type="checkbox"
-              disabled={t.inRevision}
-              checked={t.inRevision || picked.has(t.id)}
-              onChange={(e) => toggle([t.id], e.target.checked)}
-            />
-            <span>{t.name}</span>
-            {t.inRevision && <span className="rv-pick-tag">In revision</span>}
-          </label>
-          <TopicList topics={t.subtopics} picked={picked} toggle={toggle} depth={depth + 1} />
-        </li>
-      ))}
+      {topics.map((t) => {
+        const fixed = t.inRevision && t.id !== againId;
+        return (
+          <li key={t.id}>
+            <label className={fixed ? "rv-pick-row is-in" : "rv-pick-row"}>
+              <input
+                type="checkbox"
+                disabled={fixed}
+                checked={fixed || picked.has(t.id)}
+                onChange={(e) => toggle([t.id], e.target.checked)}
+              />
+              <span>{t.name}</span>
+              {t.inRevision && <span className="rv-pick-tag">In revision</span>}
+            </label>
+            <TopicList topics={t.subtopics} picked={picked} againId={againId} toggle={toggle} depth={depth + 1} />
+          </li>
+        );
+      })}
     </ul>
   );
 }

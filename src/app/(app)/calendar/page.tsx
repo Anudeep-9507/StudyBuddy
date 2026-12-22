@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { RoamingBuddy } from "@/components/shell/RoamingBuddy";
 import { Toaster } from "@/components/study-loop/Toaster";
 import { Skeleton } from "@/components/ui";
 import { loadCalendar } from "@/lib/study-loop/server/calendar";
@@ -14,6 +15,7 @@ export default function CalendarPage() {
       <Suspense fallback={<CalendarLoading />}>
         <CalendarLoaded />
       </Suspense>
+      <RoamingBuddy />
     </Toaster>
   );
 }

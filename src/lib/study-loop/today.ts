@@ -17,8 +17,10 @@ export interface PlanItem {
   topicId?: string | null;
   topic?: string | null;
   position?: number;
-  /** The day counts towards the streak only if this block is done. */
+  /** The day counts towards the streak only if this slot is done. Locked on its day. */
   mandatory?: boolean;
+  /** It is on every day after, too. */
+  repeatsDaily?: boolean;
 }
 
 export interface SessionSummary {
@@ -31,7 +33,7 @@ export interface DayProgress {
   day: ISODate;
   focusMinutes: number;
   goalMinutes: number;
-  /** Mandatory blocks of the day that are not done. */
+  /** Mandatory slots of the day that are not done. */
   mandatoryLeft?: number;
 }
 
@@ -69,7 +71,7 @@ export function dayStatus(doneMinutes: number, goalMinutes: number, minutesOfDay
 }
 
 /**
- * Consecutive days on which the daily goal was met and every mandatory block was done, ending today if today
+ * Consecutive days on which the daily goal was met and every mandatory slot was done, ending today if today
  * already counts, otherwise ending yesterday (so the streak doesn't read as broken while today is still in progress).
  */
 export function streakLength(days: readonly DayProgress[], today: ISODate): number {
@@ -90,7 +92,7 @@ export function buildDaySummary(input: {
   goalMinutes: number;
   sessions: readonly SessionSummary[];
   history: readonly DayProgress[];
-  /** Today's mandatory blocks that are not done. */
+  /** Today's mandatory slots that are not done. */
   mandatoryLeft?: number;
 }): DaySummary {
   const today = localDate(input.now, input.timeZone);
@@ -117,24 +119,24 @@ export function sortItems(a: SortKey, b: SortKey): number {
   return ta - tb || (a.position ?? 0) - (b.position ?? 0);
 }
 
-/** The parts of a block that decide its place in the day. */
-export interface OrderedBlock {
+/** The parts of a slot that decide its place in the day. */
+export interface OrderedSlot {
   id: string;
   startTime?: string | null;
   durationMinutes?: number | null;
 }
 
 /**
- * Times and positions for a day's blocks after the student reorders them. `before` is the old order, `ids` the new
- * one. The day still starts when it did, blocks follow each other by their own lengths, and the gaps between them
- * stay where they were, so times never run backwards or overlap more than they already did. A block without a time
- * gets one when it is moved ahead of a timed block.
+ * Times and positions for a day's slots after the student reorders them. `before` is the old order, `ids` the new
+ * one. The day still starts when it did, slots follow each other by their own lengths, and the gaps between them
+ * stay where they were, so times never run backwards or overlap more than they already did. A slot without a time
+ * gets one when it is moved ahead of a timed slot.
  */
-export function reorderBlocks(before: readonly OrderedBlock[], ids: readonly string[]): { id: string; startTime: string | null; position: number }[] {
+export function reorderSlots(before: readonly OrderedSlot[], ids: readonly string[]): { id: string; startTime: string | null; position: number }[] {
   const byId = new Map(before.map((b) => [b.id, b]));
   const after = ids.flatMap((id) => byId.get(id) ?? []);
   const timed = before.filter((b) => b.startTime);
-  const start = (b: OrderedBlock) => timeToMinutes(b.startTime as string);
+  const start = (b: OrderedSlot) => timeToMinutes(b.startTime as string);
   const gaps = timed.slice(1).map((b, i) => start(b) - start(timed[i]) - (timed[i].durationMinutes ?? 0));
   const lastTimed = after.reduce((last, b, i) => (b.startTime ? i : last), -1);
   let at = timed.length ? start(timed[0]) : 0;
@@ -147,19 +149,19 @@ export function reorderBlocks(before: readonly OrderedBlock[], ids: readonly str
   });
 }
 
-/** The agenda as it will look once `ids` is saved: blocks in that order with their new times, and `next` moved along. */
+/** The agenda as it will look once `ids` is saved: slots in that order with their new times, and `next` moved along. */
 export function reorderAgenda(agenda: readonly AgendaEntry[], ids: readonly string[]): AgendaEntry[] {
   const items = new Map(agenda.map((a) => [a.id, a.planItem]));
   const running = agenda.find((a) => a.status === "now")?.id;
-  const placed = reorderBlocks(agenda.map((a) => a.planItem), ids).map(
+  const placed = reorderSlots(agenda.map((a) => a.planItem), ids).map(
     ({ id, startTime, position }): PlanItem => ({ ...items.get(id)!, startTime, position }),
   );
   return buildAgenda(placed, running);
 }
 
 /**
- * Today's plan as timeline blocks. The block the running session belongs to is `now`; the first other planned
- * block is `next` (the only one with a primary Start); finished blocks stay in place.
+ * Today's plan as timeline slots. The slot the running session belongs to is `now`; the first other planned
+ * slot is `next` (the only one with a primary Start); finished slots stay in place.
  */
 export function buildAgenda(items: readonly PlanItem[], runningPlanItemId?: string | null): AgendaEntry[] {
   let nextGiven = false;

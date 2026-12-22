@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { emitBuddy } from "@/components/buddy/buddyBus";
 import { Toast, type ToastProps } from "@/components/ui";
 import "./study-loop.css";
 
@@ -27,6 +28,8 @@ export function Toaster({ children }: { children: ReactNode }) {
   const show = useCallback((t: ToastInput) => {
     counter.current += 1;
     setToast({ ...t, key: counter.current });
+    // Buddy hears every result: he cheers a success and comforts a failure.
+    emitBuddy(t.tone === "success" ? "success" : t.tone === "danger" ? "error" : "info");
   }, []);
 
   useEffect(() => {

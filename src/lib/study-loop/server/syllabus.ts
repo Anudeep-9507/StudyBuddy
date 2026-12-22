@@ -1,6 +1,6 @@
 import { getViewer } from "@/lib/auth/viewer";
 import { createClient } from "@/lib/supabase/server";
-import { localDate } from "../dates";
+import { localDate, shortTime } from "../dates";
 import { must, selectAll } from "./read";
 
 /** A topic's place on the Syllabus screen: To Study, In progress, or Mastered (studied, revisions scheduled or done). */
@@ -12,7 +12,7 @@ export interface SyllabusTopic {
   progress: TopicProgress;
   /** A revision round is due today or earlier. */
   revisionDue: boolean;
-  /** Today's plan: "Scheduled 11:15" for a timed block, "In focus today" otherwise. */
+  /** Today's plan: "Scheduled 11:15 AM" for a timed slot, "In focus today" otherwise. */
   planTag: string | null;
   subtopics: SyllabusTopic[];
 }
@@ -79,7 +79,7 @@ export async function loadSyllabus(): Promise<SyllabusSubject[]> {
   const planTags = new Map<string, string>();
   for (const p of must(planned) ?? []) {
     if (!p.topic_id || planTags.has(p.topic_id)) continue;
-    planTags.set(p.topic_id, p.start_time ? `Scheduled ${p.start_time.slice(0, 5)}` : "In focus today");
+    planTags.set(p.topic_id, p.start_time ? `Scheduled ${shortTime(p.start_time)}` : "In focus today");
   }
 
   const allTopics = topics;

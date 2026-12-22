@@ -1,9 +1,12 @@
 "use client";
 
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { Button } from "./Button";
 
-/** Confirmation before something that can't be undone. Everything else is undone from a Toast. */
+/**
+ * Confirmation before something is deleted, marked revised or can't be undone. Focus moves to its safe answer, Escape
+ * cancels, and focus goes back to what opened it.
+ */
 export interface DialogProps {
   open?: boolean;
   /** Asks the question. */
@@ -23,9 +26,37 @@ export interface DialogProps {
 
 export function Dialog({ open, title, body, confirmLabel, cancelLabel, tone, inline, onConfirm, onCancel }: DialogProps) {
   const titleId = useId();
+  const boxRef = useRef<HTMLDivElement>(null);
+  const cancel = useRef(onCancel);
+  useEffect(() => {
+    cancel.current = onCancel;
+  });
+
+  useEffect(() => {
+    if (open === false || inline) return;
+    const opener = document.activeElement as HTMLElement | null;
+    const buttons = [...(boxRef.current?.querySelectorAll("button") ?? [])];
+    buttons[tone === "danger" ? 0 : buttons.length - 1]?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        cancel.current?.();
+      } else if (e.key === "Tab" && buttons.length) {
+        e.preventDefault();
+        const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+        buttons[(at + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length].focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      if (opener?.isConnected) opener.focus();
+    };
+  }, [open, inline, tone]);
+
   if (open === false) return null;
   const box = (
-    <div className="sb-dialog" role="alertdialog" aria-modal={inline ? undefined : true} aria-labelledby={titleId}>
+    <div ref={boxRef} className="sb-dialog" role="alertdialog" aria-modal={inline ? undefined : true} aria-labelledby={titleId}>
       <h2 id={titleId} className="sb-dialog-title">
         {title}
       </h2>

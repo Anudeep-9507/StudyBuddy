@@ -23,6 +23,7 @@ import {
   Pause,
   Play,
   Plus,
+  Repeat,
   RotateCcw,
   Search,
   Settings,
@@ -31,10 +32,13 @@ import {
   Square,
   Sun,
   Timer,
+  Trash2,
   Trophy,
   Users,
   Video,
   VideoOff,
+  Volume2,
+  VolumeX,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -80,9 +84,13 @@ const ICONS = {
   moon: Moon,
   "cloud-rain": CloudRain,
   restart: RotateCcw,
+  repeat: Repeat,
+  trash: Trash2,
   grip: GripVertical,
   "mic-off": MicOff,
   "video-off": VideoOff,
+  sound: Volume2,
+  "sound-off": VolumeX,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

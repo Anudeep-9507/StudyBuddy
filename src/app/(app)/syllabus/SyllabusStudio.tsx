@@ -1,13 +1,15 @@
 "use client";
 
 import { Check, ChevronDown, ChevronRight, FolderPlus, Plus, Search, Trash2 } from "lucide-react";
-import { useOptimistic, useState, useTransition, type CSSProperties, type FormEvent } from "react";
+import { useOptimistic, useState, useTransition, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { emitBuddy } from "@/components/buddy/buddyBus";
 import { useToaster } from "@/components/study-loop/Toaster";
-import { Button, Dialog, Modal } from "@/components/ui";
+import { AddSubjectModal } from "@/components/syllabus/AddSubjectModal";
+import { Button, Dialog, EmptyState, Modal } from "@/components/ui";
 import { relativeDay } from "@/lib/study-loop/dates";
 import { completeTopic, startTopic, undoCompleteTopic } from "@/lib/study-loop/server/actions";
 import type { SyllabusChapter, SyllabusSubject, SyllabusTopic, TopicProgress } from "@/lib/study-loop/server/syllabus";
-import { addSubject, addSyllabusItem, deleteSyllabusItem, type ItemKind } from "@/lib/study-loop/server/syllabus-actions";
+import { addSyllabusItem, deleteSyllabusItem, type ItemKind } from "@/lib/study-loop/server/syllabus-actions";
 
 /** Subject colours, in order: brand, streak, sky, success (as in the design). */
 const COLORS = ["var(--primary)", "var(--streak)", "var(--sky)", "var(--success)"];
@@ -57,7 +59,12 @@ const DELETE_BODY: Record<ItemKind, string> = {
   topic: "Its subtopics and revisions are deleted too. This can\u2019t be undone.",
 };
 
-export function SyllabusStudio({ subjects, today }: { subjects: SyllabusSubject[]; today: string }) {
+export function SyllabusStudio({ subjects, today, belowSubjects }: {
+  subjects: SyllabusSubject[];
+  today: string;
+  /** Sits under the subjects: the test tracker, or the question whether the student takes tests. */
+  belowSubjects?: ReactNode;
+}) {
   const toaster = useToaster();
   const [activeId, setActiveId] = useState<string | null>(subjects[0]?.id ?? null);
   const [filter, setFilter] = useState<Filter>("all");
@@ -108,9 +115,11 @@ export function SyllabusStudio({ subjects, today }: { subjects: SyllabusSubject[
 
   /** To Study, then In progress, then Mastered, then back to To Study. */
   const cycle = (topic: SyllabusTopic) => {
-    if (topic.progress === "todo") return mark(topic.id, "in-progress", () => startTopic(topic.id));
+    // Buddy hops over to the row that changed.
+    const row = typeof document !== "undefined" ? document.activeElement : null;
+    if (topic.progress === "todo") return mark(topic.id, "in-progress", () => startTopic(topic.id), () => emitBuddy("topic-started", { target: row }));
     if (topic.progress === "in-progress")
-      return mark(topic.id, "done", () => completeTopic(topic.id), (res) =>
+      return mark(topic.id, "done", () => completeTopic(topic.id), (res) => {
         toaster.show({
           tone: "success",
           title: `${topic.name} mastered.`,
@@ -130,8 +139,9 @@ export function SyllabusStudio({ subjects, today }: { subjects: SyllabusSubject[
               Undo
             </Button>
           ),
-        }),
-      );
+        });
+        emitBuddy("topic-done", { target: row });
+      });
     return mark(topic.id, "todo", () => undoCompleteTopic(topic.id), () =>
       toaster.show({
         tone: "success",
@@ -181,51 +191,53 @@ export function SyllabusStudio({ subjects, today }: { subjects: SyllabusSubject[
       </div>
 
       <div className="sy-grid">
-        <aside aria-label="Subjects" className="sy-card sy-subjects">
-          <div className="sy-subjects-head">
-            <h2 className="sy-eyebrow">Subjects</h2>
-            <span className="sy-count">{view.length} active</span>
-          </div>
-
-          {view.length > 0 && (
-            <div className="sy-subject-list">
-              {view.map((s, i) => {
-                const st = stats(s.chapters);
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    className="sy-subject"
-                    aria-current={s.id === active?.id ? "true" : undefined}
-                    style={colorOf(i)}
-                    onClick={() => {
-                      setActiveId(s.id);
-                      setAddingChapter(false);
-                    }}
-                  >
-                    <span className="sy-row">
-                      <span className="sy-row-l">
-                        <span className="sy-dot" aria-hidden="true" />
-                        <span className="sy-subject-name">{s.name}</span>
-                      </span>
-                      <span className="sy-subject-pct">{st.pct}%</span>
-                    </span>
-                    <span className="sy-track">
-                      <span className="sy-fill" style={{ width: `${st.pct}%`, display: "block" }} />
-                    </span>
-                    <span className="sy-subject-foot">
-                      <span>{plural(s.chapters.length, "chapter")}</span>
-                      <span>
-                        {st.done}/{st.total} topics
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
+        <div className="sy-side">
+          <aside aria-label="Subjects" className="sy-card sy-subjects">
+            <div className="sy-subjects-head">
+              <h2 className="sy-eyebrow">Subjects</h2>
+              <span className="sy-count">{view.length} active</span>
             </div>
-          )}
 
-        </aside>
+            {view.length > 0 && (
+              <div className="sy-subject-list">
+                {view.map((s, i) => {
+                  const st = stats(s.chapters);
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      className="sy-subject"
+                      aria-current={s.id === active?.id ? "true" : undefined}
+                      style={colorOf(i)}
+                      onClick={() => {
+                        setActiveId(s.id);
+                        setAddingChapter(false);
+                      }}
+                    >
+                      <span className="sy-row">
+                        <span className="sy-row-l">
+                          <span className="sy-dot" aria-hidden="true" />
+                          <span className="sy-subject-name">{s.name}</span>
+                        </span>
+                        <span className="sy-subject-pct">{st.pct}%</span>
+                      </span>
+                      <span className="sy-track">
+                        <span className="sy-fill" style={{ width: `${st.pct}%`, display: "block" }} />
+                      </span>
+                      <span className="sy-subject-foot">
+                        <span>{plural(s.chapters.length, "chapter")}</span>
+                        <span>
+                          {st.done}/{st.total} topics
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </aside>
+          {belowSubjects}
+        </div>
 
         <section aria-label="Chapters and topics" className="sy-detail">
           {!active ? (
@@ -248,6 +260,31 @@ export function SyllabusStudio({ subjects, today }: { subjects: SyllabusSubject[
                 onAdding={setAddingChapter}
                 onDelete={() => setDeleting({ kind: "subject", id: active.id, name: active.name })}
               />
+              {active.chapters.length === 0 ? (
+                <EmptyState
+                  title="No chapters yet"
+                  body={`Add the first chapter of ${active.name}, then its topics.`}
+                  action={
+                    <Button size="sm" variant="soft" icon="plus" onClick={() => setAddingChapter(true)}>
+                      Add chapter
+                    </Button>
+                  }
+                />
+              ) : (
+                q &&
+                !active.chapters.some((c) => c.name.toLowerCase().includes(q) || c.topics.some((t) => t.name.toLowerCase().includes(q))) && (
+                  <EmptyState
+                    icon="search"
+                    title="No topics match your search"
+                    body={`Nothing in ${active.name} matches \u201c${query.trim()}\u201d.`}
+                    action={
+                      <Button size="sm" variant="soft" onClick={() => setQuery("")}>
+                        Clear search
+                      </Button>
+                    }
+                  />
+                )
+              )}
               <div className="sy-chapters">
                 {active.chapters.map((c) => {
                   const topics = c.topics.filter((t) => {
@@ -274,21 +311,14 @@ export function SyllabusStudio({ subjects, today }: { subjects: SyllabusSubject[
         </section>
       </div>
 
-      <Modal
+      <AddSubjectModal
         open={addingSubject}
-        title="Add a subject"
-        description="Name it, and add the exam or target date it\u2019s for. Chapters and topics come next."
-        size="sm"
         onClose={() => setAddingSubject(false)}
-      >
-        <AddSubjectForm
-          onClose={() => setAddingSubject(false)}
-          onAdded={(id) => {
-            setActiveId(id);
-            setAddingSubject(false);
-          }}
-        />
-      </Modal>
+        onAdded={(id) => {
+          setActiveId(id);
+          setAddingSubject(false);
+        }}
+      />
 
       <Dialog
         open={!!deleting}
@@ -301,61 +331,6 @@ export function SyllabusStudio({ subjects, today }: { subjects: SyllabusSubject[
         onConfirm={() => void confirmDelete()}
       />
     </div>
-  );
-}
-
-function AddSubjectForm({ onClose, onAdded }: { onClose: () => void; onAdded: (id: string) => void }) {
-  const [name, setName] = useState("");
-  const [exam, setExam] = useState("");
-  const [error, setError] = useState<string>();
-  const [saving, setSaving] = useState(false);
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
-    const res = await addSubject(name, exam);
-    setSaving(false);
-    if (!res.ok) return setError(res.error);
-    onAdded(res.id);
-  };
-  return (
-    <form className="sy-modal-form" onSubmit={submit}>
-      <label className="sy-modal-field">
-        <span className="sy-new-label">Subject name</span>
-        <input
-          className="sy-field"
-          type="text"
-          required
-          maxLength={80}
-          placeholder="e.g. Biochemistry"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-      </label>
-      <label className="sy-modal-field">
-        <span className="sy-new-label">Exam or target (optional)</span>
-        <input
-          className="sy-field"
-          type="text"
-          maxLength={60}
-          placeholder="e.g. MCAT · May 18"
-          value={exam}
-          onChange={(e) => setExam(e.target.value)}
-        />
-      </label>
-      {error && (
-        <p className="sy-error" role="alert">
-          {error}
-        </p>
-      )}
-      <div className="sy-modal-actions">
-        <button type="button" className="sy-btn sy-btn-quiet" onClick={onClose}>
-          Cancel
-        </button>
-        <button type="submit" className="sy-btn sy-btn-primary sy-btn-sm" style={{ padding: "0 16px" }} disabled={saving}>
-          {saving ? "Creating\u2026" : "Create Subject"}
-        </button>
-      </div>
-    </form>
   );
 }
 
@@ -631,7 +606,7 @@ function AddTopicForm({ chapter }: { chapter: SyllabusChapter }) {
         onChange={(e) => setName(e.target.value)}
       />
       <button type="submit" disabled={saving}>
-        Add
+        Add topic
       </button>
     </form>
   );

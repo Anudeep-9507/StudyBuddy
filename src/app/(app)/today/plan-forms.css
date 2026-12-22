@@ -1,4 +1,4 @@
-/* Planning on Today: the block and goal forms, and the schedule's day picker. */
+/* Planning on Today: the slot and goal forms, and the schedule's day picker. */
 .st-plan-form { display: flex; flex-direction: column; gap: 16px; padding: 16px; background: var(--surface-200); border: 1px solid var(--border); border-radius: var(--radius-lg); color: var(--ink); }
 .st-plan-form .sb-input { width: 100%; min-width: 0; box-sizing: border-box; }
 .st-plan-form .sb-field { min-width: 0; }
@@ -10,7 +10,18 @@
   .st-plan-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .st-time { display: flex; align-items: center; gap: 8px; max-width: 320px; font-variant-numeric: tabular-nums; }
-.st-time .sb-input { flex: 1; }
+.st-time-part { flex: 1; min-width: 0; display: flex; align-items: center; box-sizing: border-box; height: 40px; border: 1px solid var(--ink-muted); border-radius: var(--radius-sm); background: var(--surface-100); transition: border-color 150ms, box-shadow 150ms; }
+.st-time-part:hover:not(.is-disabled) { border-color: var(--ink); }
+.st-time-part:focus-within { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.st-time-part.is-disabled { opacity: .5; }
+.st-time-part input { flex: 1; min-width: 0; width: 0; height: 100%; box-sizing: border-box; padding: 0 0 0 12px; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 15px; font-variant-numeric: tabular-nums; }
+.st-time-part input::placeholder { color: var(--ink-muted); opacity: 1; }
+/* Beside the typed value the dropdown is only its arrow. */
+.st-time-part .sb-select { flex: none; }
+.st-time-part .sb-select-field, .st-time-part .sb-select.is-open .sb-select-field { box-shadow: none; }
+.st-time-part .sb-select-field { width: 32px; height: 38px; justify-content: center; padding: 0; border: 0; background: none; }
+.st-time-part .sb-select-field:disabled { opacity: 1; }
+.st-time-part .sb-select-value { display: none; }
 .st-time-colon { font-weight: 700; color: var(--ink-muted); }
 .st-time-period { flex: none; display: flex; box-sizing: border-box; height: 40px; border: 1px solid var(--ink-muted); border-radius: var(--radius-sm); overflow: hidden; }
 .st-time-period button { width: 46px; padding: 0; border: 0; background: var(--surface-100); color: var(--ink-muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
@@ -19,7 +30,9 @@
 .st-time-period button:focus-visible { outline: 2px solid var(--primary); outline-offset: -4px; }
 .st-time-period button[aria-pressed="true"]:focus-visible { outline-color: var(--on-primary); }
 .st-mandatory { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.st-mandatory.is-fixed { cursor: default; }
 .st-mandatory-title, .st-mandatory-note { display: block; }
+.st-mandatory-title .sb-icon { display: inline-block; margin-right: 5px; vertical-align: -2px; }
 .st-mandatory-title { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink); }
 .st-mandatory-note { font-size: 13px; line-height: 18px; color: var(--ink-muted); }
 .st-plan-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -28,19 +41,31 @@
 
 .st-goal-form { border: 0; background: var(--surface-100); }
 .st-goal-edit { align-self: flex-start; padding: 4px 0; border: 0; background: none; color: #ffffff; font: inherit; font-size: 12px; line-height: 16px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.st-goal-locked { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; padding: 4px 0; color: var(--st-goal-tint); font-size: 12px; line-height: 16px; font-weight: 700; }
 .st-goal-edit:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; border-radius: 4px; }
 
 .st-days { display: flex; gap: 8px; overflow-x: auto; padding: 2px; margin: -2px; scrollbar-width: none; }
 .st-days::-webkit-scrollbar { display: none; }
 .st-days > .st-btn { flex: none; }
-button.st-block-title { padding: 0; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; }
-button.st-block-title:hover { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
-button.st-block-title:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+.st-days-toggle .sb-icon { transition: transform 150ms ease-out; }
+.st-days-toggle[aria-expanded="true"] .sb-icon { transform: rotate(-90deg); }
+.st-day-option { animation: st-day-in 160ms ease-out; }
+@keyframes st-day-in { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .st-day-option { animation: none; } .st-days-toggle .sb-icon { transition: none; } }
+button.st-slot-title { padding: 0; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; }
+button.st-slot-title:hover { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+button.st-slot-title:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
 
 /* Forms inside a modal: the modal is the surface, so the form drops its own panel. */
 .sb-modal .st-plan-form { padding: 0; border: 0; background: none; }
 .sb-modal .st-plan-actions { padding-top: 4px; }
 .st-schedule-tools { display: flex; align-items: center; gap: 8px; }
+/* Icon buttons for Repeat and History, named by a small label on hover and focus. */
+.st-icon-btn { position: relative; display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius-pill); background: var(--surface-200); color: var(--ink-muted); cursor: pointer; transition: background-color 150ms, color 150ms; }
+.st-icon-btn:hover, .st-icon-btn.is-repeating { background: var(--primary-tint); color: var(--primary); }
+.st-icon-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.st-icon-btn::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; z-index: 4; padding: 4px 8px; border-radius: var(--radius-sm); background: var(--st-slab); color: var(--st-slab-ink); font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; opacity: 0; transform: translateX(-50%); pointer-events: none; transition: opacity 150ms; }
+.st-icon-btn:hover::after, .st-icon-btn:focus-visible::after { opacity: 1; }
 
 /* Schedule history. */
 .st-history { display: flex; flex-direction: column; gap: 16px; }
@@ -66,14 +91,14 @@ button.st-block-title:focus-visible { outline: 2px solid var(--primary); outline
 .st-history-item + .st-history-item { border-top: 0; }
 .st-history-item:not(:last-child)::before { content: ""; position: absolute; left: 13px; top: 38px; bottom: -10px; width: 2px; border-radius: 1px; background: var(--border); }
 
-/* Clicking a block: its timeline beside the edit form (stacked on narrow screens, timeline first). */
-.st-block-modal { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
-.st-block-history { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: var(--radius-lg); background: var(--surface-200); }
-.st-block-history .st-history-icon { background: var(--surface-100); }
-.st-block-history .st-history-item.is-rest .st-history-icon { background: var(--surface-100); }
-.st-block-history-title { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; line-height: 18px; font-weight: 800; color: var(--ink); }
-.st-block-history .st-history-empty { padding: 4px 0; }
+/* Clicking a slot: its timeline beside the edit form (stacked on narrow screens, timeline first). */
+.st-slot-modal { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.st-slot-history { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: var(--radius-lg); background: var(--surface-200); }
+.st-slot-history .st-history-icon { background: var(--surface-100); }
+.st-slot-history .st-history-item.is-rest .st-history-icon { background: var(--surface-100); }
+.st-slot-history-title { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; line-height: 18px; font-weight: 800; color: var(--ink); }
+.st-slot-history .st-history-empty { padding: 4px 0; }
 @media (min-width: 768px) {
-  .st-block-modal { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
-  .st-block-modal > .st-block-history { order: 2; max-height: 460px; overflow-y: auto; }
+  .st-slot-modal { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .st-slot-modal > .st-slot-history { order: 2; max-height: 460px; overflow-y: auto; }
 }

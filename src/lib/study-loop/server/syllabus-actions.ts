@@ -22,7 +22,7 @@ function cleanName(kind: AddKind, raw: string): { name: string } | { error: stri
 function refreshStudy() {
   revalidatePath("/today");
   revalidatePath("/revision");
-  revalidatePath("/planner");
+  revalidatePath("/calendar");
   refresh();
 }
 

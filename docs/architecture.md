@@ -26,7 +26,7 @@ revisions) are Postgres functions called with `rpc()`.
 ```
 src/app/(auth)/        sign-in, sign-up, forgot-password, update-password and their server actions
 src/app/auth/confirm/  where links in auth emails land
-src/app/(app)/         today, syllabus, revision, planner, rooms, settings
+src/app/(app)/         today, syllabus, revision, calendar, rooms, settings
 src/components/        the ported design-system kit and the shell
 src/lib/supabase/      server.ts, client.ts, proxy.ts (session refresh), database.types.ts
 src/lib/auth/          getViewer() (server), redirect rules, error copy
@@ -61,7 +61,7 @@ repository layer or ORM on top of supabase-js.
 auth.users 1─1 profiles
 profiles 1─* subjects 1─* chapters 1─* topics 1─* topics (subtopics, one level)
 topics 1─* revisions                    (one row per round)
-profiles 1─* plan_items                 (study blocks, to-dos, breaks, deadlines)
+profiles 1─* plan_items                 (study slots, to-dos, breaks, deadlines)
 profiles 1─* study_sessions             (links to subject, topic, plan item, revision)
 profiles 1─* daily_targets              (per-day goal overrides)
 profiles *─* profiles via friendships   (pending, accepted)
@@ -94,7 +94,9 @@ friends), `timezone` (IANA, validated), `daily_goal_minutes` (default 120),
 topic with `parent_topic_id`; a trigger keeps it to one level and in its
 topic's chapter, and moving a topic moves its subtopics. Topic `status` is
 `not_started | in_progress | studied | revised` with `studied_at`. `subjects.exam_date`
-and `archived_at` support exam aspirants and finished subjects.
+and `archived_at` support exam aspirants and finished subjects. A topic holds one note:
+`note` is its title (140 characters, shown in the Revision table) and `note_body` its description
+(10,000 characters), both written on `/revision/notes?topic=<id>`.
 
 **chapter_coverage / subject_coverage** (views): top-level topics count
 toward coverage; a chapter counts as studied when all its topics are. These
@@ -108,7 +110,7 @@ with a partial index on open rounds by due date for the revision inbox.
 `status` is `planned | done | skipped`, with `plan_date`, optional
 `start_time`, `duration_minutes`, optional `due_at` (a deadline), a one-line
 `note` (140 characters) and optional subject and topic. A to-do without a
-date sits in the planner inbox. `mandatory` marks a block the day's streak
+date sits in the planner inbox. `mandatory` marks a slot the day's streak
 depends on.
 
 **study_sessions**: `technique` (`stopwatch | pomodoro | custom`),
@@ -119,8 +121,13 @@ open session per user.
 
 **daily_targets** and the **daily_progress** view: focus minutes against the
 goal per day, for the commitment line, streaks and weekly summaries.
-`mandatory_left` counts the day's mandatory blocks that are not done; a day
+`mandatory_left` counts the day's mandatory slots that are not done; a day
 counts towards the streak when its goal is met and none are left.
+
+**test_settings / tests**: whether the student takes tests (no row means not
+asked yet), and their tests: name, optional subject, date, `taken`, and
+`score` out of `max_score`. A result needs a taken test, and a score can be
+below zero for exams with negative marking.
 
 **friendships**: one row per pair, requested then accepted. Only the
 addressee can accept, and only `status` can change. Declining, cancelling
