@@ -297,6 +297,10 @@
 .bd-roamer.is-small .bd-bubble-tail { width: 10px; height: 10px; margin-left: -5px; }
 .bd-roam-bubble { position: absolute; left: 0; top: 0; z-index: 2; will-change: transform; }
 .bd-roamer .bd-bubble { position: relative; }
+/* The alarm: his bubble carries buttons, above any dialog, at a readable size wherever he is. */
+.bd-roamer.has-prompt { z-index: 60; }
+.bd-roamer.has-prompt .bd-bubble { max-width: 244px; padding: 12px 14px; border-radius: 16px; font-size: 14px; line-height: 20px; pointer-events: auto; }
+.bd-bubble-actions { margin-top: 10px; }
 /* What he is inspecting gets a dashed outline while he looks */
 .bd-inspected { position: absolute; left: 0; top: 0; box-sizing: border-box; border: 2px dashed color-mix(in srgb, var(--primary) 60%, transparent); border-radius: var(--radius-md); background: color-mix(in srgb, var(--primary) 5%, transparent); animation: bd-fade-in 240ms ease-out; }
 @keyframes bd-fade-in { from { opacity: 0; } to { opacity: 1; } }

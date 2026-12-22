@@ -73,7 +73,7 @@ describe("timer", () => {
   it("says when the next break starts, in the student's time zone", () => {
     const s = pomo();
     const now = t0 + 7 * min;
-    expect(breakNote(s, computeTimer(s, now), now, "Asia/Kolkata")).toBe("5 min break at 17:55");
+    expect(breakNote(s, computeTimer(s, now), now, "Asia/Kolkata")).toBe("5 min break at 5:55 PM");
   });
 });
 

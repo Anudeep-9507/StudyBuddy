@@ -53,7 +53,7 @@ export function FocusTimer({
   return (
     <section
       className={cx("sb-focus", `sb-focus-mode-${mode}`, `sb-focus-${status}`, compact && "sb-focus-compact", className)}
-      aria-label="Focus timer"
+      aria-label="Focus mode"
     >
       <div className="sb-focus-top">
         <p className="sb-eyebrow sb-focus-eyebrow">{eyebrow}</p>

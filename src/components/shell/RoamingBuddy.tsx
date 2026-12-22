@@ -1,11 +1,13 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import type { BuddyEvent } from "@/components/buddy/BuddyCompanion";
 import type { BuddyMood } from "@/components/buddy/Buddy";
 import { BuddyRoamer } from "@/components/buddy/BuddyRoamer";
 import { BUDDY_SCALE, CHAT_GAP, useSettings } from "@/lib/preferences/settings";
 import { useBuddyPreference } from "@/lib/preferences/store";
+import { useRingingBreak } from "@/lib/study-loop/break-alarm";
+import { announceBuddy, BreakOverActions, breakOverLine } from "./TimerAlarm";
 import { useAwayFocus } from "./useAwayFocus";
 
 const PHONE = "(max-width: 719px)";
@@ -28,10 +30,15 @@ export function RoamingBuddy({ mood: ownMood, event: ownEvent, home }: { mood?: 
   const [settings] = useSettings();
   const k = BUDDY_SCALE[settings.buddySize];
   const phone = useSyncExternalStore(subscribe, () => window.matchMedia(PHONE).matches, () => false);
+  // While the alarm rings he says why, with the buttons that stop it.
+  const talks = pref === "show";
+  useEffect(() => (talks ? announceBuddy() : undefined), [talks]);
+  const ringing = useRingingBreak();
   if (pref === "hidden") return null;
   return <BuddyRoamer mood={mood} event={event} home={home} size={Math.round((phone ? 44 : 50) * k)}
       homeSize={Math.round((phone ? 68 : 88) * k)}
       roam={settings.buddyRoam}
       reactive={settings.buddyReact}
-      chattiness={CHAT_GAP[settings.buddyChat]} muted={pref === "muted"} />;
+      chattiness={CHAT_GAP[settings.buddyChat]} muted={pref === "muted"}
+      prompt={talks && ringing ? { key: ringing.key, text: breakOverLine(ringing), actions: <BreakOverActions alarm={ringing} /> } : null} />;
 }

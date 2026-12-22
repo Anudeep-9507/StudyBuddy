@@ -74,11 +74,6 @@ export function longDate(d: ISODate): string {
   return `${weekday}, ${dayMonth}`;
 }
 
-/** "09:30" from a Postgres `time` ("09:30:00"). */
-export function shortTime(t: string): string {
-  return t.slice(0, 5);
-}
-
 export type Period = "AM" | "PM";
 
 /** A time on the 12-hour clock: 12 AM is midnight, 12 PM is noon. */
@@ -93,6 +88,17 @@ export function to12Hour(t: string | null | undefined): ClockTime | null {
   if (!t) return null;
   const [h, m] = t.split(":").map(Number);
   return { hour: h % 12 || 12, minute: m, period: h < 12 ? "AM" : "PM" };
+}
+
+/** "2:05 PM", how every time is written for the student, from "14:05" or a Postgres `time`. */
+export function shortTime(t: string): string {
+  const { hour, minute, period } = to12Hour(t)!;
+  return `${hour}:${String(minute).padStart(2, "0")} ${period}`;
+}
+
+/** The time at `at` in `timeZone` (the browser's own when left out), as "2:05 PM". */
+export function clockTime(at: Date, timeZone?: string): string {
+  return shortTime(localTime(at, timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone));
 }
 
 /** 2:05 PM as "14:05". */

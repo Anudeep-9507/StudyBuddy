@@ -1,6 +1,6 @@
 # StudyBuddy
 
-A calm, focused study tracker: syllabus coverage, spaced revision, a focus timer, a daily planner, accountability with
+A calm, focused study tracker: syllabus coverage, spaced revision, a focus mode, a daily planner, accountability with
 friends and live study rooms, with Buddy, a living book, keeping you company.
 
 Built with Next.js 16 (App Router, TypeScript) and Supabase (Postgres, Auth, RLS). Live rooms are sample data until
@@ -31,7 +31,7 @@ src/
   app/
     layout.tsx            Root: Plus Jakarta Sans via next/font, theme script, global styles
     (app)/layout.tsx      AppShell around every app screen
-    (app)/today/          Goal, focus timer and today's schedule
+    (app)/today/          Goal, focus mode and today's schedule
     (app)/syllabus|revision|calendar|rooms/  The other screens (rooms is sample data)
     (app)/settings/       Theme and Buddy preferences
   components/

@@ -59,17 +59,27 @@ const PATTERNS: Record<Exclude<AlarmSound, "custom">, { period: number; strikes:
   },
 };
 
+/**
+ * As loud as the speaker allows: the sound is pushed into a soft limiter, so it gets dense instead of clipping.
+ * `push` is how hard; the chime and the student's own file get less, to keep their character.
+ */
+function loud(ctx: BaseAudioContext, volume: number, push: number): AudioNode {
+  const drive = ctx.createGain();
+  drive.gain.value = push / 4;
+  const limit = ctx.createWaveShaper();
+  limit.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 4));
+  limit.oversample = "2x";
+  const master = ctx.createGain();
+  master.gain.value = Math.min(1, Math.max(0.05, volume)) * 0.98;
+  drive.connect(limit).connect(master).connect(ctx.destination);
+  return drive;
+}
+
 function synth(sound: Exclude<AlarmSound, "custom">, seconds: number, volume: number): (() => void) | null {
   const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctx) return null;
   const ctx = new Ctx();
-  // A compressor lets it play loud without clipping.
-  const out = ctx.createDynamicsCompressor();
-  out.threshold.value = -10;
-  out.ratio.value = 4;
-  const master = ctx.createGain();
-  master.gain.value = Math.max(0.05, volume) * 1.1;
-  out.connect(master).connect(ctx.destination);
+  const out = loud(ctx, volume, sound === "chime" ? 2 : 4);
   const { period, strikes } = PATTERNS[sound];
   for (let n = 0; n * period < seconds; n++) {
     for (const st of strikes) {
@@ -81,6 +91,8 @@ function synth(sound: Exclude<AlarmSound, "custom">, seconds: number, volume: nu
         osc.frequency.value = st.hz * ratio;
         gain.gain.setValueAtTime(0.0001, t);
         gain.gain.exponentialRampToValueAtTime(level, t + 0.008);
+        // Held before it fades, which the ear hears as louder.
+        gain.gain.setValueAtTime(level, t + st.length * 0.5);
         gain.gain.exponentialRampToValueAtTime(0.0001, t + st.length);
         osc.connect(gain).connect(out);
         osc.start(t);
@@ -98,10 +110,12 @@ async function playFile(volume: number): Promise<(() => void) | null> {
   const url = URL.createObjectURL(blob);
   const audio = new Audio(url);
   audio.loop = true;
-  audio.volume = Math.min(1, Math.max(0, volume));
+  const ctx = new AudioContext();
+  ctx.createMediaElementSource(audio).connect(loud(ctx, volume, 2));
   await audio.play();
   return () => {
     audio.pause();
+    void ctx.close();
     URL.revokeObjectURL(url);
   };
 }

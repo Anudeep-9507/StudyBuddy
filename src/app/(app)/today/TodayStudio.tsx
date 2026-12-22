@@ -4,13 +4,16 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import type { BuddyEvent } from "@/components/buddy/BuddyCompanion";
 import { ExamStrip } from "@/components/exam/ExamStrip";
 import { RoamingBuddy } from "@/components/shell/RoamingBuddy";
+import { listenTimerCues } from "@/components/shell/TimerAlarm";
 import { useToaster } from "@/components/study-loop/Toaster";
 import { Button, Dialog, Icon, Modal } from "@/components/ui";
 import { formatClock, formatMinutes } from "@/lib/format";
-import { askForNotifications, everySecond, notify, ringAlarm, stopAlarm } from "@/lib/study-loop/alarm";
+import { askForNotifications, everySecond } from "@/lib/study-loop/alarm";
 import { serverClock, useServerClock } from "@/lib/study-loop/clock";
 import { publishFocus } from "@/lib/study-loop/focus-store";
-import { relativeDay } from "@/lib/study-loop/dates";
+import { clockTime, relativeDay } from "@/lib/study-loop/dates";
+import type { TimerCue } from "@/lib/study-loop/notices";
+import { takeTimerControl } from "@/lib/study-loop/timer-control";
 import type { RevisionOutcome } from "@/lib/study-loop/ladder";
 import type { RevisionSlip } from "@/lib/study-loop/revisions";
 import {
@@ -35,6 +38,7 @@ import {
   customPlan,
   isBreakLength,
   isEarlyFinish,
+  plannedFocusSeconds,
   MAX_BREAK_MINUTES,
   pomodoroPlan,
   restartLoss,
@@ -54,7 +58,6 @@ const REVISION_MINUTES = 25;
 /** Wait between automatic tries to save a session that has run out. */
 const AUTO_FINISH_RETRY_MS = 15_000;
 /** A break that is over rings once more after this long, in case the first ring was missed. */
-const BREAK_REMINDER_MS = 60_000;
 
 /** The timer a plan slot runs: its own length, or a Pomodoro when it has none. */
 function slotPlan(p: Pick<AgendaEntry["planItem"], "kind" | "durationMinutes">): Pick<StartSessionInput, "technique" | "segments"> {
@@ -69,7 +72,7 @@ interface Target extends StartSessionInput {
 }
 
 /**
- * The Studio Today screen (Stitch "Today (Rich Studio)"): today's goal and the focus timer on top, the
+ * The Studio Today screen (Stitch "Today (Rich Studio)"): today's goal and focus mode on top, the
  * schedule and the live room below. The server loads everything (see loadToday); this component owns the running
  * timer and turns taps into Server Actions, with a Toast for each result.
  */
@@ -84,9 +87,6 @@ export function TodayStudio({ data }: { data: TodayData }) {
   const [buddyEvent, setBuddyEvent] = useState<BuddyEvent | null>(null);
   const eventId = useRef(0);
   const finishing = useRef(false);
-  const lastSegment = useRef<number | null>(null);
-  /** Where the current break's alarm stands: waiting to ring, or when it rang and whether the reminder has too. */
-  const breakAlarm = useRef<"waiting" | { at: number; reminded: boolean } | null>(null);
   /** When the timer last tried to finish on its own, so a failed save is retried calmly, not every second. */
   const autoFinish = useRef<{ id: string; at: number } | null>(null);
 
@@ -167,7 +167,6 @@ export function TodayStudio({ data }: { data: TodayData }) {
       return;
     }
     setSession(null);
-    lastSegment.current = null;
     const minutes = Math.round(res.focusSeconds / 60);
     emit("session-done", minutes ? `Session done. ${formatMinutes(minutes)} logged.` : undefined);
     if (res.revisionId) {
@@ -181,58 +180,28 @@ export function TodayStudio({ data }: { data: TodayData }) {
     }
   }, [session, toaster, emit, askOutcome]);
 
-  // Alarms: a focus slot ends, a break ends, or the plan runs out (then the session finishes on its own).
+  // The plan has run out: log it. The alarm itself belongs to the shell's TimerAlarm, which rings on every screen.
   const onTick = useEffectEvent(() => {
     if (!session) return;
-    const v = computeTimer(session.timer, serverClock.now());
-    const rest = breakView(session.timer, serverClock.now());
-    if (rest) {
-      const alarm = breakAlarm.current;
-      if (!rest.over) breakAlarm.current = "waiting";
-      else if (alarm === "waiting") {
-        breakAlarm.current = { at: serverClock.now(), reminded: false };
-        ringAlarm();
-        notify("Break\u2019s over", "Your focus timer is waiting for you.");
-        toaster.show({ tone: "reminder", title: "Break\u2019s over.", body: "Press Resume focus when you\u2019re back, or add more minutes." });
-      } else if (alarm && !alarm.reminded && serverClock.now() - alarm.at >= BREAK_REMINDER_MS) {
-        alarm.reminded = true;
-        ringAlarm();
-        notify("Still on a break?", "Your focus timer is waiting for you.");
-      }
-      return;
-    }
-    breakAlarm.current = null;
-    if (v.finished) {
-      const tried = autoFinish.current?.id === session.id ? autoFinish.current : null;
-      const at = serverClock.now();
-      if (tried && at - tried.at < AUTO_FINISH_RETRY_MS) return;
-      autoFinish.current = { id: session.id, at };
-      if (!tried) {
-        ringAlarm();
-        notify("Session done", "Nice work. Your time is being logged.");
-      }
-      void finish();
-      return;
-    }
-    const prev = lastSegment.current;
-    lastSegment.current = v.segmentIndex;
-    if (prev === null || prev === v.segmentIndex) return;
-    ringAlarm();
-    const seg = session.timer.segments[v.segmentIndex];
-    if (seg.kind === "break") {
-      notify("Break time", `${seg.minutes} min. Look away from the screen.`);
-      toaster.show({ tone: "reminder", title: `Break time, ${seg.minutes} min.`, body: "Look away from the screen for a bit." });
-      emit("break");
-    } else {
-      notify("Back to focus", `${seg.minutes} min of focus.`);
-      toaster.show({ tone: "reminder", title: "Back to focus.", body: `${seg.minutes} min on the clock.` });
-    }
+    const at = serverClock.now();
+    if (session.timer.pausedAt != null || !computeTimer(session.timer, at).finished) return;
+    if (autoFinish.current?.id === session.id && at - autoFinish.current.at < AUTO_FINISH_RETRY_MS) return;
+    autoFinish.current = { id: session.id, at };
+    void finish();
   });
   const sessionId = session?.id;
   useEffect(() => {
     if (!sessionId) return;
     return everySecond(() => onTick());
   }, [sessionId]);
+
+  // A planned break starts without a sound: a toast and Buddy say so.
+  const onCue = useEffectEvent((cue: TimerCue) => {
+    if (cue.stage !== "break") return;
+    toaster.show({ tone: "reminder", title: "Break time.", body: cue.body });
+    emit("break");
+  });
+  useEffect(() => listenTimerCues((cue) => onCue(cue)), []);
 
   const focusing = view?.status === "running" && view.mode === "focus";
   // Buddy notices when the tab is left mid-focus.
@@ -269,8 +238,6 @@ export function TodayStudio({ data }: { data: TodayData }) {
       }
       serverClock.sync(res.serverNow);
       setSession({ ...res.session, subject: res.session.subject ?? subject ?? null, topic: res.session.topic ?? topic ?? null });
-      stopAlarm();
-      lastSegment.current = 0;
       emit("session-start");
     },
     [session, toaster, emit],
@@ -357,9 +324,6 @@ export function TodayStudio({ data }: { data: TodayData }) {
   const change = async (kind: TimerChange) => {
     if (!session || busy) return;
     const before = session;
-    stopAlarm();
-    // The student moved the clock, so the new segment is no surprise to ring about.
-    lastSegment.current = null;
     setConfirmRestart(false);
     setSession({ ...before, timer: changeTimer(before.timer, kind, serverClock.now()) });
     setBusy(true);
@@ -378,6 +342,10 @@ export function TodayStudio({ data }: { data: TodayData }) {
       emit("back");
     }
   };
+
+  // The alarm's Resume focus and +5 min press these same buttons.
+  const onPress = useEffectEvent((kind: TimerChange) => void change(kind));
+  useEffect(() => takeTimerControl((kind) => onPress(kind)), []);
 
   const onRestart = () => {
     if (!session || !view || busy) return;
@@ -436,13 +404,18 @@ export function TodayStudio({ data }: { data: TodayData }) {
   // A focus ring fills up; a break ring drains.
   const breakSeconds = segment ? segment.minutes * 60 : 0;
   const ringShare = rest ? 1 - rest.progress : onBreak && view ? (breakSeconds ? view.remaining / breakSeconds : 0) : view ? (segment ? 1 - view.remaining / (segment.minutes * 60) : 1) : 0;
-  const faceLabel = !view ? "Ready to focus" : rest?.over ? "Break\u2019s over" : onBreak ? "Break time" : "Focus Time";
+  const faceLabel = !view ? "Ready to focus" : rest?.over ? "Break\u2019s over" : onBreak ? "Break time" : "Focus mode";
   const breakOnly = !!session && !session.timer.segments.some((s) => s.kind === "focus") && session.timer.technique !== "stopwatch";
-  const breakEnds = new Date(
+  const breakEnds = clockTime(
+    new Date(
     rest?.over && session?.timer.pausedAt != null
       ? session.timer.pausedAt + (session.timer.breakMinutes ?? BREAK_MINUTES) * 60_000
       : clock + remaining * 1000,
-  ).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: data.timeZone });
+    ),
+    data.timeZone,
+  );
+  // The whole slot's focus time. A stopwatch has no planned length.
+  const slotMinutes = Math.round(plannedFocusSeconds(session ? session.timer.segments : idle.segments) / 60);
   const note = !session || !view
     ? ""
     : rest
@@ -475,7 +448,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
           }}
         />
 
-        <section aria-label="Focus timer" className="st-timer-zone">
+        <section aria-label="Focus mode" className="st-timer-zone">
           {/* Buddy's home perch: he roams the page and comes back here, and stays while a focus slot runs. */}
           <article className={`st-card st-timer${onBreak ? " is-break" : ""}${rest?.over ? " is-over" : ""}`}>
             <div className="st-timer-head">
@@ -485,15 +458,23 @@ export function TodayStudio({ data }: { data: TodayData }) {
                   <span>On a break</span>
                 </span>
               ) : (
-                <button
-                  type="button"
-                  className="st-chip"
-                  aria-haspopup="dialog"
-                  aria-label={subject ? `${subject}. Change subject and timer` : "Pick a subject and timer"}
-                  onClick={() => setSetupOpen((o) => !o)}
-                >
-                  {subject ?? "Pick a subject"}
-                </button>
+                <span className="st-timer-what">
+                  <button
+                    type="button"
+                    className="st-chip"
+                    aria-haspopup="dialog"
+                    aria-label={subject ? `${subject}. Change subject and timer` : "Pick a subject and timer"}
+                    onClick={() => setSetupOpen((o) => !o)}
+                  >
+                    {subject ?? "Pick a subject"}
+                  </button>
+                  {slotMinutes > 0 && (
+                    <span className="st-meta st-nowrap">
+                      {formatMinutes(slotMinutes)}
+                      <span className="sr-only"> in total</span>
+                    </span>
+                  )}
+                </span>
               )}
               <span className="st-meta st-nowrap">{onBreak ? `${rest?.over ? "Ended" : "Ends"} at ${breakEnds}` : slotLabel}</span>
             </div>

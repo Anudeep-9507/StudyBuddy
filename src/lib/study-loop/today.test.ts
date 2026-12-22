@@ -73,9 +73,9 @@ describe("agenda", () => {
       "mid",
     );
     expect(agenda.map((a) => [a.id, a.time, a.status, a.duration])).toEqual([
-      ["early", "07:00", "done", "50 min"],
-      ["mid", "18:30", "now", "50 min"],
-      ["late", "20:00", "next", "50 min"],
+      ["early", "7:00 AM", "done", "50 min"],
+      ["mid", "6:30 PM", "now", "50 min"],
+      ["late", "8:00 PM", "next", "50 min"],
       ["loose", "", "planned", "50 min"],
     ]);
   });

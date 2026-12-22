@@ -31,7 +31,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   alarmSound: "bell",
   alarmSeconds: 30,
-  alarmVolume: 0.8,
+  alarmVolume: 1,
   customSoundName: null,
   slotReminder: 5,
   buddySize: "medium",

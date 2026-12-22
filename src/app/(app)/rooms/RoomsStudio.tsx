@@ -132,7 +132,7 @@ const SAMPLE_ROOMS: RoomInfo[] = [
   {
     key: "evening",
     title: "Evening Revision Sprint",
-    blurb: "Spaced recall · Starts at 18:00",
+    blurb: "Spaced recall · Starts at 6:00 PM",
     meta: "",
     privacy: "clock",
     left: 0,

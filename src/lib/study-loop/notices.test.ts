@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { buildNotices, isOnBreak, timerCue, timerStage, type NoticeData } from "./notices";
+import { buildNotices, isOnBreak, timerCue, type NoticeData } from "./notices";
 import type { OpenSession } from "./session";
+import { changeTimer, pomodoroPlan, type TimerChange } from "./timer";
 
 const at = (time: string) => Date.parse(`2026-12-22T${time}:00Z`);
 const slot = (id: string, startTime: string, date = "2026-12-22") => ({ id, title: `Slot ${id}`, date, startTime, durationMinutes: 50 });
@@ -66,19 +67,63 @@ describe("buildNotices", () => {
 });
 
 describe("timer cues", () => {
-  const cue = (s: OpenSession, from: string, to: string) => timerCue(s, timerStage(s, at(from)), timerStage(s, at(to)))?.title ?? null;
+  const s = session().timer;
+  const cue = (timer: OpenSession["timer"], from: string, to: string) => {
+    const c = timerCue(timer, at(from), at(to));
+    return c && [c.stage, c.ring];
+  };
+  const change = (timer: OpenSession["timer"], kind: TimerChange, time: string) => changeTimer(timer, kind, at(time));
 
-  it("rings when the timer moves on by itself", () => {
-    expect(cue(session(), "09:24", "09:25")).toBe("Break time");
-    expect(cue(session(), "09:29", "09:30")).toBe("Back to focus");
-    expect(cue(session(), "09:54", "09:55")).toBe("Session done");
-    expect(cue(session({ pausedAt: at("09:10"), breakMinutes: 5 }), "09:14", "09:15")).toBe("Break\u2019s over");
+  it("rings only when a planned break ends, not when focus does", () => {
+    expect(cue(s, "09:10", "09:11")).toBeNull();
+    expect(cue(s, "09:24", "09:25")).toEqual(["break", false]);
+    expect(cue(s, "09:29", "09:30")).toEqual(["focus", true]);
+    expect(cue(s, "09:54", "09:55")).toEqual(["done", false]);
+    expect(cue(s, "09:55", "09:56")).toBeNull();
   });
 
-  it("stays quiet when the student changed it", () => {
-    expect(timerCue(session(), "0", "rest")).toBeNull();
-    expect(timerCue(session(), "over", "0")).toBeNull();
-    expect(timerCue(session(), "2", "0")).toBeNull();
+  it("rings when the plan's last break ends, and for a break slot", () => {
+    expect(cue({ ...s, segments: pomodoroPlan().slice(0, 2) }, "09:29", "09:30")).toEqual(["done", true]);
+    expect(cue({ ...s, segments: [{ kind: "break", minutes: 10 }] }, "09:09", "09:10")).toEqual(["done", true]);
+  });
+
+  it("rings once when a taken break runs out", () => {
+    const rest = change(s, "break", "09:10");
+    expect(cue(rest, "09:13", "09:14")).toBeNull();
+    expect(cue(rest, "09:14", "09:15")).toEqual(["waiting", true]);
+    expect(cue(rest, "09:15", "09:16")).toBeNull();
+    // Resumed: the clock carries on without a sound.
+    expect(cue(change(rest, "resume", "09:20"), "09:20", "09:21")).toBeNull();
+  });
+
+  it("moves the ring with a stretched, set or restarted break", () => {
+    const rest = change(s, "break", "09:10");
+    const longer = change(rest, "extend", "09:12");
+    expect(cue(longer, "09:14", "09:16")).toBeNull();
+    expect(cue(longer, "09:19", "09:20")).toEqual(["waiting", true]);
+    // More minutes after it was already over: it rings again at the new end.
+    const again = change(rest, "extend-long", "09:20");
+    expect(cue(again, "09:20", "09:21")).toBeNull();
+    expect(cue(again, "09:29", "09:30")).toEqual(["waiting", true]);
+    const set = change(rest, { breakMinutes: 2 }, "09:13");
+    expect(cue(set, "09:14", "09:15")).toEqual(["waiting", true]);
+    const restarted = change(rest, "restart", "09:13");
+    expect(cue(restarted, "09:14", "09:16")).toBeNull();
+    expect(cue(restarted, "09:17", "09:18")).toEqual(["waiting", true]);
+    // A planned break too.
+    const planned = change(s, "extend", "09:27");
+    expect(cue(planned, "09:29", "09:31")).toBeNull();
+    expect(cue(planned, "09:34", "09:35")).toEqual(["focus", true]);
+    // Skipped early: focus is back because the student said so.
+    expect(cue(change(s, "resume", "09:27"), "09:27", "09:31")).toBeNull();
+  });
+
+  it("doesn't ring over focus for a break that ended while the laptop slept", () => {
+    expect(cue(s, "09:27", "09:45")).toEqual(["focus", false]);
+  });
+
+  it("never rings for a stopwatch", () => {
+    expect(cue({ ...s, technique: "stopwatch", segments: [] }, "09:00", "11:00")).toBeNull();
   });
 
   it("knows a break, planned or taken", () => {

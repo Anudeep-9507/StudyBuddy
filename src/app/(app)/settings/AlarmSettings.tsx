@@ -18,7 +18,7 @@ const PREVIEW_SECONDS = 4;
 const reminderLabel = (m: number | null) => (m === null ? "Off" : m === 0 ? "At the start" : `${m} min before`);
 const lengthLabel = (s: number) => (s < 60 ? `${s} s` : `${s / 60} min`);
 
-/** The focus timer's alarm: which sound, how long it rings, how loud, and background notifications. */
+/** Focus mode's alarm: which sound, how long it rings, how loud, and background notifications. */
 export function AlarmSettings() {
   const [settings, update] = useSettings();
   const [previewing, setPreviewing] = useState(false);
@@ -68,7 +68,7 @@ export function AlarmSettings() {
     <Card
       className="sl-settings-wide"
       title="Alarm and notifications"
-      subtitle="Rings when a focus slot or a break ends. Answering the timer stops it."
+      subtitle="Rings only when a break ends. Resume focus or Stop alarm turns it off."
       action={
         <Button variant="ghost" size="sm" onClick={togglePreview} aria-pressed={previewing}>
           {previewing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}

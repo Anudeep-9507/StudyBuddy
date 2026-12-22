@@ -1,25 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { markNotices, useNotificationPermission, useReadNotices } from "@/lib/preferences/notices";
 import { readSettings, useSettings } from "@/lib/preferences/settings";
-import { everySecond, notify, ringAlarm } from "@/lib/study-loop/alarm";
+import { everySecond, notify } from "@/lib/study-loop/alarm";
 import { serverClock, useServerClock } from "@/lib/study-loop/clock";
-import { buildNotices, isOnBreak, timerCue, timerStage, type Notice, type NoticeData } from "@/lib/study-loop/notices";
+import { buildNotices, isOnBreak, type Notice, type NoticeData } from "@/lib/study-loop/notices";
 
 const ICON: Record<Notice["kind"], IconName> = { slot: "clock", revision: "later", timer: "timer" };
 
 /**
- * The bell in the top bar. Opens the notification list, sends browser notifications when a slot is about to start,
- * and, on every screen but Today (which has its own alarms), rings when the running timer moves on. It also leaves
- * the marker that turns the page red during a break.
+ * The bell in the top bar. Opens the notification list and sends browser notifications when a slot is about to
+ * start. It also leaves the marker that turns the page red during a break. The alarm is TimerAlarm's.
  */
 export function NotificationBell({ data }: { data: NoticeData }) {
-  const pathname = usePathname();
   const [settings] = useSettings();
   const read = useReadNotices();
   const now = useServerClock();
@@ -34,7 +31,6 @@ export function NotificationBell({ data }: { data: NoticeData }) {
 
   useEffect(() => serverClock.sync(data.serverNow), [data.serverNow]);
 
-  const stage = useRef<{ session: string; stage: string } | null>(null);
   const onTick = useEffectEvent(() => {
     const at = serverClock.now();
     const due = buildNotices(data, at, readSettings().slotReminder).filter((n) => n.push);
@@ -43,17 +39,8 @@ export function NotificationBell({ data }: { data: NoticeData }) {
       const send = markNotices("sent", due.map((n) => n.id));
       for (const n of due) if (send.includes(n.id)) notify(n.title, n.body, { tag: n.id, always: true });
     }
-    const { session } = data;
-    const next = session && { session: session.id, stage: timerStage(session, at) };
-    const before = stage.current;
-    stage.current = next;
-    if (!session || !next || before?.session !== next.session || pathname === "/today") return;
-    const cue = timerCue(session, before.stage, next.stage);
-    if (!cue) return;
-    ringAlarm();
-    notify(cue.title, cue.body);
   });
-  const watching = !!data.session || data.slots.length > 0;
+  const watching = data.slots.length > 0;
   useEffect(() => {
     if (!watching) return;
     onTick();

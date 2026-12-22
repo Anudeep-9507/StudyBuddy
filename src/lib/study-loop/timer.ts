@@ -1,7 +1,8 @@
 import type { FocusSegment } from "@/components/ui/FocusTimer";
+import { clockTime } from "./dates";
 
 /**
- * The focus timer's clock. Time left is always worked out from timestamps (start, total paused time, current pause),
+ * Focus mode's clock. Time left is always worked out from timestamps (start, total paused time, current pause),
  * never from counting ticks, so a reload, a sleeping laptop or a throttled background tab shows the right time.
  * The same shape is stored on the study_sessions row (segments, started_at, paused_ms, paused_at).
  */
@@ -239,20 +240,14 @@ export function computeTimer(s: TimerSession, now: number): TimerView {
 }
 
 /**
- * "5 min break at 18:59" while focusing before a break; empty otherwise. `endsAt` is the epoch ms the current
+ * "5 min break at 6:59 PM" while focusing before a break; empty otherwise. `endsAt` is the epoch ms the current
  * segment ends.
  */
 export function breakNote(s: TimerSession, view: TimerView, now: number, timeZone: string): string {
   if (view.finished || view.mode !== "focus" || view.segmentIndex < 0) return "";
   const next = s.segments[view.segmentIndex + 1];
   if (!next || next.kind !== "break") return "";
-  const at = new Date(now + view.remaining * 1000).toLocaleTimeString("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    timeZone,
-  });
-  return `${next.minutes} min break at ${at}`;
+  return `${next.minutes} min break at ${clockTime(new Date(now + view.remaining * 1000), timeZone)}`;
 }
 
 /** Ending before the plan runs out needs a confirmation Dialog; a stopwatch never does. */

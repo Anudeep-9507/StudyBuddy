@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Icon, Modal, type IconName } from "@/components/ui";
-import { daysBetween, weekdayShort, type ISODate } from "@/lib/study-loop/dates";
+import { clockTime, daysBetween, weekdayShort, type ISODate } from "@/lib/study-loop/dates";
 import { loadSlotHistory, loadDayHistory, type HistoryLine } from "@/lib/study-loop/server/activity-actions";
 import type { ActivityKind } from "@/lib/study-loop/server/activity";
 import type { ActionResult } from "@/lib/study-loop/server/actions";
@@ -55,8 +55,7 @@ function dayHeading(day: string, today: ISODate): string {
   return `${weekdayShort(day as ISODate)} ${Number(day.slice(8))}`;
 }
 
-const clockOf = (iso: string) =>
-  new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const clockOf = (iso: string) => clockTime(new Date(iso));
 
 /** Loads history while `enabled`, again whenever `key` changes. */
 function useHistory(enabled: boolean, key: string, load: () => Promise<ActionResult<{ lines: HistoryLine[] }>>) {
@@ -156,7 +155,7 @@ export function SlotHistory({ planItemId, today, version }: { planItemId: string
 
 type Filter = "all" | "schedule" | "timer";
 
-/** The history of changes to one day's schedule and focus timer, newest first. */
+/** The history of changes to one day's schedule and focus mode, newest first. */
 export function ScheduleHistory({
   open,
   day,
@@ -182,7 +181,7 @@ export function ScheduleHistory({
     <Modal
       open={open}
       title="Schedule history"
-      description={`Every change to ${label === "Today" || label === "Tomorrow" ? label.toLowerCase() : label}\u2019s slots and focus timer, newest first. Click a slot to see its own timeline.`}
+      description={`Every change to ${label === "Today" || label === "Tomorrow" ? label.toLowerCase() : label}\u2019s slots and focus mode, newest first. Click a slot to see its own timeline.`}
       size="md"
       onClose={onClose}
     >

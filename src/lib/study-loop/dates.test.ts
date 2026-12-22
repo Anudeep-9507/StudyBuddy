@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { from12Hour, to12Hour } from "./dates";
+import { clockTime, from12Hour, shortTime, to12Hour } from "./dates";
 
 describe("12-hour times", () => {
   it("reads midnight, noon and afternoon times", () => {
@@ -15,5 +15,12 @@ describe("12-hour times", () => {
       const t = `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
       expect(from12Hour(to12Hour(t)!)).toBe(t);
     }
+  });
+});
+
+describe("times on screen", () => {
+  it("writes them on the 12-hour clock", () => {
+    expect(["13:37", "00:05:00", "12:00", "09:30:00"].map(shortTime)).toEqual(["1:37 PM", "12:05 AM", "12:00 PM", "9:30 AM"]);
+    expect(clockTime(new Date("2026-12-22T08:07:00Z"), "Asia/Kolkata")).toBe("1:37 PM");
   });
 });

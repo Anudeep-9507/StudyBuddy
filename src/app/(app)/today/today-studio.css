@@ -51,11 +51,12 @@
 .st-goal-cta:hover { background: #dbe9fb; }
 .st-goal-cta:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
 
-/* ---------- Focus timer, Buddy perched on its top-right edge ---------- */
+/* ---------- Focus mode, Buddy perched on its top-right edge ---------- */
 .st-timer-zone { position: relative; min-width: 0; display: flex; flex-direction: column; }
 /* A marker for Buddy's home perch: he stands on its top edge, 42px into the card. */
 .st-timer { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; height: 100%; }
 .st-timer-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.st-timer-what { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .st-timer-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
 @media (min-width: 640px) { .st-timer-body { flex-direction: row; gap: 48px; } }
 .st-ring { position: relative; flex: none; display: flex; align-items: center; justify-content: center; width: 232px; height: 232px; }
@@ -123,7 +124,7 @@
 .st-schedule-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 .st-timeline { position: relative; display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .st-slot { display: flex; align-items: stretch; gap: 12px; padding: 0 4px; }
-.st-slot-time { align-self: center; flex: none; width: 40px; font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.st-slot-time { align-self: center; flex: none; width: 56px; white-space: nowrap; font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .st-slot.is-now .st-slot-time { color: var(--primary); }
 .st-slot.is-next .st-slot-time { color: var(--ink); }
 .st-slot-rail { position: relative; flex: none; display: flex; align-items: center; justify-content: center; width: 20px; }

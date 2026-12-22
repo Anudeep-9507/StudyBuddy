@@ -1,6 +1,6 @@
 import { daysBetween, localDate, localMinutes, shortTime, timeToMinutes, type ISODate } from "./dates";
 import type { OpenSession } from "./session";
-import { breakView, computeTimer } from "./timer";
+import { breakView, computeTimer, elapsedMs, type TimerSession } from "./timer";
 
 /** What the bell is built from, loaded with the shell (see server/notices.ts). */
 export interface NoticeData {
@@ -46,7 +46,7 @@ export function buildNotices(data: NoticeData, now: number, lead: number | null)
         id: `break:${id}:${timer.pausedAt}`,
         kind: "timer",
         title: "Break\u2019s over",
-        body: "Your focus timer is waiting for you.",
+        body: "Focus mode is waiting for you.",
         href: "/today",
         push: false,
       });
@@ -63,7 +63,7 @@ export function buildNotices(data: NoticeData, now: number, lead: number | null)
   for (const s of slots) {
     const time = shortTime(s.startTime);
     notices.push({
-      id: `slot:${s.id}:${s.date}:${time}`,
+      id: `slot:${s.id}:${s.date}:${s.startTime.slice(0, 5)}`,
       kind: "slot",
       title: s.wait > 0 ? `${s.title} starts in ${s.wait} min` : s.wait === 0 ? `${s.title} starts now` : `${s.title} hasn\u2019t started`,
       body: `Planned for ${time}${s.durationMinutes ? `, ${s.durationMinutes} min` : ""}.`,
@@ -89,30 +89,42 @@ export function buildNotices(data: NoticeData, now: number, lead: number | null)
   return notices;
 }
 
+/** The timer moving on by itself, worth telling the student about. */
 export interface TimerCue {
+  /** Where it is now: on a break, a taken break that waits for Resume, back in focus, or at the end of the plan. */
+  stage: "break" | "waiting" | "focus" | "done";
+  /** The segment it moved to; -1 for a taken break or a finished plan. */
+  segment: number;
   title: string;
   body: string;
+  /** Only the end of a break rings the alarm. */
+  ring: boolean;
 }
 
-/** Where the timer stands, as a value that only changes when something worth ringing about may have happened. */
-export function timerStage(session: OpenSession, now: number): string {
-  const rest = breakView(session.timer, now);
-  if (rest) return rest.over ? "over" : "rest";
-  const view = computeTimer(session.timer, now);
-  return view.finished ? "done" : String(view.segmentIndex);
-}
+/** A planned break that ended longer ago than this (the laptop slept) no longer rings over the focus slot. */
+const LATE_SECONDS = 60;
 
-/** The alarm for the timer moving on by itself from one stage to the next, or null when the student moved it. */
-export function timerCue(session: OpenSession, from: string, to: string): TimerCue | null {
-  if (from === to) return null;
-  if (to === "over") return from === "rest" ? { title: "Break\u2019s over", body: "Your focus timer is waiting for you." } : null;
-  if (from === "rest" || from === "over" || to === "rest") return null;
-  if (to === "done") return { title: "Session done", body: "Open Today to log your time." };
-  if (from === "done" || Number(to) <= Number(from)) return null;
-  const segment = session.timer.segments[Number(to)];
-  return segment.kind === "break"
-    ? { title: "Break time", body: `${segment.minutes} min. Look away from the screen.` }
-    : { title: "Back to focus", body: `${segment.minutes} min of focus.` };
+/**
+ * What the timer did on its own between two moments, or null when nothing worth telling happened. `timer` must be
+ * unchanged in that time: a button press is the student's doing, so it starts a new watch instead (see TimerAlarm).
+ */
+export function timerCue(timer: TimerSession, from: number, to: number): TimerCue | null {
+  if (timer.pausedAt != null) {
+    if (breakView(timer, from)?.over || !breakView(timer, to)?.over) return null;
+    return { stage: "waiting", segment: -1, title: "Break\u2019s over", body: "Focus mode is waiting for you.", ring: true };
+  }
+  const before = computeTimer(timer, from);
+  const now = computeTimer(timer, to);
+  if (before.finished || before.segmentIndex === now.segmentIndex) return null;
+  const segment = now.finished ? -1 : now.segmentIndex;
+  const past = timer.segments.slice(0, now.finished ? undefined : segment);
+  const late = elapsedMs(timer, to) / 1000 - past.reduce((n, s) => n + s.minutes * 60, 0);
+  const ring = past.at(-1)?.kind === "break" && late < LATE_SECONDS;
+  if (now.finished) return { stage: "done", segment, title: "Session done", body: "Open Today to log your time.", ring };
+  const { kind, minutes } = timer.segments[segment];
+  return kind === "break"
+    ? { stage: "break", segment, title: "Break time", body: `${Math.round(minutes)} min. Look away from the screen.`, ring: false }
+    : { stage: "focus", segment, title: ring ? "Break\u2019s over" : "Back to focus", body: `${minutes} min of focus.`, ring };
 }
 
 /** True while the student is on a break, planned or taken, including one that has run over. */

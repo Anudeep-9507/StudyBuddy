@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import { createPortal } from "react-dom";
 import { actionMs, Buddy, STRICT_ACTIONS, type BuddyAction, type BuddyMood } from "./Buddy";
@@ -34,6 +34,8 @@ export interface BuddyRoamerProps {
   roam?: boolean;
   /** React to what the student does (ticks, saves, errors...). Default true. */
   reactive?: boolean;
+  /** Something to answer, with its buttons. Stays in his bubble, over anything else he says, until it is taken away. */
+  prompt?: { key: string; text: string; actions: ReactNode } | null;
 }
 
 /** Where he stands: on the top edge of an element (a fraction of the way across it), or on the screen's floor. */
@@ -65,7 +67,7 @@ const isBig = (el: Element) => ["SECTION", "ARTICLE", "TABLE", "FORM", "ASIDE"].
 const pick = <T,>(list: T[]): T => list[Math.floor(Math.random() * list.length)];
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
-export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, homeSize, muted, home, idleTimeout = 60000, chattiness = 40000, roam = true, reactive = true }: BuddyRoamerProps) {
+export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, homeSize, muted, home, idleTimeout = 60000, chattiness = 40000, roam = true, reactive = true, prompt }: BuddyRoamerProps) {
   const reduce = useReducedMotion();
   const strict = baseMood === "focused";
   const petRef = useRef<HTMLButtonElement>(null);
@@ -78,6 +80,9 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
     trip: null as Trip | null,
     lastAct: null as BuddyAction | null,
     lastLine: 0,
+    /** Whether he is on screen, and the line he is holding until he is. */
+    seen: false,
+    unsaid: null as string | null,
     lastInput: 0,
     asleep: false,
     reacting: false,
@@ -214,7 +219,9 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
     const now = Date.now();
     if (!force && now - life.current.lastLine < chattiness) return;
     life.current.lastLine = now;
-    setBubble({ text, key: ++life.current.seq });
+    // Nobody to say it yet (he is still walking in): he says it once he shows.
+    if (life.current.seen) setBubble({ text, key: ++life.current.seq });
+    else life.current.unsaid = text;
   }
   function act(a: BuddyAction, ms = actionMs(a)) {
     clearTimeout(actTimer.current);
@@ -342,6 +349,17 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
     return () => clearTimeout(t);
   }, [bubble]);
 
+  // A prompt gets his full attention.
+  const promptKey = prompt?.key;
+  useEffect(() => {
+    if (!promptKey) return;
+    const t = setTimeout(() => {
+      wakeEvent();
+      reactEvent({ mood: "cheer", ms: 3000, lines: [], talk: 0 });
+    }, 0);
+    return () => clearTimeout(t);
+  }, [promptKey]);
+
   // Naps after idleTimeout without input; wakes curious.
   useEffect(() => {
     life.current.lastInput = Date.now();
@@ -400,13 +418,22 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
     }
     if (!p) return;
     s.pos = p;
+    s.seen = p.x >= -size * 0.2 && p.x + size <= window.innerWidth + size * 0.2 && p.y + size > 0 && p.y < window.innerHeight;
+    if (s.seen && s.unsaid) {
+      const text = s.unsaid;
+      s.unsaid = null;
+      setBubble({ text, key: ++s.seq });
+    }
     const pet = petRef.current;
     if (pet) pet.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)`;
     const b = bubbleRef.current;
-    if (b) {
+    if (b && !s.seen) b.style.transform = "translate(-999px, -999px)";
+    else if (b) {
       const bw = b.offsetWidth;
       const bh = b.offsetHeight;
-      const bx = clamp(p.x + size / 2 - bw / 2, 8, window.innerWidth - bw - 8);
+      // A prompt on his home perch opens away from the timer's buttons beside him, so they stay in reach.
+      const wanted = prompt && atHome ? p.x : p.x + size / 2 - bw / 2;
+      const bx = clamp(wanted, 8, window.innerWidth - bw - 8);
       const below = p.y - bh - 10 < 4;
       const by = below ? p.y + size + 10 : p.y - bh - 6;
       b.style.transform = `translate(${Math.round(bx)}px, ${Math.round(by)}px)`;
@@ -656,18 +683,19 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
 
   if (!mounted) return null;
   return createPortal(
-    <div className={cx("bd-roamer", !atHome && "is-small", dragging && "is-dragging")}>
+    <div className={cx("bd-roamer", !atHome && "is-small", dragging && "is-dragging", prompt && "has-prompt")}>
       {inspecting && <div ref={boxRef} className="bd-inspected" aria-hidden="true" />}
-      {bubble && (
-        <div key={bubble.key} ref={bubbleRef} className="bd-roam-bubble" style={{ transform: "translate(-999px, -999px)" }}>
+      {(prompt ?? bubble) && (
+        <div key={prompt?.key ?? bubble?.key} ref={bubbleRef} className="bd-roam-bubble" style={{ transform: "translate(-999px, -999px)" }}>
           <div className="bd-bubble">
-            {bubble.text}
+            {prompt?.text ?? bubble?.text}
+            {prompt && <div className="bd-bubble-actions">{prompt.actions}</div>}
             <span ref={tailRef} className="bd-bubble-tail" />
           </div>
         </div>
       )}
       <div className="sr-only" role="status" aria-live="polite">
-        {bubble ? bubble.text : ""}
+        {prompt?.text ?? bubble?.text ?? ""}
       </div>
       <button
         ref={petRef}
