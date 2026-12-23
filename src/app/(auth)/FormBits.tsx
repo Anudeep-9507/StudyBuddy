@@ -17,18 +17,16 @@ export function submitKeeping(e: FormEvent<HTMLFormElement>, action: (form: Form
 
 /**
  * A submit button that disables itself while its form's request runs.
- * `active` says whether this button started the request, so only it shows the pending label.
  */
 export function SubmitButton({
   children,
   pendingLabel,
-  active = true,
   ...rest
-}: ButtonProps & { pendingLabel: string; active?: boolean }) {
+}: ButtonProps & { pendingLabel: string }) {
   const { pending } = useFormStatus();
   return (
     <Button type="submit" fullWidth disabled={pending} {...rest}>
-      {pending && active ? pendingLabel : children}
+      {pending ? pendingLabel : children}
     </Button>
   );
 }
@@ -45,19 +43,10 @@ export function FormError({ message }: { message?: string }) {
 }
 
 /** Shown in place of a form once an email has gone out. */
-export function EmailSent({ email, body, onBack }: { email: string; body: string; onBack: () => void }) {
+export function EmailSent({ email, body }: { email: string; body: string }) {
   return (
     <div role="status">
-      <EmptyState
-        icon="check"
-        title={`Check ${email}`}
-        body={body}
-        action={
-          <Button variant="soft" onClick={onBack}>
-            Use a different email
-          </Button>
-        }
-      />
+      <EmptyState icon="check" title={`Check ${email}`} body={body} />
     </div>
   );
 }

@@ -1,13 +1,12 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import { Input } from "@/components/ui";
 import { signUp, type AuthFormState } from "../actions";
 import { EmailSent, FormError, submitKeeping, SubmitButton } from "../FormBits";
 
-export function SignUpForm() {
+export function SignupForm() {
   const [state, action] = useActionState<AuthFormState, FormData>(signUp, {});
-  const [dismissedSent, setDismissedSent] = useState<string | null>(null);
 
   // The browser knows the student's time zone; it decides what "today" means for goals and revisions.
   const submit = (form: FormData) => {
@@ -15,12 +14,11 @@ export function SignUpForm() {
     return action(form);
   };
 
-  if (state.sentTo && dismissedSent !== state.sentTo) {
+  if (state.sentTo) {
     return (
       <EmailSent
         email={state.sentTo}
         body="Open the link we sent to confirm your email, and you're in. It expires in a day."
-        onBack={() => setDismissedSent(state.sentTo ?? null)}
       />
     );
   }
@@ -58,7 +56,7 @@ export function SignUpForm() {
         error={state.fieldErrors?.password}
       />
       <FormError message={state.error} />
-      <SubmitButton pendingLabel="Creating account…">Create account</SubmitButton>
+      <SubmitButton pendingLabel="Creating account…">Sign up</SubmitButton>
     </form>
   );
 }

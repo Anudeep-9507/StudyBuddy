@@ -7,7 +7,7 @@ import { isAuthPath, isLanding, safeNext } from "@/lib/auth/paths";
 /**
  * Refreshes the Supabase session on every request and keeps signed-out visitors out of the app.
  * "/" is the landing page when signed out and Today when signed in.
- * Signed-out requests for app screens go to /sign-in?next=…; signed-in visitors to the sign-in screens go to Today.
+ * Signed-out requests for app screens go to /login?next=…; signed-in visitors to the login and signup screens go to Today.
  */
 export async function updateSession(request: NextRequest) {
   const { url, key } = supabaseEnv();
@@ -38,12 +38,12 @@ export async function updateSession(request: NextRequest) {
     return redirectKeepingCookies(request, response, "/today");
   }
   if (!signedIn && !isAuthPath(pathname)) {
-    return redirectKeepingCookies(request, response, "/sign-in", { next: safeNext(pathname + search) });
+    return redirectKeepingCookies(request, response, "/login", { next: safeNext(pathname + search) });
   }
-  // A sign-in screen showing an error (such as an unreadable profile) must not bounce a signed-in visitor back
+  // A login screen showing an error (such as an unreadable profile) must not bounce a signed-in visitor back
   // to the app, or the two redirect into each other forever.
   const showingError = request.nextUrl.searchParams.has("error");
-  if (signedIn && !showingError && (pathname === "/sign-in" || pathname === "/sign-up")) {
+  if (signedIn && !showingError && (pathname === "/login" || pathname === "/signup")) {
     return redirectKeepingCookies(request, response, safeNext(request.nextUrl.searchParams.get("next")));
   }
   return response;

@@ -94,8 +94,8 @@ export function Landing() {
             <span className="ld-start-perch" data-perch data-size="168" data-size-phone="128" data-x="0.5" data-x-phone="0" />
             <h2>Tomorrow can be day one. So can today.</h2>
             <p>Six quick questions, and your plan is ready.</p>
-            <Link className="sb-btn sb-btn-primary ld-btn ld-ask is-blue" href="/sign-up">
-              Start day one
+            <Link className="sb-btn sb-btn-primary ld-btn ld-ask is-blue" href="/signup">
+              Sign up
             </Link>
           </div>
         </section>
@@ -131,8 +131,8 @@ export function Landing() {
         </a>
         <p>&copy; 2026 StudyBuddy. All rights reserved.</p>
         <nav aria-label="Account">
-          <Link href="/sign-in">Sign in</Link>
-          <Link href="/sign-up">Create an account</Link>
+          <Link href="/login">Login</Link>
+          <Link href="/signup">Sign up</Link>
         </nav>
       </footer>
       <Guide />

@@ -8,7 +8,7 @@ describe("safeNext", () => {
 
   it("falls back to Today for missing values and auth screens", () => {
     expect(safeNext(null)).toBe("/today");
-    expect(safeNext("/sign-in?next=/rooms")).toBe("/today");
+    expect(safeNext("/login?next=/rooms")).toBe("/today");
   });
 
   it("never leaves the site", () => {

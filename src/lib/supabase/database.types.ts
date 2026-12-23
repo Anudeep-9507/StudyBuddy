@@ -948,6 +948,10 @@ export type Database = {
         Args: { p_name: string; p_privacy: string; p_capacity: number; p_focus_minutes: number; p_break_minutes: number }
         Returns: string
       }
+      is_temporary_email: {
+        Args: { p_email: string }
+        Returns: boolean
+      }
       join_study_room: {
         Args: { p_room_id?: string; p_invite_code?: string }
         Returns: string

@@ -91,7 +91,7 @@ npm run build
 | Rooms | `/rooms` | Create, join, leave and rejoin public or private rooms; a tile per person, live presence, a shared focus timer, desk notes, study mates and friend requests. No audio or video |
 | Test tracker | `/tests` | Table of tests with date, taken tick and result. Only for students who said they take tests |
 | Settings | `/settings` | Theme and Buddy preferences, alarm and slot reminders, exam, tests, account |
-| Auth | `/sign-in` and others | Password, emailed sign-in link, sign-up and password reset |
+| Auth | `/login`, `/signup` and others | Login with a password, sign up with a confirmation email, password reset. Temporary emails are refused; `/sign-in` and `/sign-up` redirect here |
 
 Exam countdown (Anudeep, 21 Dec 2026): a strip across the top of Today asks once whether the student is preparing for an
 exam, then shows the days left on a timeline from the day they started to exam day. "Not now" hides it; Settings can add

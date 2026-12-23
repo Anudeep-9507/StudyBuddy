@@ -37,6 +37,14 @@ body { margin: 0; font-family: var(--font-sans); background: var(--surface-100);
 .sb-input::placeholder { color: var(--ink-muted); }
 .sb-input:hover { border-color: var(--ink); }
 .sb-input:disabled { opacity: .5; }
+.sb-input-wrap { position: relative; display: flex; }
+.sb-input-wrap .sb-input { flex: 1; min-width: 0; }
+.sb-input-wrap:has(.sb-input-eye) .sb-input { padding-right: 48px; }
+.sb-input-eye { position: absolute; top: 0; right: 0; bottom: 0; display: grid; place-items: center; width: 44px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--ink-muted); cursor: pointer; }
+.sb-input-eye:hover { color: var(--ink); }
+.sb-input-eye:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+/* Edge draws its own eye. */
+.sb-input::-ms-reveal { display: none; }
 .sb-field-error .sb-input { border-color: var(--danger); }
 .sb-hint { display: flex; align-items: center; gap: var(--space-1); margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink-muted); }
 .sb-hint-error { color: var(--danger); }

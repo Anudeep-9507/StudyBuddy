@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { authErrorMessage } from "@/lib/auth/messages";
+import { ACCOUNT_EXISTS, authErrorMessage } from "@/lib/auth/messages";
 import { safeNext } from "@/lib/auth/paths";
 import { landingPath } from "@/lib/onboarding/server/landing";
 import { createClient } from "@/lib/supabase/server";
@@ -49,7 +49,7 @@ function confirmUrl(base: string, next: string): string {
   return `${base}/auth/confirm?next=${encodeURIComponent(next)}`;
 }
 
-export async function signIn(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
+export async function logIn(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   const email = text(form, "email").toLowerCase();
   const password = typeof form.get("password") === "string" ? (form.get("password") as string) : "";
   const emailError = checkEmail(email);
@@ -62,23 +62,6 @@ export async function signIn(_prev: AuthFormState, form: FormData): Promise<Auth
   if (error) return { email, error: authErrorMessage(error) };
 
   redirect(await landingPath(supabase, safeNext(text(form, "next"))));
-}
-
-export async function sendSignInLink(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
-  const email = text(form, "email").toLowerCase();
-  const emailError = checkEmail(email);
-  if (emailError) return { email, fieldErrors: { email: emailError } };
-
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithOtp({
-    email,
-    options: { shouldCreateUser: false, emailRedirectTo: confirmUrl(await origin(), safeNext(text(form, "next"))) },
-  });
-  // Don't reveal whether an account exists: only rate limits are reported, everything else gets the same answer.
-  if (error && (error.code === "over_email_send_rate_limit" || error.code === "over_request_rate_limit")) {
-    return { email, error: authErrorMessage(error) };
-  }
-  return { sentTo: email };
 }
 
 export async function signUp(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
@@ -95,6 +78,13 @@ export async function signUp(_prev: AuthFormState, form: FormData): Promise<Auth
   if (fieldErrors.name || fieldErrors.email || fieldErrors.password) return { email, name, fieldErrors };
 
   const supabase = await createClient();
+  // The database refuses these too; asking first gets a clear message instead of a failed sign-up.
+  const temporary = await supabase.rpc("is_temporary_email", { p_email: email });
+  if (temporary.error) console.error("is_temporary_email failed:", temporary.error.message);
+  if (temporary.data) {
+    return { email, name, fieldErrors: { email: "Temporary emails don't work here. Use your own email address." } };
+  }
+
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
@@ -103,6 +93,9 @@ export async function signUp(_prev: AuthFormState, form: FormData): Promise<Auth
       emailRedirectTo: confirmUrl(await origin(), "/today"),
     },
   });
+  // With confirmation emails on, Supabase doesn't report a taken address: it answers with a user that has no identities.
+  const taken = error?.code === "user_already_exists" || error?.code === "email_exists" || data.user?.identities?.length === 0;
+  if (taken) return { email, name, fieldErrors: { email: ACCOUNT_EXISTS } };
   if (error) return { email, name, error: authErrorMessage(error) };
 
   // With email confirmation off, Supabase signs the user in straight away.
@@ -136,8 +129,8 @@ export async function updatePassword(_prev: AuthFormState, form: FormData): Prom
   redirect("/today");
 }
 
-export async function signOut(): Promise<void> {
+export async function logOut(): Promise<void> {
   const supabase = await createClient();
   await supabase.auth.signOut();
-  redirect("/sign-in");
+  redirect("/login");
 }

@@ -1,3 +1,5 @@
+export const ACCOUNT_EXISTS = "There's already an account with this email. Login instead.";
+
 /** Turns Supabase Auth errors into short copy that says how to fix it. */
 export function authErrorMessage(error: { code?: string; message?: string; status?: number } | null): string {
   switch (error?.code) {
@@ -7,12 +9,16 @@ export function authErrorMessage(error: { code?: string; message?: string; statu
       return "Confirm your email first. Open the link we sent you.";
     case "user_already_exists":
     case "email_exists":
-      return "There's already an account with this email. Sign in instead.";
+      return ACCOUNT_EXISTS;
     case "weak_password":
       return "Pick a stronger password: at least 8 characters.";
     case "same_password":
       return "Pick a password you haven't used here before.";
+    case "email_address_invalid":
+      return "This email address can't get mail. Check the spelling and try again.";
+    case "email_address_not_authorized":
     case "over_email_send_rate_limit":
+      return "We can't send more emails right now. Try again later.";
     case "over_request_rate_limit":
       return "Too many tries. Wait a minute, then try again.";
     case "otp_expired":

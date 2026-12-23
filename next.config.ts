@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
     return [
       // Calendar's old address.
       { source: "/planner", destination: "/calendar", permanent: false },
+      // The login screens' old addresses.
+      { source: "/sign-in", destination: "/login", permanent: false },
+      { source: "/sign-up", destination: "/signup", permanent: false },
     ];
   },
 };

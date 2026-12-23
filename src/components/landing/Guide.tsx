@@ -231,7 +231,7 @@ export function Guide() {
             {next ? (
               <a href={`#${next.id}`}>Next: {next.label}</a>
             ) : (
-              <Link href="/sign-up">Start day one</Link>
+              <Link href="/signup">Sign up</Link>
             )}
             <button type="button" onClick={() => setQuiet(true)}>
               Shh

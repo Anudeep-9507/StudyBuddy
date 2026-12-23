@@ -11,17 +11,19 @@ import { playFinish, playStop } from "@/lib/tour/sounds";
 import { createDissolve, type Dissolve } from "./dissolve";
 import { cueBuddy } from "./guide-bus";
 
+/** The opening shows the first three of the app's revision days; the memory chart further down has all of them. */
+const HERO_DAYS = REVISION_DAYS.slice(0, 3);
 const WORDS = ["Don\u2019t let", "it fade."];
 /** How much of the headline goes before each revision. Less every time, and never so much that it can't be read. */
-const FADES = [0.52, 0.44, 0.35, 0.26, 0.17];
+const FADES = [0.52, 0.35, 0.17];
 /** Long enough to read Buddy's hello before anything moves. */
 const FIRST_MS = 3600;
 const PAUSE_MS = 1900;
 const FADE_MS = 2300;
 const RETURN_MS = 620;
-const SLIPPING = ["Oh no, they\u2019re slipping away!", "Oh! There it goes again\u2026", "It\u2019s slipping, but slower.", "Hm, it\u2019s hardly moving now.", "One last wobble\u2026"];
-const PRESS = ["A day has passed. Press *Revise*!", "Day 3. Press *Revise* again!", "A week in. Press *Revise* once more!", "Day 14. Nearly there, press *Revise*!", "Day 30. The last one. Press *Revise*!"];
-const CHEERS = ["Got it back!", "See? It held on longer.", "Slower every time.", "Nearly permanent!"];
+const SLIPPING = ["Oh no, they\u2019re slipping away!", "It\u2019s slipping, but slower.", "One last wobble\u2026"];
+const PRESS = ["A day has passed. Press *Revise*!", "Day 3. Press *Revise* again!", "Day 7. The last one. Press *Revise*!"];
+const CHEERS = ["Got it back!", "See? It held on longer."];
 
 const hex = (name: string, el: HTMLElement): [number, number, number] => {
   const n = parseInt(getComputedStyle(el).getPropertyValue(name).trim().slice(1), 16);
@@ -41,7 +43,7 @@ export function HeroFade() {
   const [due, setDue] = useState(false);
   const [drawn, setDrawn] = useState(false);
   const goal = useRef({ from: 0, to: 0, start: 0, ms: 1, flash: 0 });
-  const finished = done === REVISION_DAYS.length;
+  const finished = done === HERO_DAYS.length;
 
   /* The canvas: set up once, then drawn while the headline is on screen and moving. */
   useEffect(() => {
@@ -118,9 +120,9 @@ export function HeroFade() {
     goal.current = { from: FADES[done], to: 0, start: now, ms: RETURN_MS, flash: now };
     setDue(false);
     setDone(done + 1);
-    if (done + 1 === REVISION_DAYS.length) {
+    if (done + 1 === HERO_DAYS.length) {
       playFinish();
-      cueBuddy({ stop: "top", hint: null, pose: null, say: "Five short visits, and it stays. That\u2019s the whole trick!", mood: "celebrate" });
+      cueBuddy({ stop: "top", hint: null, pose: null, say: "Three short visits, and it holds. That\u2019s the whole trick!", mood: "celebrate" });
     } else {
       playStop(done);
       cueBuddy({ stop: "top", hint: null, pose: null, say: CHEERS[done], mood: "cheer" });
@@ -163,8 +165,8 @@ export function HeroFade() {
         <div className="ld-pitch">
           <p>StudyBuddy plans your day, times your focus and brings every topic back before you lose it.</p>
           <div className="ld-cta">
-            <Link className="sb-btn sb-btn-primary ld-btn" href="/sign-up">
-              Start day one
+            <Link className="sb-btn sb-btn-primary ld-btn" href="/signup">
+              Sign up
             </Link>
             <a className="ld-quiet-link" href="#syllabus">
               See how a day works
@@ -174,14 +176,14 @@ export function HeroFade() {
 
         <div className="ld-ladder">
           <ol aria-label="Revision days">
-            {REVISION_DAYS.map((d, i) => (
+            {HERO_DAYS.map((d, i) => (
               <li key={d} className={cx(i < done && "is-done", i === done && !finished && (due ? "is-due" : "is-next"))}>
                 <i>{i < done && <Icon name="check" size={14} />}</i>
                 <span>Day {d}</span>
               </li>
             ))}
           </ol>
-          <p>{finished ? "Five short visits in a month, and it holds." : due ? `Day ${REVISION_DAYS[done]}. Time to bring it back.` : reduce ? `Next: day ${REVISION_DAYS[done]}.` : "Time passes. The words slip."}</p>
+          <p>{finished ? "Three short visits in a week, and it holds." : due ? `Day ${HERO_DAYS[done]}. Time to bring it back.` : reduce ? `Next: day ${HERO_DAYS[done]}.` : "Time passes. The words slip."}</p>
         </div>
       </div>
     </div>

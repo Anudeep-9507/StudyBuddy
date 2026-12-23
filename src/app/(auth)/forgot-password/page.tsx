@@ -12,8 +12,8 @@ export default function ForgotPasswordPage() {
       lead="We'll email you a link to pick a new one."
       mood="curious"
       footer={
-        <Link className="sb-link" href="/sign-in">
-          Back to sign in
+        <Link className="sb-link" href="/login">
+          Back to login
         </Link>
       }
     >

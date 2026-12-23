@@ -7,8 +7,8 @@ import { cx } from "@/lib/cx";
 import { playFinish, playStop } from "@/lib/tour/sounds";
 import { cueBuddy } from "./guide-bus";
 
-const TOPICS = ["Cell structure", "Respiration", "Photosynthesis", "Genetics", "Evolution", "Ecosystems"];
-const LEFT = ["", "One to go!", "Two left. Easy.", "Halfway there!", "Nice. Keep going.", "First one down!"];
+const TOPICS = ["Cell structure", "Respiration", "Photosynthesis", "Genetics"];
+const LEFT = ["", "One to go!", "Halfway there!", "First one down!"];
 
 /** A small syllabus to tick through. */
 export function SyllabusScene() {

@@ -24,7 +24,7 @@ revisions) are Postgres functions called with `rpc()`.
 ## Module layout
 
 ```
-src/app/(auth)/        sign-in, sign-up, forgot-password, update-password and their server actions
+src/app/(auth)/        login, signup, forgot-password, update-password and their server actions
 src/app/welcome/       the first-run questions, before the app
 src/components/tour/   Buddy's one-minute tour, over the app
 src/app/auth/confirm/  where links in auth emails land
@@ -43,11 +43,12 @@ repository layer or ORM on top of supabase-js.
 
 ## Authentication
 
-- Supabase Auth with email and password, plus an emailed sign-in link and
-  password reset. Google can be added later once its OAuth client exists.
+- Supabase Auth with email and password, plus password reset. New addresses must be
+  confirmed by email. Temporary ones are refused, by the sign-up page and by a trigger on `auth.users`
+  (`20261223180000_block_temporary_emails.sql`, list refreshed nightly). Google can be added later once its OAuth client exists.
 - `src/proxy.ts` (Next.js 16's replacement for middleware) refreshes the
   session cookie on each request, sends signed-out visitors to
-  `/sign-in?next=…`, and sends signed-in visitors away from the sign-in
+  `/login?next=…`, and sends signed-in visitors away from the sign-in
   screens. `next` only accepts same-site paths.
 - Server code checks the user with `supabase.auth.getUser()` (or
   `getClaims()`), never by trusting the cookie contents alone.

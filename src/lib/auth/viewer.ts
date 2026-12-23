@@ -8,14 +8,14 @@ import type { Viewer } from "./types";
 export type { Viewer };
 
 /**
- * Reads the session and the profile once per request. Redirects to sign-in when there is no valid session.
+ * Reads the session and the profile once per request. Redirects to login when there is no valid session.
  * It reads cookies, so call it from a component behind a <Suspense> boundary (cacheComponents is on).
  */
 export const getViewer = cache(async (): Promise<Viewer> => {
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
   const claims = claimsData?.claims;
-  if (!claims?.sub) redirect("/sign-in");
+  if (!claims?.sub) redirect("/login");
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -24,7 +24,7 @@ export const getViewer = cache(async (): Promise<Viewer> => {
     .maybeSingle();
 
   // The auth trigger creates the profile; without one the account is incomplete, so start over.
-  if (!profile) redirect("/sign-in?error=profile");
+  if (!profile) redirect("/login?error=profile");
 
   return {
     id: claims.sub,

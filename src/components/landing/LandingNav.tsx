@@ -32,11 +32,11 @@ export function LandingNav() {
       </nav>
       <div className="ld-nav-end">
         <SoundToggle />
-        <Link className="ld-signin" href="/sign-in">
-          Sign in
+        <Link className="ld-login" href="/login">
+          Login
         </Link>
-        <Link className="sb-btn sb-btn-primary sb-btn-md" href="/sign-up">
-          Start day one
+        <Link className="sb-btn sb-btn-primary sb-btn-md" href="/signup">
+          Sign up
         </Link>
       </div>
     </header>

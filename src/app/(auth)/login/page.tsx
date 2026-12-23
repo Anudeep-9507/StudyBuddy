@@ -2,35 +2,35 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AuthCard } from "../AuthCard";
-import { SignInForm } from "./SignInForm";
+import { LoginForm } from "./LoginForm";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = { title: "Login" };
 
-export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
+export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <AuthCard
-      title="Welcome back"
-      lead="Sign in to pick up where you left off."
+      title="Login"
+      lead="Welcome back. Pick up where you left off."
       footer={
         <>
           New here?{" "}
-          <Link className="sb-link" href="/sign-up">
-            Create an account
+          <Link className="sb-link" href="/signup">
+            Sign up
           </Link>
         </>
       }
     >
       {/* The form is in the static shell; the query (where to go next, link errors) arrives at request time. */}
-      <Suspense fallback={<SignInForm />}>
-        <SignInWithParams searchParams={searchParams} />
+      <Suspense fallback={<LoginForm />}>
+        <LoginWithParams searchParams={searchParams} />
       </Suspense>
     </AuthCard>
   );
 }
 
-async function SignInWithParams({ searchParams }: { searchParams: PageProps<"/sign-in">["searchParams"] }) {
+async function LoginWithParams({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
   const params = await searchParams;
   const next = typeof params.next === "string" ? params.next : undefined;
   const error = typeof params.error === "string" ? params.error : undefined;
-  return <SignInForm next={next} error={error} />;
+  return <LoginForm next={next} error={error} />;
 }

@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
-/** Sign-in, sign-up and password screens: the brand, then one centred card. No app navigation. */
+/** Login, signup and password screens: the brand, then one centred card. No app navigation. */
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="sb-auth">

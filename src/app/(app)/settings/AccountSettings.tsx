@@ -2,19 +2,19 @@
 
 import { Button, Card } from "@/components/ui";
 import { useViewer } from "@/components/shell/ViewerProvider";
-import { signOut } from "../../(auth)/actions";
+import { logOut } from "../../(auth)/actions";
 
-/** Who is signed in, and the way out. */
+/** Who is logged in, and the way out. */
 export function AccountSettings() {
   const viewer = useViewer();
   return (
     <Card
       title="Account"
-      subtitle={viewer.email ? `Signed in as ${viewer.email}` : `Signed in as ${viewer.name}`}
+      subtitle={viewer.email ? `Logged in as ${viewer.email}` : `Logged in as ${viewer.name}`}
       action={
-        <form action={signOut}>
+        <form action={logOut}>
           <Button type="submit" variant="danger" size="sm">
-            Sign out
+            Log out
           </Button>
         </form>
       }
