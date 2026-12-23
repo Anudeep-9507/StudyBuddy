@@ -95,7 +95,7 @@ export function Landing() {
             <h2>Tomorrow can be day one. So can today.</h2>
             <p>Six quick questions, and your plan is ready.</p>
             <Link className="sb-btn sb-btn-primary ld-btn ld-ask is-blue" href="/signup">
-              Sign up
+              Start today
             </Link>
           </div>
         </section>
@@ -132,7 +132,7 @@ export function Landing() {
         <p>&copy; 2026 StudyBuddy. All rights reserved.</p>
         <nav aria-label="Account">
           <Link href="/login">Login</Link>
-          <Link href="/signup">Sign up</Link>
+          <Link href="/signup">Start today</Link>
         </nav>
       </footer>
       <Guide />

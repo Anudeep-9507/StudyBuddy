@@ -166,7 +166,7 @@ export function HeroFade() {
           <p>StudyBuddy plans your day, times your focus and brings every topic back before you lose it.</p>
           <div className="ld-cta">
             <Link className="sb-btn sb-btn-primary ld-btn" href="/signup">
-              Sign up
+              Start today
             </Link>
             <a className="ld-quiet-link" href="#syllabus">
               See how a day works

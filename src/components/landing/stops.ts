@@ -20,7 +20,7 @@ export const LANDING_STOPS: readonly LandingStop[] = [
   { id: "research", label: "Research", say: "I am a book. I check my sources.", action: "read" },
   { id: "rooms", label: "Rooms", hint: "One desk is free. Tap *Take a seat*.", action: "wave" },
   { id: "days", label: "Your 90 days", hint: "*Slide me* and watch the sky.", action: "look" },
-  { id: "start", label: "Day one", hint: "Ready when you are. Press *Sign up*!", mood: "cheer" },
+  { id: "start", label: "Day one", hint: "Ready when you are. Press *Start today*!", mood: "cheer" },
   { id: "more", label: "More", say: "A few more things from my shelf.", action: "read" },
   { id: "questions", label: "Questions", say: "Ask away. I\u2019m an open book.", action: "wave" },
 ];

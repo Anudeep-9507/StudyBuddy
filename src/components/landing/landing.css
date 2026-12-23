@@ -372,6 +372,7 @@ html:has(.ld) { scroll-behavior: smooth; }
   .ld-nav .sb-brand { font-size: 16px; gap: 8px; }
   .ld-nav .sb-brand img { width: 28px; height: 28px; }
   .ld-nav-end { gap: 0; }
+  .ld-nav-end .sb-btn { height: 42px; padding: 0 14px; font-size: 15px; white-space: nowrap; }
   .ld-nav .sb-round-btn { display: none; }
   .ld-login { padding: 8px 10px; }
   .ld-hero { padding: 80px var(--gut) 20px; }

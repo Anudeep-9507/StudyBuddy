@@ -36,7 +36,7 @@ export function LandingNav() {
           Login
         </Link>
         <Link className="sb-btn sb-btn-primary sb-btn-md" href="/signup">
-          Sign up
+          Start today
         </Link>
       </div>
     </header>
