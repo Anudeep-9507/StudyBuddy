@@ -5,6 +5,7 @@ import { useToaster } from "@/components/study-loop/Toaster";
 import { Button, Select } from "@/components/ui";
 import { repLabel, shortDay, type CalendarEntry } from "@/lib/study-loop/calendar";
 import type { ISODate } from "@/lib/study-loop/dates";
+import { DEFAULT_LADDER } from "@/lib/study-loop/ladder";
 import { scheduleRevisions } from "@/lib/study-loop/server/calendar-actions";
 import type { CalendarData } from "@/lib/study-loop/server/calendar";
 
@@ -22,7 +23,7 @@ export function AddRevision({
   initialSubjectId: string;
   onClose: () => void;
 }) {
-  const { subjects, ladder } = data;
+  const { subjects } = data;
   const id = useId();
   const toaster = useToaster();
   const [subjectId, setSubjectId] = useState(initialSubjectId);
@@ -31,6 +32,7 @@ export function AddRevision({
   const [newTopic, setNewTopic] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const ladder = subjects.find((s) => s.id === subjectId)?.ladder ?? DEFAULT_LADDER;
   const topics = data.topics.filter((t) => t.subjectId === subjectId);
   /** Where each topic already has the chosen repetition. */
   const atRound = new Map(entries.filter((e) => e.round === round).map((e) => [e.topicId, e]));
@@ -68,6 +70,8 @@ export function AddRevision({
             options={subjects.map((s) => ({ value: s.id, label: s.name }))}
             onChange={(v) => {
               setSubjectId(v);
+              // The other subject's schedule may have fewer repetitions.
+              setRound((r) => Math.min(r, subjects.find((s) => s.id === v)?.ladder.length ?? r));
               setPicked(new Set());
             }}
           />
@@ -128,11 +132,11 @@ export function AddRevision({
         value={newTopic}
         onChange={(e) => setNewTopic(e.target.value)}
       />
-      <div className="stc-add-row">
-        <Button size="sm" variant="ghost" onClick={onClose}>
+      <div className="stc-add-row sb-sheet-actions">
+        <Button size="sm" variant="ghost" className="sb-sheet-cancel" onClick={onClose}>
           Cancel
         </Button>
-        <Button type="submit" size="sm" disabled={busy || !count}>
+        <Button type="submit" size="sm" className="sb-sheet-main" disabled={busy || !count}>
           {count > 1 ? `Add ${count} revisions` : "Add revision"}
         </Button>
       </div>

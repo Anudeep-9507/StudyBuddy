@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { Input } from "@/components/ui";
 import { requestPasswordReset, type AuthFormState } from "../actions";
-import { EmailSent, FormError, SubmitButton } from "../FormBits";
+import { EmailSent, FormError, submitKeeping, SubmitButton } from "../FormBits";
 
 export function ForgotPasswordForm() {
   const [state, action] = useActionState<AuthFormState, FormData>(requestPasswordReset, {});
@@ -20,7 +20,7 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <form action={action} className="sb-auth-form" noValidate>
+    <form action={action} onSubmit={(e) => submitKeeping(e, action)} className="sb-auth-form" noValidate>
       <Input
         label="Email"
         name="email"

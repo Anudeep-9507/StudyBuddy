@@ -68,11 +68,11 @@ function AddSubjectForm({ onClose, onAdded }: AddSubjectProps) {
           {error}
         </p>
       )}
-      <div className="sy-modal-actions">
-        <button type="button" className="sy-btn sy-btn-quiet" onClick={onClose}>
+      <div className="sy-modal-actions sb-sheet-actions">
+        <button type="button" className="sy-btn sy-btn-quiet sb-sheet-cancel" onClick={onClose}>
           Cancel
         </button>
-        <button type="submit" className="sy-btn sy-btn-primary sy-btn-sm" style={{ padding: "0 16px" }} disabled={saving}>
+        <button type="submit" className="sb-sheet-main sy-btn sy-btn-primary sy-btn-sm" style={{ padding: "0 16px" }} disabled={saving}>
           {saving ? "Creating\u2026" : "Create Subject"}
         </button>
       </div>

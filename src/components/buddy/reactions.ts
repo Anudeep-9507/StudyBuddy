@@ -46,17 +46,6 @@ export const CUES: Record<BuddyStimulus, CueReaction> = {
   "revision-undone": { mood: "curious", ms: 1400, talk: 0.3, go: true, lines: ["Unticked. We\u2019ll get it later."] },
 };
 
-/** What he mutters while inspecting the card under his feet, annoyed. */
-export const INSPECT_LINES = [
-  "Hmm. This one\u2019s a pixel off.",
-  "Who left this here?",
-  "Ugh, a smudge.",
-  "Dusty. Very dusty.",
-  "I\u2019d have aligned this better.",
-  "Tsk. Needs a tidy.",
-  "Is this level? It\u2019s not level.",
-];
-
 /** When the pointer rests on him, he gets out of the way. */
 export const SHOO_LINES = ["Oh! Am I in the way?", "Sorry, scooting over.", "My bad. Moving."];
 

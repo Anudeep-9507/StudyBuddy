@@ -2,10 +2,11 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "./database.types";
 import { supabaseEnv } from "./env";
-import { isAuthPath, safeNext } from "@/lib/auth/paths";
+import { isAuthPath, isLanding, safeNext } from "@/lib/auth/paths";
 
 /**
  * Refreshes the Supabase session on every request and keeps signed-out visitors out of the app.
+ * "/" is the landing page when signed out and Today when signed in.
  * Signed-out requests for app screens go to /sign-in?next=…; signed-in visitors to the sign-in screens go to Today.
  */
 export async function updateSession(request: NextRequest) {
@@ -31,6 +32,11 @@ export async function updateSession(request: NextRequest) {
   const signedIn = Boolean(data?.claims?.sub);
   const { pathname, search } = request.nextUrl;
 
+  if (isLanding(pathname)) {
+    // Home is Today once you're signed in. "/?landing=1" still shows the landing page, to check it.
+    if (!signedIn || request.nextUrl.searchParams.get("landing") === "1") return response;
+    return redirectKeepingCookies(request, response, "/today");
+  }
   if (!signedIn && !isAuthPath(pathname)) {
     return redirectKeepingCookies(request, response, "/sign-in", { next: safeNext(pathname + search) });
   }

@@ -23,7 +23,6 @@ and study rooms with friends. Buddy, a living book, is the mascot. The owner is 
 
 Where documents disagree, Anudeep's latest instruction wins, then this file, then the others. Known stale spots:
 
-- `README.md` shows port 3000 in one comment. The port is 3100.
 - `docs/DESIGN.md` calls the Calendar tab "Planner" and describes the layout used before the Stitch redesign.
 - `AGENTS.md` says `npx skills install` restores the design skills. It failed when tried (see "Design skills").
 
@@ -84,6 +83,7 @@ npm run build
 
 | Screen | Route | State |
 | --- | --- | --- |
+| Landing page | `/` | Signed out only; signed in, `/` goes to Today. `/?landing=1` shows it while signed in |
 | Today | `/today` | Focus timer that runs the next slot for that slot's length (no slot, no timer), with restart, breaks and alarms, study slots for today and the next six days that can be reordered, daily goal, streak. Its room panel shows the room you're in, or rooms to join |
 | Syllabus | `/syllabus` | Add and delete subjects, chapters and topics; topics move through To Study, In progress and Done |
 | Revision | `/revision` | Table of studied topics and their revision rounds, with filters, search and Add Topic |
@@ -110,6 +110,10 @@ Behaviour to preserve:
   (Add Topic: pick a subject, then its chapters' topics). Every add shows the schedules to pick from: Balanced (Day 1,
   3, 7, 14, 30, recommended), Intensive (Day 1, 2, 4, 7, 14) or Custom intervals, with the subject's last choice
   picked. The one used is saved on `subjects.revision_ladder` as that subject's default (Anudeep, 21 Dec 2026).
+- Calendar uses the same schedule per subject. A subject without one is Balanced (`DEFAULT_LADDER`).
+- Two subjects can't share a name, whatever their capitals. Renaming a subject or topic (the pencil in Syllabus) also renames
+  its planned slots and daily repeats that carry its name.
+- A session counts for the day it started on. A page left open past midnight reloads itself (`shell/DayChange.tsx`).
 - Rounds are completed in order. When a slot's topic has a revision due, finishing it asks
   "How did it go?": Got it, or Add revision, which also marks it done and then opens `/revision?add=…&subject=…&topic=…`
   with the "Add topics to revision" form prefilled. A topic already in revision starts its schedule again from today,
@@ -131,6 +135,13 @@ Behaviour to preserve:
 - What used to be called a block is a slot, in the UI and code (Anudeep, 22 Dec 2026). The database keeps its old names:
   `activity_log.kind` values start with `block_` and the routine stores `blocks`.
 - A slot needs a start time. "Start now" in Add a slot saves the current minute as the start and runs the timer.
+- Adding a slot takes one choice, the subject. `SlotForm.tsx` starts at 50 minutes and at the day's next free time (`nextFreeStart` in
+  `today.ts`), and the student can change either. Mandatory and Repeat daily are one tap; Mandatory still asks first.
+- The goal card shows one numbered step per slot of today (`SlotSteps.tsx`), not hours of the goal. A step opens its slot. The running one
+  fills from left to right with its focus time, and slots without room fold into "+2 more".
+- A slot's edit form shows its history beside it only when there is some.
+- Marking a revision done or not done, on Revision and Calendar, asks with `RevisionCheck` (a `Dialog` with the topic, its rounds and
+  when it comes back). `nextAfterToday` must match the gap that `complete_revision` keeps (Anudeep, 22 Dec 2026).
 - The page behind the cards is light blue, and light red during a break on every screen (`--st-canvas` in `studio.css`).
 - The bell lists slots about to start or late, revisions due and a timer that is over (`src/lib/study-loop/notices.ts`,
   `NotificationBell.tsx`). Browser alerts only work while StudyBuddy is open in a tab; there is no push server. Read and
@@ -162,6 +173,28 @@ Asked for by Anudeep, 22 December 2026. **No webcam, microphone, WebRTC, video s
 - Clients can't broadcast. Only the database functions do, so a new room event needs a change there.
 - Friends are found by exact username, which each student sets in Rooms > Study mates.
 
+## Landing page
+
+- `/` (`src/app/page.tsx`, `src/components/landing`) is a static page for signed-out visitors, told as one study day:
+  morning, dusk, night in a study room, and the next morning. No library was added; the hero is plain WebGL.
+- `HeroFade` and `dissolve.ts`: the headline crumbles and each Revise brings it back for longer. Without WebGL or with
+  reduced motion the words stay whole.
+- `Guide.tsx` is Buddy. He stands on the current section's `[data-perch]` (size and place in its data attributes) and
+  waits in the corner when it is off screen, still saying what to press. His greeting (`say`) shows once; the `hint` shows
+  until the demo is used, with the button's name between `*stars*` to highlight it. Both are in `stops.ts`, and the
+  demos change the hint, his pose and his mood through
+  `guide-bus.ts`.
+- From 1024px wide every section fits one screen (checked down to 1366 x 640; Anudeep's window is about 1516 x 729),
+  except the research one, whose three rows Anudeep wants kept at full size. Sizes
+  follow the window's height, so check a short window after adding anything.
+- `ld-ask` is the pulse on the one thing to press next in a section. `LandingNav` narrows and attaches to the top once the
+  hero has gone by. `Features.tsx` holds the six feature tiles.
+- Every number is real or labelled. Ebbinghaus's results and the three reviews are linked on the page; the blue memory
+  line says it is an illustration, and the room says it is an example. Don't add user counts, testimonials or a price
+  that isn't true.
+- Its words describe the app, so change them when a feature changes (revision schedules, rooms, reminders).
+- The share picture is `src/app/opengraph-image.png`. Set `NEXT_PUBLIC_SITE_URL` when there is a public address.
+
 ## Welcome screens
 
 - `/welcome` asks a new account six questions (name, aim, target and date, first subjects, time now, daily goal) and ends
@@ -172,7 +205,15 @@ Asked for by Anudeep, 22 December 2026. **No webcam, microphone, WebRTC, video s
 - It saves the name, the usual daily goal, the subjects, and the exam when it has a name and date. Today's own goal is left
   open because it locks for the day. The aim (`{ kind, target, by }`) is kept in the auth user's metadata; no screen
   reads it yet.
+- Before the questions the person meets Buddy (`MeetBuddy.tsx`): wake him, high five him, fly him to the three things he does, hand him four things he loves or
+  can't stand, focus with him for five seconds, and shake on it. "Skip intro" goes to the questions. Saves nothing.
+- The order is introduction, questions, tour, and Buddy flies between them on his head copter (`components/buddy/flight.tsx`):
+  `liftBuddy` takes off from the Buddy on screen, `landBuddy` comes down on the next one. He hangs on the body, so the
+  change of page to Today doesn't interrupt him. When the tour ends he flies to his perch on the page.
 - Buddy's lines and reactions are in `src/app/welcome/lines.ts`; the sketchpad is `BuddyNotes.tsx`.
+- Sounds for the introduction, the questions and the tour are in `src/lib/buddy-sounds.ts`, made with WebAudio, no files.
+  `playVoice(line, mood)` is his babble. One mute covers them all and the landing page (`src/lib/tour/sounds.ts` only passes
+  the tour's names on). They follow the alarm volume.
 
 ## Buddy's tour
 
@@ -183,18 +224,27 @@ Asked for by Anudeep, 22 December 2026. **No webcam, microphone, WebRTC, video s
   sessionStorage, so it survives page changes and a refresh. Nothing is written to the account.
 - `/welcome` calls `offerTour()` on its way to Today, so only new accounts are asked. Settings > Account starts it again.
 - During the tour the page underneath is inert and `RoamingBuddy` is hidden. It ends by itself if a break alarm rings.
-- `place.ts` decides where the card goes; `sounds.ts` makes the notes (its mute is remembered on the device).
+- `place.ts` decides where the card goes; the notes come from `src/lib/buddy-sounds.ts`.
+
+## Phone layout
+
+Asked for by Anudeep on 23 Dec 2026. Only widths under 768px change; the rules are in docs/DESIGN.md, Layout.
+
+- `src/styles/mobile.css` holds the shell and kit rules and loads last of the global sheets. Each screen keeps its own phone rules in the last media query of its CSS file.
+- `src/lib/phone.ts`: `isPhone`, `useKeyboardInset` (keeps a sheet above the keyboard) and `useSheetDrag` (pull down to close).
+- `components/shell/MobileTitle.tsx` draws the title and back arrow, and keeps the browser bar the page colour. A page with unsaved work can stop back by cancelling the `sb-back` event, as the note editor does.
+- A form in a `Modal` gives its button row `sb-sheet-actions`, and its buttons `sb-sheet-main` and `sb-sheet-cancel`.
+- `src/app/manifest.ts` lets people add StudyBuddy to the home screen, where it opens without browser bars.
 
 ## Not built yet
   Rows keep their place in the page during a drag and only shift visually; the new order is saved on drop.
 
-- **Rename in Syllabus:** `renameSyllabusItem` exists on the server, but the rebuilt screen has no control for it.
 - **Subtopics:** the database, loader and `addSyllabusItem` support them and the screen lists existing ones, but there is
   no way to add one.
-- **To-dos and deadlines:** the database and `src/lib/study-loop/server/planner.ts` support them, but no screen does since
-  Calendar replaced Planner.
+- **To-dos and deadlines:** the database supports them, but no screen or loader does since Calendar replaced Planner.
 - **Study groups:** tables, policies and functions exist, but no screens use them. Friends are added from Rooms.
-- **Revision ladder and time zone settings:** stored on the profile with no screen to edit them.
+- **Time zone setting:** stored on the profile with no screen to edit it. `profiles.revision_ladder` is no longer read by the app:
+  the schedule is each subject's own.
 - **Production deployment:** not done.
 
 Ask Anudeep which to build next; this list is not in priority order.

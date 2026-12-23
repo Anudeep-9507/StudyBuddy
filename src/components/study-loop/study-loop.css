@@ -1,4 +1,4 @@
-/* Study loop: toast region, outcome choice and the syllabus editor. Tokens only, no raw colours. */
+/* Study loop: toast region, outcome choice and the session setup form. Tokens only, no raw colours. */
 
 .sl-toasts { position: fixed; z-index: 60; right: var(--space-8); bottom: var(--space-8); display: flex; flex-direction: column; align-items: flex-end; pointer-events: none; }
 .sl-toasts > * { pointer-events: auto; width: 420px; max-width: calc(100vw - 2 * var(--space-4)); }
@@ -11,66 +11,6 @@
 
 .sl-toast-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; align-self: center; }
 
-/* Syllabus editor */
-.sl-tree { display: flex; flex-direction: column; gap: var(--space-2); }
-.sl-row { display: flex; align-items: center; gap: var(--space-2); }
-.sl-row > .sb-subject-wrap { flex: 1; min-width: 0; }
-.sl-add { display: flex; align-items: flex-end; gap: var(--space-2); padding: var(--space-2) 12px; }
-.sl-add > .sb-field { flex: 1; min-width: 0; max-width: 420px; }
-.sl-section { display: flex; flex-direction: column; gap: var(--space-6); }
-.sl-row .sb-topic-status { white-space: nowrap; flex: none; }
-.sl-editor { display: flex; flex-direction: column; gap: var(--space-2); margin: 0 0 var(--space-2); padding: var(--space-2) 0 var(--space-2) 12px; border-left: 2px solid var(--primary-tint); }
-.sl-editor .sl-add { padding: 0; }
+/* The session setup form */
 .sl-editor-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
-.sl-group { display: flex; flex-direction: column; gap: var(--space-2); }
 .sl-setup { display: flex; flex-direction: column; gap: var(--space-4); margin-top: var(--space-4); padding: var(--space-4); background: var(--surface-200); border-radius: var(--radius-lg); }
-.sl-setup-technique { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); border: 0; margin: 0; padding: 0; }
-.sl-setup-technique > legend { margin-bottom: var(--space-2); padding: 0; }
-.sl-setup-minutes { display: inline-flex; align-items: center; gap: var(--space-2); }
-.sl-setup-minutes .sb-input { width: 80px; }
-.sl-form { display: flex; flex-direction: column; gap: var(--space-4); }
-.sl-form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-4); }
-.sl-daynav { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
-.sl-goal { padding: 0; }
-.sl-row-title { flex: 1; min-width: 0; font-size: 15px; line-height: 22px; color: var(--ink); }
-.sl-grow { flex: 1; min-width: 0; }
-.sl-edit-list > li { padding: var(--space-2) 0; }
-
-/* Syllabus: subjects separated by a hairline, quiet inline add buttons, the status key. */
-.sl-subject-block + .sl-subject-block { border-top: 1px solid var(--border); padding-top: var(--space-2); }
-.sl-tree { gap: var(--space-4); }
-.sl-add-inline { padding: var(--space-1) 0 var(--space-1) 4px; }
-.sl-row > .sb-btn { flex: none; }
-.sl-key .sl-key-row { padding: 6px 0; }
-.sl-key .sl-key-row .sb-subject-name { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ink-muted); }
-.sl-tree .sl-row { gap: 12px; }
-.sb-card .sl-add { padding: 0; }
-.sb-screen-page .sb-week { text-wrap: pretty; }
-
-/* Planner: a date heading between two chevron buttons, quieter add flows, tidy edit list. */
-.sl-daynav { gap: var(--space-2); }
-.sl-daynav-btn { width: 32px; padding: 0; }
-.sl-flip { transform: scaleX(-1); }
-.sl-daynav-date { margin: 0 var(--space-2); display: flex; flex-direction: column; gap: 2px; font-size: 20px; line-height: 28px; font-weight: 700; color: var(--ink); min-width: 13ch; }
-.sl-daynav-today { margin-left: auto; font-size: 14px; }
-.sl-row-time { margin-right: var(--space-2); font-size: 13px; font-weight: 600; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
-.sl-todos { gap: var(--space-2); }
-.sl-goal { align-items: flex-start; }
-.sl-goal .sb-field { max-width: 160px; }
-.sl-goal > .sb-btn { margin-top: 22px; }
-.sl-empty-line { padding: var(--space-2) 0; }
-/* Inside the to-do card the rows are slips under hairlines, not cards in a card. */
-.sl-todos { gap: 0; }
-.sl-todos > li + li { border-top: 1px solid var(--border); }
-.sl-todos .sb-deadline { border: 0; padding: 10px 0; background: transparent; }
-.sl-goal .sb-field { flex: none; max-width: none; }
-.sl-goal .sb-input { width: 120px; }
-@media (max-width: 719px) {
-  .sl-todos .sb-deadline { flex-wrap: wrap; }
-  .sl-todos .sb-deadline-title { white-space: normal; }
-}
-@media (max-width: 719px) {
-  /* Phones: a topic's status word drops under its name instead of colliding with it. */
-  .sl-tree .sb-subject-topic, .sl-tree .sb-subject-subtopic { flex-wrap: wrap; row-gap: 2px; }
-  .sl-tree .sb-subject-topic .sb-subject-text, .sl-tree .sb-subject-subtopic .sb-subject-text { flex: 1 1 100%; }
-}

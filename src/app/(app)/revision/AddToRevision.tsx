@@ -198,11 +198,11 @@ export function AddToRevision({
         )}
       </div>
 
-      <div className="rv-add-actions">
-        <button type="button" className="rv-cancel" onClick={onClose}>
+      <div className="rv-add-actions sb-sheet-actions">
+        <button type="button" className="rv-cancel sb-sheet-cancel" onClick={onClose}>
           Cancel
         </button>
-        <button type="submit" className="rv-save" disabled={saving || !count}>
+        <button type="submit" className="rv-save sb-sheet-main" disabled={saving || !count}>
           {count > 1 ? `Add ${count} to revision` : "Add to revision"}
         </button>
       </div>

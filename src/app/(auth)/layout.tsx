@@ -6,7 +6,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="sb-auth">
       <header className="sb-auth-top">
-        <Link className="sb-brand" href="/sign-in">
+        <Link className="sb-brand" href="/">
           <Image src="/brand/studybuddy-icon.png" alt="" width={32} height={32} priority />
           StudyBuddy
         </Link>

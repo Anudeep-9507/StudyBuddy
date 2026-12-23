@@ -3,12 +3,14 @@
 import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cx } from "@/lib/cx";
+import { useKeyboardInset, useSheetDrag } from "@/lib/phone";
 import { Icon } from "./Icon";
 
 /**
  * A sheet over the page for adding or editing something: a title, a close button, and the form inside.
  * Escape, the close button and a click on the scrim all close it. Focus moves in when it opens, stays inside
  * while it is open, and goes back to what opened it when it closes. For a yes/no question use Dialog.
+ * On phones it is a bottom sheet: it stays above the keyboard, and pulling its head down closes it.
  */
 export interface ModalProps {
   open: boolean;
@@ -36,6 +38,10 @@ export function Modal({ open, title, description, size = "md", className, onClos
     close.current = onClose;
   });
 
+  const scrim = useRef<HTMLDivElement>(null);
+  useKeyboardInset(scrim, open && mounted);
+  const drag = useSheetDrag(box, onClose);
+
   useEffect(() => {
     if (!open || !mounted) return;
     const opener = document.activeElement as HTMLElement | null;
@@ -43,7 +49,10 @@ export function Modal({ open, title, description, size = "md", className, onClos
     // The first field, else the first control after the close button.
     const first = el?.querySelector<HTMLElement>('[data-autofocus], input:not([type=hidden]):not([disabled]):not([tabindex="-1"]), [role=combobox]:not([disabled]), select, textarea')
       ?? el?.querySelectorAll<HTMLElement>(FOCUSABLE)[1];
-    first?.focus();
+    // On a touch screen a focused field brings the keyboard up over the form, so only a form that is one field starts there.
+    const typed = el?.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([tabindex="-1"]), textarea, [role=combobox]').length;
+    if (window.matchMedia("(pointer: coarse)").matches && typed !== 1) el?.focus();
+    else first?.focus();
     const scroll = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
 
@@ -79,16 +88,17 @@ export function Modal({ open, title, description, size = "md", className, onClos
 
   if (!open || !mounted) return null;
   return createPortal(
-    <div className="sb-modal-scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div ref={scrim} className="sb-modal-scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
         ref={box}
         className={cx("sb-modal", `is-${size}`, className)}
         role="dialog"
         aria-modal="true"
+        tabIndex={-1}
         aria-labelledby={titleId}
         aria-describedby={description ? bodyId : undefined}
       >
-        <header className="sb-modal-head">
+        <header className="sb-modal-head" {...drag}>
           <div className="sb-modal-heading">
             <h2 id={titleId} className="sb-modal-title">
               {title}

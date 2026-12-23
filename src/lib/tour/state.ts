@@ -76,6 +76,7 @@ function subscribe(fn: () => void) {
     listeners.delete(fn);
   };
 }
+export const isTouring = () => read() !== null;
 export function useTour(): TourState | null {
   return useSyncExternalStore(subscribe, read, () => null);
 }

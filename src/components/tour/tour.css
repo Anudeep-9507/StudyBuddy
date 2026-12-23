@@ -17,25 +17,22 @@
 .tr-card p { margin: 4px 0 0; font-size: 15px; line-height: 22px; color: var(--ink-muted); text-wrap: pretty; }
 
 .tr-top { display: flex; align-items: center; gap: 12px; margin: -4px -6px 14px 0; }
+.tr-top .sb-sound { margin: -6px 0; }
 .tr-steps { display: flex; flex: 1; gap: 4px; }
 .tr-steps i { flex: 1; height: 6px; border-radius: var(--radius-pill); background: linear-gradient(var(--streak), var(--streak)) no-repeat 0 0 / 0 100% var(--border); }
 .tr-steps i.is-done, .tr-steps i.is-now { background-size: 100% 100%; }
 .tr-guide.is-here .tr-steps i.is-now { animation: tr-fill .5s .15s ease-out backwards; }
-.tr-sound { display: grid; place-items: center; width: 32px; height: 32px; margin: -6px 0; padding: 0; border: 0; border-radius: var(--radius-pill); background: none; color: var(--ink-muted); cursor: pointer; }
-.tr-sound:hover { background: var(--surface-200); color: var(--ink); }
 .tr-actions { display: flex; align-items: center; gap: 4px; margin-top: 18px; }
 .tr-actions .tr-skip { margin: 0 auto 0 -8px; }
 /* Quiet next to the main button, but still readable on the card. */
 .tr-skip { font: inherit; font-size: 13px; font-weight: 500; min-height: 40px; padding: 0 8px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--ink-muted); opacity: .88; cursor: pointer; }
 .tr-skip:hover, .tr-skip:focus-visible { opacity: 1; text-decoration: underline; text-underline-offset: 3px; }
-.tr-skip:focus-visible, .tr-sound:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.tr-skip:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 
 .tr.is-offer .tr-card, .tr.is-done .tr-card { padding: 24px 24px 12px; text-align: center; transform-origin: 50% 0; }
 .tr.is-offer h2, .tr.is-done h2 { font-size: 24px; line-height: 32px; font-weight: 800; }
 .tr.is-offer .tr-card p { min-height: 44px; }
 .tr .tr-go { height: 48px; margin-top: 18px; font-size: 16px; }
-.tr.is-offer .tr-guide.is-here .tr-go { animation: tr-nudge 2.6s 1.4s ease-in-out infinite; }
-.tr.is-offer .tr-go:hover, .tr.is-offer .tr-go:active { animation: none; }
 .tr-go + .tr-skip { margin-top: 4px; }
 
 .tr-loop { display: flex; justify-content: space-between; margin: 18px 0 0; padding: 0; list-style: none; font-size: 12px; line-height: 16px; font-weight: 700; }
@@ -92,7 +89,6 @@
 @keyframes tr-draw { from { stroke-dashoffset: 1; } }
 @keyframes tr-press { 40% { transform: scale(.75); } }
 @keyframes tr-ring { 15%, 55% { transform: rotate(16deg); } 35%, 75% { transform: rotate(-16deg); } }
-@keyframes tr-nudge { 0%, 24%, 100% { transform: none; } 8% { transform: scale(1.035); } 16% { transform: scale(.99); } }
 
 @media (prefers-reduced-motion: reduce) {
   .tr, .tr *, .tr *::before { animation: none !important; transition: none !important; }

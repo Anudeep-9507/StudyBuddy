@@ -163,11 +163,11 @@ function RoomForm({
           {problem}
         </p>
       )}
-      <div className="rm-form-actions">
-        <Button type="submit" disabled={busy}>
+      <div className="rm-form-actions sb-sheet-actions">
+        <Button type="submit" className="sb-sheet-main" disabled={busy}>
           {submit}
         </Button>
-        <Button variant="ghost" onClick={onCancel}>
+        <Button variant="ghost" className="sb-sheet-cancel" onClick={onCancel}>
           Cancel
         </Button>
         {onDelete && (
@@ -201,11 +201,11 @@ function Invite({ code }: { code: string }) {
   return (
     <div className="rm-form">
       <p className="rm-code">{code}</p>
-      <div className="rm-form-actions">
-        <Button data-autofocus onClick={() => void copy("link")}>
+      <div className="rm-form-actions sb-sheet-actions">
+        <Button data-autofocus className="sb-sheet-main" onClick={() => void copy("link")}>
           {copied === "link" ? "Link copied" : "Copy link"}
         </Button>
-        <Button variant="soft" onClick={() => void copy("code")}>
+        <Button variant="soft" className="sb-sheet-main" onClick={() => void copy("code")}>
           {copied === "code" ? "Code copied" : "Copy code"}
         </Button>
       </div>
@@ -230,11 +230,11 @@ function CodeForm({ code, busy, onJoin, onCancel }: { code: string; busy: boolea
       }}
     >
       <Input label="Invite code" value={text} autoComplete="off" autoCapitalize="none" spellCheck={false} onChange={(e) => setText(e.target.value)} />
-      <div className="rm-form-actions">
-        <Button type="submit" disabled={busy || !clean}>
+      <div className="rm-form-actions sb-sheet-actions">
+        <Button type="submit" className="sb-sheet-main" disabled={busy || !clean}>
           Join room
         </Button>
-        <Button variant="ghost" onClick={onCancel}>
+        <Button variant="ghost" className="sb-sheet-cancel" onClick={onCancel}>
           Cancel
         </Button>
       </div>

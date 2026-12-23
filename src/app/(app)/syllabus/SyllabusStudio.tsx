@@ -1,15 +1,18 @@
 "use client";
 
-import { Check, ChevronDown, ChevronRight, FolderPlus, Plus, Search, Trash2 } from "lucide-react";
-import { useOptimistic, useState, useTransition, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { Check, ChevronDown, ChevronRight, FolderPlus, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { useEffect, useOptimistic, useRef, useState, useTransition, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { emitBuddy } from "@/components/buddy/buddyBus";
 import { useToaster } from "@/components/study-loop/Toaster";
 import { AddSubjectModal } from "@/components/syllabus/AddSubjectModal";
 import { Button, Dialog, EmptyState, Modal } from "@/components/ui";
+import { ClickWord } from "@/components/ui/ClickWord";
+import { cx } from "@/lib/cx";
+import { isPhone } from "@/lib/phone";
 import { relativeDay } from "@/lib/study-loop/dates";
 import { completeTopic, startTopic, undoCompleteTopic } from "@/lib/study-loop/server/actions";
 import type { SyllabusChapter, SyllabusSubject, SyllabusTopic, TopicProgress } from "@/lib/study-loop/server/syllabus";
-import { addSyllabusItem, deleteSyllabusItem, type ItemKind } from "@/lib/study-loop/server/syllabus-actions";
+import { addSyllabusItem, deleteSyllabusItem, renameSyllabusItem, type ItemKind } from "@/lib/study-loop/server/syllabus-actions";
 
 /** Subject colours, in order: brand, streak, sky, success (as in the design). */
 const COLORS = ["var(--primary)", "var(--streak)", "var(--sky)", "var(--success)"];
@@ -53,6 +56,9 @@ function chapterTitle(raw: string, n: number) {
   return /^ch(apter)?\.?\s*\d/i.test(title) ? title : `Ch ${n} · ${title}`;
 }
 
+/** A subject, chapter or topic being renamed or deleted. */
+type Item = { kind: ItemKind; id: string; name: string };
+
 const DELETE_BODY: Record<ItemKind, string> = {
   subject: "Its chapters, topics and revisions are deleted too. This can\u2019t be undone.",
   chapter: "Its topics and their revisions are deleted too. This can\u2019t be undone.",
@@ -75,7 +81,11 @@ export function SyllabusStudio({ subjects, today, belowSubjects }: {
   // Held until the refreshed syllabus is on screen, so a tick never falls back to its old state on the way.
   const [, startMarking] = useTransition();
   const [pending, setPending] = useOptimistic(NOTHING_PENDING, (now, next: Pending) => ({ ...now, ...next }));
-  const [deleting, setDeleting] = useState<{ kind: ItemKind; id: string; name: string } | null>(null);
+  /** Phones only: the delete buttons stay away until the student asks to edit. */
+  const [editing, setEditing] = useState(false);
+  const subjectList = useRef<HTMLDivElement>(null);
+  const [deleting, setDeleting] = useState<Item | null>(null);
+  const [renaming, setRenaming] = useState<Item | null>(null);
 
   // Apply optimistic progress before any counting, so bars move with the click.
   const view = subjects.map((s) => ({
@@ -89,6 +99,12 @@ export function SyllabusStudio({ subjects, today, belowSubjects }: {
   }));
   const activeIndex = Math.max(0, view.findIndex((s) => s.id === activeId));
   const active = view[activeIndex];
+
+  // On phones the subjects are a row that scrolls sideways, so a new pick has to come into view.
+  const shownId = active?.id;
+  useEffect(() => {
+    if (isPhone()) subjectList.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [shownId]);
 
   const overall = stats(view.flatMap((s) => s.chapters));
 
@@ -164,7 +180,7 @@ export function SyllabusStudio({ subjects, today, belowSubjects }: {
   const q = query.trim().toLowerCase();
 
   return (
-    <div className="sy">
+    <div className={cx("sy", editing && "is-editing")}>
       <div className="sy-head">
         <div className="sy-head-l">
           <h1 className="sy-title">Syllabus</h1>
@@ -185,7 +201,9 @@ export function SyllabusStudio({ subjects, today, belowSubjects }: {
           </div>
           <button type="button" className="sy-btn sy-btn-primary sy-btn-lg" onClick={() => setAddingSubject(true)}>
             <Plus aria-hidden="true" />
-            Add Subject
+            <span>
+              Add <span className="sy-add-word">Subject</span>
+            </span>
           </button>
         </div>
       </div>
@@ -199,7 +217,7 @@ export function SyllabusStudio({ subjects, today, belowSubjects }: {
             </div>
 
             {view.length > 0 && (
-              <div className="sy-subject-list">
+              <div ref={subjectList} className="sy-subject-list">
                 {view.map((s, i) => {
                   const st = stats(s.chapters);
                   return (
@@ -243,7 +261,7 @@ export function SyllabusStudio({ subjects, today, belowSubjects }: {
           {!active ? (
             <div className="sy-card sy-empty">
               <h2>Your syllabus will appear here</h2>
-              <p>Add a subject, then its chapters and topics. Click a topic circle as you start it and again when you&rsquo;ve mastered it. Add topics to revision from the Revision page.</p>
+              <p>Add a subject, then its chapters and topics. <ClickWord /> a topic circle as you start it and again when you&rsquo;ve mastered it. Add topics to revision from the Revision page.</p>
               <button type="button" className="sy-btn sy-btn-primary sy-btn-lg" onClick={() => setAddingSubject(true)}>
                 <Plus aria-hidden="true" />
                 Add Subject
@@ -258,6 +276,9 @@ export function SyllabusStudio({ subjects, today, belowSubjects }: {
                 onFilter={setFilter}
                 adding={addingChapter}
                 onAdding={setAddingChapter}
+                editing={editing}
+                onEditing={setEditing}
+                onRename={() => setRenaming({ kind: "subject", id: active.id, name: active.name })}
                 onDelete={() => setDeleting({ kind: "subject", id: active.id, name: active.name })}
               />
               {active.chapters.length === 0 ? (
@@ -301,6 +322,7 @@ export function SyllabusStudio({ subjects, today, belowSubjects }: {
                       expanded={isExpanded(c)}
                       onToggle={() => toggleChapter(c.id)}
                       onCycle={cycle}
+                      onRename={(kind, id, name) => setRenaming({ kind, id, name })}
                       onDelete={(kind, id, name) => setDeleting({ kind, id, name })}
                     />
                   );
@@ -319,6 +341,10 @@ export function SyllabusStudio({ subjects, today, belowSubjects }: {
           setAddingSubject(false);
         }}
       />
+
+      <Modal open={!!renaming} title={renaming ? `Rename this ${renaming.kind}` : ""} size="sm" onClose={() => setRenaming(null)}>
+        {renaming && <RenameForm item={renaming} onClose={() => setRenaming(null)} />}
+      </Modal>
 
       <Dialog
         open={!!deleting}
@@ -341,6 +367,9 @@ function ActiveSubject({
   onFilter,
   adding,
   onAdding,
+  editing,
+  onEditing,
+  onRename,
   onDelete,
 }: {
   subject: SyllabusSubject;
@@ -349,6 +378,9 @@ function ActiveSubject({
   onFilter: (f: Filter) => void;
   adding: boolean;
   onAdding: (open: boolean) => void;
+  editing: boolean;
+  onEditing: (editing: boolean) => void;
+  onRename: () => void;
   onDelete: () => void;
 }) {
   const st = stats(subject.chapters);
@@ -381,6 +413,12 @@ function ActiveSubject({
           </p>
         </div>
         <div className="sy-active-actions">
+          <button type="button" className="sy-btn sy-btn-quiet sy-edit" aria-pressed={editing} onClick={() => onEditing(!editing)}>
+            {editing ? "Done" : "Edit"}
+          </button>
+          <button type="button" className="sy-trash sy-rename" aria-label={`Rename ${subject.name}`} aria-haspopup="dialog" onClick={onRename}>
+            <Pencil aria-hidden="true" />
+          </button>
           <button type="button" className="sy-trash" aria-label={`Delete ${subject.name}`} onClick={onDelete}>
             <Trash2 aria-hidden="true" />
           </button>
@@ -411,7 +449,7 @@ function ActiveSubject({
             </button>
           ))}
         </div>
-        <span className="sy-hint">Click a topic circle to update progress</span>
+        <span className="sy-hint"><ClickWord /> a topic circle to update progress</span>
       </div>
 
       <Modal
@@ -442,11 +480,11 @@ function ActiveSubject({
               {error}
             </p>
           )}
-          <div className="sy-modal-actions">
-            <button type="button" className="sy-btn sy-btn-quiet" onClick={() => onAdding(false)}>
+          <div className="sy-modal-actions sb-sheet-actions">
+            <button type="button" className="sy-btn sy-btn-quiet sb-sheet-cancel" onClick={() => onAdding(false)}>
               Cancel
             </button>
-            <button type="submit" className="sy-btn sy-btn-primary sy-btn-sm" style={{ padding: "0 16px" }} disabled={saving}>
+            <button type="submit" className="sb-sheet-main sy-btn sy-btn-primary sy-btn-sm" style={{ padding: "0 16px" }} disabled={saving}>
               {saving ? "Saving\u2026" : "Save Chapter"}
             </button>
           </div>
@@ -462,6 +500,7 @@ function ChapterCard({
   expanded,
   onToggle,
   onCycle,
+  onRename,
   onDelete,
 }: {
   chapter: SyllabusChapter;
@@ -469,6 +508,7 @@ function ChapterCard({
   expanded: boolean;
   onToggle: () => void;
   onCycle: (t: SyllabusTopic) => void;
+  onRename: (kind: ItemKind, id: string, name: string) => void;
   onDelete: (kind: ItemKind, id: string, name: string) => void;
 }) {
   const done = chapter.topics.filter((t) => t.progress === "done").length;
@@ -494,6 +534,18 @@ function ChapterCard({
         <span className="sy-topic-side">
           <button
             type="button"
+            className="sy-trash sy-rename"
+            aria-label={`Rename ${chapter.name}`}
+            aria-haspopup="dialog"
+            onClick={(e) => {
+              e.stopPropagation();
+              onRename("chapter", chapter.id, chapter.name);
+            }}
+          >
+            <Pencil aria-hidden="true" />
+          </button>
+          <button
+            type="button"
             className="sy-trash"
             aria-label={`Delete ${chapter.name}`}
             onClick={(e) => {
@@ -516,9 +568,9 @@ function ChapterCard({
           ) : (
             topics.map((t) => (
               <div key={t.id} style={{ display: "contents" }}>
-                <TopicRow topic={t} onCycle={onCycle} onDelete={onDelete} />
+                <TopicRow topic={t} onCycle={onCycle} onRename={onRename} onDelete={onDelete} />
                 {t.subtopics.map((s) => (
-                  <TopicRow key={s.id} topic={s} sub onCycle={onCycle} onDelete={onDelete} />
+                  <TopicRow key={s.id} topic={s} sub onCycle={onCycle} onRename={onRename} onDelete={onDelete} />
                 ))}
               </div>
             ))
@@ -540,11 +592,13 @@ function TopicRow({
   topic,
   sub,
   onCycle,
+  onRename,
   onDelete,
 }: {
   topic: SyllabusTopic;
   sub?: boolean;
   onCycle: (t: SyllabusTopic) => void;
+  onRename: (kind: ItemKind, id: string, name: string) => void;
   onDelete: (kind: ItemKind, id: string, name: string) => void;
 }) {
   const tag = topic.revisionDue ? "Needs review" : topic.planTag;
@@ -573,11 +627,54 @@ function TopicRow({
         ) : (
           tag && <span className="sy-badge sy-badge-tag">{tag}</span>
         )}
+        <button type="button" className="sy-trash sy-rename" aria-label={`Rename ${topic.name}`} aria-haspopup="dialog" onClick={() => onRename("topic", topic.id, topic.name)}>
+          <Pencil aria-hidden="true" />
+        </button>
         <button type="button" className="sy-trash" aria-label={`Remove ${topic.name}`} onClick={() => onDelete("topic", topic.id, topic.name)}>
           <Trash2 aria-hidden="true" />
         </button>
       </div>
     </div>
+  );
+}
+
+const NAME_LIMIT: Record<ItemKind, number> = { subject: 80, chapter: 120, topic: 160 };
+
+function RenameForm({ item, onClose }: { item: Item; onClose: () => void }) {
+  const toaster = useToaster();
+  const [name, setName] = useState(item.name);
+  const [error, setError] = useState<string>();
+  const [saving, setSaving] = useState(false);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (name.trim() === item.name) return onClose();
+    setSaving(true);
+    const res = await renameSyllabusItem(item.kind, item.id, name);
+    setSaving(false);
+    if (!res.ok) return setError(res.error);
+    toaster.show({ tone: "success", title: `Renamed to ${name.trim()}.` });
+    onClose();
+  };
+  return (
+    <form className="sy-modal-form" onSubmit={submit}>
+      <label className="sy-modal-field">
+        <span className="sy-new-label">Name</span>
+        <input className="sy-field" type="text" required maxLength={NAME_LIMIT[item.kind]} value={name} onChange={(e) => setName(e.target.value)} />
+      </label>
+      {error && (
+        <p className="sy-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="sy-modal-actions sb-sheet-actions">
+        <button type="button" className="sy-btn sy-btn-quiet sb-sheet-cancel" onClick={onClose}>
+          Cancel
+        </button>
+        <button type="submit" className="sy-btn sy-btn-primary sy-btn-sm sb-sheet-main" style={{ padding: "0 16px" }} disabled={saving}>
+          {saving ? "Saving\u2026" : "Save name"}
+        </button>
+      </div>
+    </form>
   );
 }
 

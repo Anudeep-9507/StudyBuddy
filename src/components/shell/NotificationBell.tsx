@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { useSheetDrag } from "@/lib/phone";
 import { markNotices, useNotificationPermission, useReadNotices } from "@/lib/preferences/notices";
 import { readSettings, useSettings } from "@/lib/preferences/settings";
 import { everySecond, notify } from "@/lib/study-loop/alarm";
@@ -27,7 +28,9 @@ export function NotificationBell({ data }: { data: NoticeData }) {
   const [fresh, setFresh] = useState<string[]>([]);
   const wrap = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLElement>(null);
   const panelId = useId();
+  const drag = useSheetDrag(panel, () => setOpen(false));
 
   useEffect(() => serverClock.sync(data.serverNow), [data.serverNow]);
 
@@ -88,9 +91,12 @@ export function NotificationBell({ data }: { data: NoticeData }) {
         <Icon name="bell" size={20} />
         {unread.length > 0 && <span className="sb-bell-dot" aria-hidden="true" />}
       </button>
+      {open && <div className="sb-notice-scrim" aria-hidden="true" onClick={() => setOpen(false)} />}
       {open && (
-        <section id={panelId} className="sb-notice-panel" aria-label="Notifications">
-          <h2 className="sb-notice-heading">Notifications</h2>
+        <section ref={panel} id={panelId} className="sb-notice-panel" aria-label="Notifications">
+          <h2 className="sb-notice-heading" {...drag}>
+            Notifications
+          </h2>
           {notices.length ? (
             <ul className="sb-notice-list">
               {notices.map((n) => (

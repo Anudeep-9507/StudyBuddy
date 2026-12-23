@@ -66,14 +66,6 @@ export function weekdayShort(d: ISODate): string {
   return new Date(toUTC(d)).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" });
 }
 
-/** "Saturday, 19 December", the Today eyebrow. */
-export function longDate(d: ISODate): string {
-  const date = new Date(toUTC(d));
-  const weekday = date.toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
-  const dayMonth = date.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
-  return `${weekday}, ${dayMonth}`;
-}
-
 export type Period = "AM" | "PM";
 
 /** A time on the 12-hour clock: 12 AM is midnight, 12 PM is noon. */

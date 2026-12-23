@@ -21,10 +21,31 @@ interface StoredRoutine {
   filledThrough: ISODate;
 }
 
+/** The routine. A subject or topic deleted since is dropped from its blocks, as the database does for the slots themselves. */
 export async function loadRoutine(supabase: Client): Promise<StoredRoutine | null> {
   const { data, error } = await supabase.from("routines").select("blocks, starts_on, filled_through").maybeSingle();
   if (error) throw new Error(error.message);
-  return data && { blocks: data.blocks as unknown as DailyBlock[], startsOn: data.starts_on as ISODate, filledThrough: data.filled_through as ISODate };
+  if (!data) return null;
+  const blocks = data.blocks as unknown as DailyBlock[];
+  const [subjects, topics] = await Promise.all([
+    existing(supabase, "subjects", blocks.map((b) => b.subject_id)),
+    existing(supabase, "topics", blocks.map((b) => b.topic_id)),
+  ]);
+  const kept = blocks.map((b) => ({
+    ...b,
+    subject_id: b.subject_id && subjects.has(b.subject_id) ? b.subject_id : null,
+    topic_id: b.topic_id && topics.has(b.topic_id) ? b.topic_id : null,
+  }));
+  return { blocks: kept, startsOn: data.starts_on as ISODate, filledThrough: data.filled_through as ISODate };
+}
+
+/** Which of these ids are still in the table. */
+async function existing(supabase: Client, table: "subjects" | "topics", ids: (string | null | undefined)[]): Promise<Set<string>> {
+  const wanted = [...new Set(ids.filter((id) => id != null))];
+  if (!wanted.length) return new Set();
+  const { data, error } = await supabase.from(table).select("id").in("id", wanted);
+  if (error) throw new Error(error.message);
+  return new Set(data.map((r) => r.id));
 }
 
 /** Which block of the routine a slot stands for, or -1. */
@@ -55,6 +76,25 @@ async function daysAfter(supabase: Client, day: ISODate) {
   const byDay = new Map<string, typeof data>();
   for (const s of data) if (s.plan_date) byDay.set(s.plan_date, [...(byDay.get(s.plan_date) ?? []), s]);
   return byDay;
+}
+
+/**
+ * Renaming a subject or topic renames the slots called after it, too: the planned ones from today on and the daily
+ * routine. A slot with a name of its own keeps it.
+ */
+export async function renameSlots(supabase: Client, column: "subject_id" | "topic_id", id: string, from: string, to: string, today: ISODate) {
+  const { error } = await supabase
+    .from("plan_items")
+    .update({ title: to })
+    .eq(column, id)
+    .eq("title", from)
+    .eq("status", "planned")
+    .gte("plan_date", today);
+  if (error) throw new Error(error.message);
+  const routine = await loadRoutine(supabase);
+  if (!routine?.blocks.some((b) => b[column] === id && b.title === from)) return;
+  const blocks = routine.blocks.map((b) => (b[column] === id && b.title === from ? { ...b, title: to } : b));
+  await saveRoutine(supabase, blocks, routine.startsOn, routine.filledThrough);
 }
 
 /**

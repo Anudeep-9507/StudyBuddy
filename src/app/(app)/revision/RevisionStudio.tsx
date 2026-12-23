@@ -5,12 +5,14 @@ import Link from "next/link";
 import { useOptimistic, useState, useTransition } from "react";
 import { emitBuddy } from "@/components/buddy/buddyBus";
 import { useToaster } from "@/components/study-loop/Toaster";
-import { Button, Dialog, EmptyState, Modal } from "@/components/ui";
+import { RevisionCheck } from "@/components/study-loop/RevisionCheck";
+import { Button, EmptyState, Modal } from "@/components/ui";
 import { cx } from "@/lib/cx";
 import {
   dueCount,
   filterRows,
   ladderCaption,
+  nextAfterToday,
   nextRepLabel,
   repAction,
   shortDate,
@@ -64,6 +66,13 @@ export function RevisionStudio({ data, prefill }: { data: RevisionTableData; pre
   const askRep = (row: RevisionRow, round: number, cell: Element) => {
     const action = repAction(row.reps, round);
     if (action) setAsking({ row, round, done: action === "complete", cell });
+  };
+
+  /** When the topic comes back once this rep is ticked, or null after its last one. */
+  const nextOn = ({ row, round }: RepAsk) => {
+    const rep = row.reps.find((r) => r.round === round);
+    const next = row.reps.find((r) => r.round === round + 1);
+    return rep && next ? nextAfterToday(rep.dueOn, next.dueOn, data.today) : null;
   };
 
   const toggleRep = ({ row, round, done, cell }: RepAsk) => {
@@ -264,15 +273,19 @@ export function RevisionStudio({ data, prefill }: { data: RevisionTableData; pre
         </div>
       </section>
 
-      <Dialog
-        open={!!asking}
-        title={asking ? `Mark the ${ordinal(asking.round)} revision of ${asking.row.topic} as ${asking.done ? "done" : "not done"}?` : ""}
-        body={asking?.done ? "It counts as revised today." : "It goes back to being due."}
-        cancelLabel={asking?.done ? "Not yet" : "Keep it done"}
-        confirmLabel={asking?.done ? "Mark as done" : "Mark as not done"}
-        onCancel={() => setAsking(null)}
-        onConfirm={() => asking && toggleRep(asking)}
-      />
+      {asking && (
+        <RevisionCheck
+          topic={asking.row.topic}
+          subject={asking.row.subject}
+          round={asking.round}
+          rounds={asking.row.reps.length}
+          undo={!asking.done}
+          nextOn={nextOn(asking)}
+          today={data.today}
+          onCancel={() => setAsking(null)}
+          onConfirm={() => toggleRep(asking)}
+        />
+      )}
     </div>
   );
 }

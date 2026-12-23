@@ -4,10 +4,12 @@ import { Suspense } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { loadNoticeData } from "@/lib/study-loop/server/notices";
 import { loadSharedFocus } from "@/lib/study-loop/server/queries";
+import { sessionAbout } from "@/lib/study-loop/session";
 import { loadShellStats } from "@/lib/study-loop/server/shell";
 import { loadSeat } from "@/lib/rooms/server/queries";
 import { FocusSync } from "./FocusSync";
 import { MainNav } from "./MainNav";
+import { MobileTitle } from "./MobileTitle";
 import { NotificationBell } from "./NotificationBell";
 import { RoomSync } from "./RoomSync";
 import { StreakFlame } from "./StreakFlame";
@@ -17,6 +19,7 @@ import { ViewerAvatar } from "./ViewerAvatar";
 /**
  * Studio top bar: logo on the left, the centred pill tabs (Revision and Calendar grouped), then the streak
  * pill, theme switch, notifications and the student's avatar. A white bar floating on the canvas, all four corners round.
+ * On phones it is an app bar that stays at the top (mobile.css): the screen's name, the streak, the bell and the avatar.
  */
 export function TopBar() {
   return (
@@ -26,6 +29,7 @@ export function TopBar() {
           <Image src="/brand/studybuddy-icon.png" alt="" width={32} height={32} priority />
           StudyBuddy
         </Link>
+        <MobileTitle />
         <MainNav />
         <div className="sb-topbar-end">
           <Suspense fallback={null}>
@@ -58,7 +62,8 @@ async function StreakPill() {
   return (
     <span className="sb-streak-pill">
       <StreakFlame />
-      {streak}-day streak
+      {streak}
+      <span className="sb-streak-words">-day streak</span>
     </span>
   );
 }
@@ -66,7 +71,7 @@ async function StreakPill() {
 /** The open focus session, so every screen knows when focus is running (Buddy stays strict off Today too). */
 async function FocusSeed() {
   const { open, serverNow } = await loadSharedFocus();
-  return <FocusSync focus={open && { id: open.id, timer: open.timer, topic: open.topic }} serverNow={serverNow} />;
+  return <FocusSync focus={open && { id: open.id, timer: open.timer, topic: sessionAbout(open) }} serverNow={serverNow} />;
 }
 
 /** The study room the student sits in, so they stay in it on every screen. */

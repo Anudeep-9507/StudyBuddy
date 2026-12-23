@@ -4,15 +4,16 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { actionMs, Buddy, type BuddyAction, type BuddyMood } from "@/components/buddy/Buddy";
+import { isBuddyAloft, landBuddy, liftBuddy, spotOf } from "@/components/buddy/flight";
 import { Confetti } from "@/components/buddy/Confetti";
 import { useReducedMotion } from "@/components/buddy/useReducedMotion";
 import { Button } from "@/components/ui";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { closeBuddySounds, muteBuddy, playFinish, playFly, playHello, playStop, playTap, playVoice, useBuddyMuted } from "@/lib/buddy-sounds";
 import { cx } from "@/lib/cx";
 import { useRingingBreak } from "@/lib/study-loop/break-alarm";
 import { placeTour, scrollFor, type Box } from "@/lib/tour/place";
-import { closeTourSound, muteTour, playFinish, playFly, playHello, playStop, playTap, tourMuted } from "@/lib/tour/sounds";
-import { moveTour, startTour, stopTour, type TourState } from "@/lib/tour/state";
+import { isTouring, moveTour, startTour, stopTour, type TourState } from "@/lib/tour/state";
 import { STOPS } from "@/lib/tour/stops";
 import { Sketch } from "./Sketch";
 import "./tour.css";
@@ -73,6 +74,8 @@ export function TourStage({ tour }: { tour: TourState }) {
   const pet = useRef<HTMLDivElement>(null);
   const light = useRef<HTMLDivElement>(null);
   const aim = useRef<Aim>(null);
+  /** Where he was last seen, so he can fly from there when the tour ends. */
+  const spot = useRef<ReturnType<typeof spotOf> | null>(null);
 
   const scene = `${phase}-${step}`;
   /** The scene Buddy has arrived at. Until it is the current one he is on his way and the card is away. */
@@ -82,7 +85,7 @@ export function TourStage({ tour }: { tour: TourState }) {
   const [action, setAction] = useState<BuddyAction | null>(null);
   /** The pointer is on Skip, and Buddy minds. */
   const [leaving, setLeaving] = useState(false);
-  const [muted, setMuted] = useState(tourMuted);
+  const muted = useBuddyMuted();
 
   const stop = STOPS[step];
   const big = phase !== "run";
@@ -95,11 +98,20 @@ export function TourStage({ tour }: { tour: TourState }) {
       if (phase !== "run") {
         aim.current = null;
         if (phase === "done" && window.location.pathname !== "/today") router.push("/today");
-        await wait(phase === "offer" ? 900 : 350);
+        // Straight from the questions he is still in the air, and comes down on this card.
+        const flownIn = phase === "offer" && isBuddyAloft();
+        await wait(flownIn ? 450 : phase === "offer" ? 900 : 350);
+        if (!live) return;
+        if (flownIn) {
+          window.scrollTo({ top: 0, behavior: "instant" });
+          await landBuddy(() => pet.current?.querySelector(".bd"));
+        }
         if (!live) return;
         setArrived(scene);
-        if (phase === "offer") playHello();
-        else playFinish();
+        if (phase === "offer") {
+          playHello();
+          playVoice("Got one minute?", "happy", 0.5);
+        } else playFinish();
         return;
       }
       playFly();
@@ -128,6 +140,7 @@ export function TourStage({ tour }: { tour: TourState }) {
       if (!live) return;
       setArrived(scene);
       playStop(step);
+      playVoice(stop.title, stop.mood, 0.4);
     };
     void go();
     return () => {
@@ -172,6 +185,7 @@ export function TourStage({ tour }: { tour: TourState }) {
         l.style.width = "0";
         l.style.height = "0";
       }
+      spot.current = spotOf(p.querySelector(".bd") ?? p);
       if (at.buddy !== end) {
         end = at.buddy;
         setFacing(end);
@@ -218,7 +232,13 @@ export function TourStage({ tour }: { tour: TourState }) {
       if (app) app.inert = false;
       el?.removeEventListener("wheel", still);
       window.removeEventListener("popstate", stopTour);
-      closeTourSound();
+      // Back to his perch on the page, once the page has picked one for him.
+      if (spot.current && !isTouring()) {
+        liftBuddy(spot.current);
+        void wait(420)
+          .then(() => landBuddy(() => document.querySelector(".bd-roamer .bd-pet .bd")))
+          .then(closeBuddySounds);
+      }
       document.querySelector<HTMLElement>("#main")?.focus({ preventScroll: true });
     };
   }, []);
@@ -250,7 +270,11 @@ export function TourStage({ tour }: { tour: TourState }) {
   /* ---------- Drawing ---------- */
 
   const flying = !here && phase === "run";
-  const mindSkip = { onPointerEnter: () => setLeaving(true), onPointerLeave: () => setLeaving(false), onFocus: () => setLeaving(true), onBlur: () => setLeaving(false) };
+  const mind = () => {
+    if (!leaving) playVoice("Aw, sure?", "sad", 0);
+    setLeaving(true);
+  };
+  const mindSkip = { onPointerEnter: mind, onPointerLeave: () => setLeaving(false), onFocus: mind, onBlur: () => setLeaving(false) };
 
   return createPortal(
     <div ref={root} className={cx("tr", `is-${phase}`)}>
@@ -273,7 +297,7 @@ export function TourStage({ tour }: { tour: TourState }) {
             <>
               <h2 id="tour-title">Got one minute?</h2>
               <p id="tour-text">{leaving ? "Aw, sure? It\u2019s only a minute." : "Let me show you how StudyBuddy gets you to your goal."}</p>
-              <Button data-primary fullWidth className="tr-go" onClick={() => startTour("welcome")}>
+              <Button data-primary fullWidth className="tr-go sb-next" onClick={() => startTour("welcome")}>
                 Take the 1-minute tour
               </Button>
               <button type="button" className="tr-skip" onClick={stopTour} {...mindSkip}>
@@ -291,12 +315,9 @@ export function TourStage({ tour }: { tour: TourState }) {
                 </div>
                 <button
                   type="button"
-                  className="tr-sound"
+                  className="sb-sound"
                   aria-label={muted ? "Turn tour sounds on" : "Turn tour sounds off"}
-                  onClick={() => {
-                    muteTour(!muted);
-                    setMuted(!muted);
-                  }}
+                  onClick={() => muteBuddy(!muted)}
                 >
                   <Icon name={muted ? "sound-off" : "sound"} size={16} />
                 </button>
@@ -313,7 +334,7 @@ export function TourStage({ tour }: { tour: TourState }) {
                     Back
                   </Button>
                 )}
-                <Button data-primary onClick={() => moveTour(1)}>
+                <Button data-primary className="sb-next" onClick={() => moveTour(1)}>
                   {step === STOPS.length - 1 ? "Finish" : "Next"}
                 </Button>
               </div>
@@ -336,7 +357,7 @@ export function TourStage({ tour }: { tour: TourState }) {
               <Button
                 data-primary
                 fullWidth
-                className="tr-go"
+                className="tr-go sb-next"
                 onClick={() => {
                   stopTour();
                   void openSlotForm();

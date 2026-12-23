@@ -1,8 +1,12 @@
 "use server";
 
 import { refresh, revalidatePath } from "next/cache";
+import { getViewer } from "@/lib/auth/viewer";
 import { createClient } from "@/lib/supabase/server";
+import { localDate } from "../dates";
 import type { ActionResult } from "./actions";
+import { renameSlots } from "./daily-slot";
+import { placeSubject } from "./subjects";
 
 /** Adds to, renames and deletes from the syllabus tree. Names are trimmed; the database also checks length. */
 export type AddKind = "subject" | "chapter" | "topic" | "subtopic";
@@ -31,10 +35,9 @@ export async function addSyllabusItem(kind: AddKind, rawName: string, parentId?:
   if ("error" in clean) return { ok: false, error: clean.error };
   const { name } = clean;
   const supabase = await createClient();
+  if (kind === "subject") return addSubject(name, "");
   let res;
-  if (kind === "subject") {
-    res = await supabase.from("subjects").insert({ name }).select("id").single();
-  } else if (kind === "chapter") {
+  if (kind === "chapter") {
     res = await supabase.from("chapters").insert({ name, subject_id: parentId as string }).select("id").single();
   } else if (kind === "topic") {
     res = await supabase.from("topics").insert({ name, chapter_id: parentId as string }).select("id").single();
@@ -59,9 +62,12 @@ export async function addSubject(rawName: string, rawExam: string): Promise<Acti
   const exam = rawExam.trim();
   if (exam.length > 60) return { ok: false, error: "Keep the exam line under 60 characters." };
   const supabase = await createClient();
+  const place = await placeSubject(supabase, clean.name);
+  if (!place) return { ok: false, error: SAVE_FAILED };
+  if (place.taken) return { ok: false, error: `You already have ${place.taken.name}.` };
   const res = await supabase
     .from("subjects")
-    .insert({ name: clean.name, exam_label: exam || null })
+    .insert({ name: clean.name, exam_label: exam || null, position: place.position })
     .select("id")
     .single();
   if (res.error || !res.data) return { ok: false, error: SAVE_FAILED };
@@ -72,9 +78,24 @@ export async function addSubject(rawName: string, rawExam: string): Promise<Acti
 export async function renameSyllabusItem(kind: ItemKind, id: string, rawName: string): Promise<ActionResult<object>> {
   const clean = cleanName(kind, rawName);
   if ("error" in clean) return { ok: false, error: clean.error };
-  const supabase = await createClient();
+  const [supabase, viewer] = await Promise.all([createClient(), getViewer()]);
+  if (kind === "subject") {
+    const place = await placeSubject(supabase, clean.name, id);
+    if (!place) return { ok: false, error: SAVE_FAILED };
+    if (place.taken) return { ok: false, error: `You already have ${place.taken.name}.` };
+  }
+  const old = await supabase.from(TABLE[kind]).select("name").eq("id", id).maybeSingle();
+  if (old.error) return { ok: false, error: SAVE_FAILED };
+  if (!old.data) return { ok: false, error: `That ${kind} no longer exists. Refresh and try again.` };
   const { error } = await supabase.from(TABLE[kind]).update({ name: clean.name }).eq("id", id);
   if (error) return { ok: false, error: SAVE_FAILED };
+  if (kind !== "chapter") {
+    try {
+      await renameSlots(supabase, `${kind}_id`, id, old.data.name, clean.name, localDate(new Date(), viewer.timezone || "UTC"));
+    } catch (err) {
+      console.warn("renaming its slots failed:", err);
+    }
+  }
   refreshStudy();
   return { ok: true };
 }

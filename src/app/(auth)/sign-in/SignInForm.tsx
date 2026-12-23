@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { Input } from "@/components/ui";
 import { sendSignInLink, signIn, type AuthFormState } from "../actions";
-import { EmailSent, FormError, SubmitButton } from "../FormBits";
+import { EmailSent, FormError, submitKeeping, SubmitButton } from "../FormBits";
 
 const LINK_ERRORS: Record<string, string> = {
   link: "That link has expired or was already used. Sign in below or ask for a new link.",
@@ -17,8 +17,10 @@ export function SignInForm({ next, error }: { next?: string; error?: string }) {
   const [last, setLast] = useState<"password" | "link" | null>(null);
   const [dismissedSent, setDismissedSent] = useState<string | null>(null);
 
-  const state = last === "link" ? linkState : last === "password" ? pwState : {};
-  if (linkState.sentTo && last === "link" && dismissedSent !== linkState.sentTo) {
+  // A form sent before the scripts loaded comes back as a new page, with its answer but without `last`.
+  const answered = last ?? (pwState.email !== undefined ? "password" : linkState.email !== undefined || linkState.sentTo ? "link" : null);
+  const state = answered === "link" ? linkState : answered === "password" ? pwState : {};
+  if (linkState.sentTo && answered === "link" && dismissedSent !== linkState.sentTo) {
     return (
       <EmailSent
         email={linkState.sentTo}
@@ -28,10 +30,18 @@ export function SignInForm({ next, error }: { next?: string; error?: string }) {
     );
   }
 
-  const formError = state.error ?? (last === null && error ? LINK_ERRORS[error] : undefined);
+  const formError = state.error ?? (answered === null && error ? LINK_ERRORS[error] : undefined);
 
   return (
-    <form action={pwAction} className="sb-auth-form" noValidate>
+    <form
+      action={pwAction}
+      onSubmit={(e) => {
+        const by = (e.nativeEvent as SubmitEvent).submitter;
+        submitKeeping(e, by?.hasAttribute("data-link") ? linkAction : pwAction);
+      }}
+      className="sb-auth-form"
+      noValidate
+    >
       {next && <input type="hidden" name="next" value={next} />}
       <Input
         label="Email"
@@ -49,7 +59,7 @@ export function SignInForm({ next, error }: { next?: string; error?: string }) {
           name="password"
           type="password"
           autoComplete="current-password"
-          error={last === "password" ? state.fieldErrors?.password : undefined}
+          error={answered === "password" ? state.fieldErrors?.password : undefined}
         />
         <Link className="sb-link sb-auth-aside" href="/forgot-password">
           Forgot password?
@@ -64,6 +74,7 @@ export function SignInForm({ next, error }: { next?: string; error?: string }) {
       </p>
       <SubmitButton
         variant="soft"
+        data-link=""
         formAction={linkAction}
         pendingLabel="Sending link…"
         active={last === "link"}

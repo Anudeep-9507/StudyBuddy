@@ -8,12 +8,13 @@ import { RoamingBuddy } from "@/components/shell/RoamingBuddy";
 import { listenTimerCues } from "@/components/shell/TimerAlarm";
 import { useToaster } from "@/components/study-loop/Toaster";
 import { Button, Dialog, Icon, Modal } from "@/components/ui";
+import { ClickWord } from "@/components/ui/ClickWord";
 import { formatClock, formatMinutes } from "@/lib/format";
 import { askForNotifications, everySecond } from "@/lib/study-loop/alarm";
 import { answerBreakAlarm, timerKey, useLastBreakAlarm } from "@/lib/study-loop/break-alarm";
 import { serverClock, useServerClock } from "@/lib/study-loop/clock";
 import { publishFocus } from "@/lib/study-loop/focus-store";
-import { clockTime, relativeDay } from "@/lib/study-loop/dates";
+import { clockTime, localDate, relativeDay } from "@/lib/study-loop/dates";
 import type { TimerCue } from "@/lib/study-loop/notices";
 import { playSlotDone } from "@/lib/study-loop/slot-done";
 import { takeTimerControl } from "@/lib/study-loop/timer-control";
@@ -26,7 +27,7 @@ import {
 } from "@/lib/study-loop/server/actions";
 import { setTodayGoal } from "@/lib/study-loop/server/plan-actions";
 import type { TodayData } from "@/lib/study-loop/server/queries";
-import type { OpenSession } from "@/lib/study-loop/session";
+import { sessionAbout, type OpenSession } from "@/lib/study-loop/session";
 import {
   BREAK_MINUTES,
   LONG_BREAK_MINUTES,
@@ -45,11 +46,12 @@ import {
   techniqueLabel,
   type TimerChange,
 } from "@/lib/study-loop/timer";
-import type { DaySummary } from "@/lib/study-loop/today";
+import type { AgendaEntry, DaySummary } from "@/lib/study-loop/today";
 import { FocusSetup, type FocusSetupValue } from "./FocusSetup";
 import { GoalForm, type GoalScope } from "./GoalForm";
 import { LiveRoom } from "./LiveRoom";
 import { Schedule, type OpenRequest } from "./Schedule";
+import { SlotSteps } from "./SlotSteps";
 import "./today-studio.css";
 import "./plan-forms.css";
 
@@ -102,7 +104,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
   const clock = tick ?? data.serverNow;
   const view = session ? computeTimer(session.timer, clock) : null;
   /** What the session is about: its topic, or the name of its slot. */
-  const sessionTopic = session ? (session.topic ?? data.agenda.find((a) => a.id === session.planItemId)?.title ?? null) : null;
+  const sessionTopic = session ? sessionAbout(session) : null;
   // Other screens follow this session, so Buddy stays strict there and the alarm still rings.
   useEffect(() => publishFocus(session ? { id: session.id, timer: session.timer, topic: sessionTopic } : null), [session, sessionTopic]);
 
@@ -171,7 +173,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
     setSession(null);
     // A slot that ends with a break has the break's alarm instead.
     if (res.slotDone && ended.timer.segments.at(-1)?.kind === "focus") playSlotDone(ended.id);
-    const minutes = Math.round(res.focusSeconds / 60);
+    const minutes = Math.floor(res.focusSeconds / 60);
     emit("session-done", minutes ? `Session done. ${formatMinutes(minutes)} logged.` : undefined);
     if (res.unfinished) {
       toaster.show({
@@ -338,7 +340,9 @@ export function TodayStudio({ data }: { data: TodayData }) {
   const setupValue: FocusSetupValue = { subjectId: session?.subjectId ?? null, topicId: session?.topicId ?? null };
   /** Nothing is running and nothing is left to run. */
   const noSlots = !session && !nextSlot;
-  const doneMinutes = day.doneMinutes + (view ? Math.floor(view.focusSeconds / 60) : 0);
+  // A session counts for the day it started on, so one running past midnight is yesterday's.
+  const countsToday = !!session && localDate(new Date(session.timer.startedAt), data.timeZone) === data.today;
+  const doneMinutes = day.doneMinutes + (view && countsToday ? Math.floor(view.focusSeconds / 60) : 0);
 
   // Timer face.
   const subject = session ? session.subject : (nextSlot?.planItem.subject ?? null);
@@ -382,7 +386,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
   const slotLabel = noSlots ? (agenda.length ? "No slots left today" : "No slots today") : agenda.length && slotIndex >= 0 ? `Slot ${slotIndex + 1} of ${agenda.length}` : technique;
 
   return (
-    <main id="main" className="st-main st-today">
+    <main id="main" className={`st-main st-today${session ? " is-running" : ""}`}>
       {/* While focus runs his post is beside the timer's buttons; otherwise the timer card's top edge. */}
       <RoamingBuddy
         mood={view?.status === "running" && view.mode === "focus" ? "focused" : "idle"}
@@ -396,8 +400,13 @@ export function TodayStudio({ data }: { data: TodayData }) {
           goalMinutes={day.goalMinutes}
           doneMinutes={doneMinutes}
           status={doneMinutes >= day.goalMinutes && day.goalMinutes > 0 ? "done" : day.status}
-          inProgress={!!session}
           noSlots={noSlots}
+          state={!session ? null : onBreak ? "break" : "focus"}
+          agenda={agenda}
+          runningId={session?.planItemId ?? null}
+          onBreak={onBreak}
+          slotSeconds={{ done: view?.focusSeconds ?? 0, planned: session ? plannedFocusSeconds(session.timer.segments) : 0 }}
+          onOpenSlot={(slotId) => setRequest({ slotId })}
           onStart={() => {
             if (!busy) void startNext();
           }}
@@ -466,7 +475,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
                       {!sounding && topic && !breakOnly && <span className="st-ring-topic">{onBreak && canResume ? `Next: ${topic}` : topic}</span>}
                     </>
                   )}
-                  {sounding && <span className="st-ring-mute">Click to mute</span>}
+                  {sounding && <span className="st-ring-mute"><ClickWord /> to mute</span>}
                 </div>
               </div>
 
@@ -661,8 +670,13 @@ function GoalCard({
   goalMinutes,
   doneMinutes,
   status,
-  inProgress,
   noSlots,
+  state,
+  agenda,
+  runningId,
+  onBreak,
+  slotSeconds,
+  onOpenSlot,
   onStart,
 }: {
   /** Set already, so it can't change until tomorrow. */
@@ -670,9 +684,17 @@ function GoalCard({
   goalMinutes: number;
   doneMinutes: number;
   status: DaySummary["status"];
-  inProgress: boolean;
   /** Nothing left to start, so the button adds a slot instead. */
   noSlots: boolean;
+  /** What the timer is doing, or null when it is free to start the next slot. */
+  state: "focus" | "break" | null;
+  agenda: AgendaEntry[];
+  /** The slot the timer is running. */
+  runningId: string | null;
+  onBreak: boolean;
+  /** Focus time of the running slot so far, and its whole length. */
+  slotSeconds: { done: number; planned: number };
+  onOpenSlot: (id: string) => void;
   onStart: () => void;
 }) {
   const toaster = useToaster();
@@ -698,10 +720,7 @@ function GoalCard({
   const goal = Math.max(0, goalMinutes);
   const share = goal ? Math.min(1, doneMinutes / goal) : 1;
   const left = Math.max(0, goal - doneMinutes);
-  // One segment per hour of the target (the "4-hour commitment" bar), between 1 and 8.
-  const count = Math.min(8, Math.max(1, Math.ceil(goal / 60)));
-  const per = goal / count || 1;
-  const current = Math.floor(doneMinutes / per);
+  const mandatoryLeft = agenda.filter((a) => a.planItem.mandatory && a.planItem.status !== "done").length;
   return (
     <section aria-label={"Today\u2019s goal"} className="st-goal">
       <div className="st-goal-head">
@@ -717,6 +736,8 @@ function GoalCard({
           <div className="st-goal-done">{formatMinutes(doneMinutes).replace(/^(\d+) min$/, "$1m")}</div>
           <span className="st-goal-sub">
             of {formatMinutes(goal)} daily target · {left ? `${formatMinutes(left)} left` : "goal met"}
+            {/* The goal alone doesn’t keep the streak while a mandatory slot is open. */}
+            {!left && mandatoryLeft > 0 && ` · finish ${mandatoryLeft === 1 ? "your mandatory slot" : `${mandatoryLeft} mandatory slots`} for today\u2019s streak`}
           </span>
           {goalSet ? (
             <span className="st-goal-locked">
@@ -771,19 +792,17 @@ function GoalCard({
       </Modal>
 
       <div className="st-goal-foot">
-        <div className="st-goal-bars" style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }} aria-hidden="true">
-          {Array.from({ length: count }, (_, i) => (
-            <span
-              key={i}
-              className={
-                i < current ? "is-done" : i === current && (doneMinutes > i * per || inProgress) ? "is-now" : undefined
-              }
-            />
-          ))}
-        </div>
-        <button type="button" className="st-goal-cta" onClick={onStart}>
-          <Icon name={noSlots ? "plus" : "play"} size={16} />
-          <span>{noSlots ? "Add slots to focus" : "Start next slot"}</span>
+        <SlotSteps
+          agenda={agenda}
+          runningId={runningId}
+          onBreak={onBreak}
+          progress={slotSeconds.planned ? slotSeconds.done / slotSeconds.planned : 0}
+          minutesLeft={Math.ceil(Math.max(0, slotSeconds.planned - slotSeconds.done) / 60)}
+          onOpen={onOpenSlot}
+        />
+        <button type="button" className="st-goal-cta" onClick={onStart} disabled={!!state}>
+          <Icon name={state === "break" ? "coffee" : noSlots ? "plus" : "play"} size={16} />
+          <span>{state === "break" ? "On a break" : state ? "Slot in progress" : noSlots ? "Add slots to focus" : "Start next slot"}</span>
         </button>
       </div>
     </section>

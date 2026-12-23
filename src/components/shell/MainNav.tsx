@@ -36,14 +36,26 @@ export function MainNav() {
   );
 }
 
-/** The sticky bottom tab bar (tablet and mobile): icon and label, 56px minimum width each. */
+/** The bottom tab bar on phones: icon and label. Tapping the tab you are on goes back to the top of the screen. */
 export function TabBar() {
   const pathname = usePathname();
   return (
     <nav className="sb-tabbar" aria-label="Main">
       {DESTINATIONS.map((d) => (
-        <Link key={d.href} href={d.href} className="sb-tab" aria-current={isCurrent(pathname, d.href) ? "page" : undefined}>
-          <Icon name={d.icon} size={20} />
+        <Link
+          key={d.href}
+          href={d.href}
+          className="sb-tab"
+          aria-current={isCurrent(pathname, d.href) ? "page" : undefined}
+          onClick={(e) => {
+            if (pathname !== d.href) return;
+            e.preventDefault();
+            window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+          }}
+        >
+          <span className="sb-tab-icon">
+            <Icon name={d.icon} size={20} />
+          </span>
           {d.label}
         </Link>
       ))}

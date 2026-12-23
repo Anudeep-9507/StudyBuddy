@@ -92,11 +92,11 @@ function ExamForm({ plan, today, onClose }: { plan: ExamPlan; today: string; onC
           {error}
         </p>
       )}
-      <div className="ex-form-actions">
-        <Button type="submit" size="sm" disabled={busy}>
+      <div className="ex-form-actions sb-sheet-actions">
+        <Button type="submit" size="sm" className="sb-sheet-main" disabled={busy}>
           Save exam
         </Button>
-        <Button size="sm" variant="ghost" onClick={onClose}>
+        <Button size="sm" variant="ghost" className="sb-sheet-cancel" onClick={onClose}>
           Cancel
         </Button>
         {old && (

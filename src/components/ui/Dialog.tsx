@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { Button } from "./Button";
 
 /**
@@ -22,10 +22,13 @@ export interface DialogProps {
   inline?: boolean;
   onConfirm?: () => void;
   onCancel?: () => void;
+  /** What the question is about, shown between the body and the buttons. */
+  children?: ReactNode;
 }
 
-export function Dialog({ open, title, body, confirmLabel, cancelLabel, tone, inline, onConfirm, onCancel }: DialogProps) {
+export function Dialog({ open, title, body, confirmLabel, cancelLabel, tone, inline, onConfirm, onCancel, children }: DialogProps) {
   const titleId = useId();
+  const aboutId = useId();
   const boxRef = useRef<HTMLDivElement>(null);
   const cancel = useRef(onCancel);
   useEffect(() => {
@@ -56,11 +59,16 @@ export function Dialog({ open, title, body, confirmLabel, cancelLabel, tone, inl
 
   if (open === false) return null;
   const box = (
-    <div ref={boxRef} className="sb-dialog" role="alertdialog" aria-modal={inline ? undefined : true} aria-labelledby={titleId}>
+    <div ref={boxRef} className="sb-dialog" role="alertdialog" aria-modal={inline ? undefined : true} aria-labelledby={titleId} aria-describedby={body || children ? aboutId : undefined}>
       <h2 id={titleId} className="sb-dialog-title">
         {title}
       </h2>
-      {body && <p className="sb-dialog-body">{body}</p>}
+      {(body || children) && (
+        <div id={aboutId}>
+          {body && <p className="sb-dialog-body">{body}</p>}
+          {children}
+        </div>
+      )}
       <div className="sb-dialog-actions">
         <Button variant="ghost" onClick={onCancel}>
           {cancelLabel || "Cancel"}

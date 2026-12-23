@@ -12,7 +12,7 @@ import type { FocusChoice, Routine, TodayData } from "@/lib/study-loop/server/qu
 import { reorderAgenda, type AgendaEntry } from "@/lib/study-loop/today";
 import { SlotForm, dayLabel } from "./SlotForm";
 import { RepeatSchedule } from "./RepeatSchedule";
-import { SlotHistory, ScheduleHistory } from "./ScheduleHistory";
+import { ScheduleHistory, SlotHistory, useSlotHistory } from "./ScheduleHistory";
 
 /** "50m" under an hour, "1h 05m" above: the schedule's compact durations. */
 function shortMinutes(m: number): string {
@@ -227,11 +227,18 @@ export function Schedule({
     place(moved(agenda.map((x) => x.id), a.id, to), a, to);
   };
   const editing = open && open !== "new" ? open : undefined;
+  const history = useSlotHistory(editing?.id ?? null, editing ? `${editing.status}|${editing.time}|${runningId === editing.id}|${onBreak}` : "");
 
   const show = (next: AgendaEntry | "new" | null) => {
     setOpen(next);
     setError(null);
   };
+
+  /** The slots that take up time on a day, for finding a free start. The one being edited doesn't count, and the running one counts from `now`. */
+  const slotsOn = (day: ISODate, now: string) =>
+    (day === today ? todayAgenda : (ahead.find((d) => d.date === day)?.agenda ?? []))
+      .filter((a) => a.id !== editing?.id && a.planItem.status === "planned")
+      .map((a) => (a.id === runningId ? { ...a.planItem, startTime: now } : a.planItem));
 
   const save = async (input: SlotInput, run?: (slot: NewSlot) => void) => {
     setBusy(true);
@@ -340,28 +347,24 @@ export function Schedule({
         <Modal
           open={!!open}
           title={editing ? editing.title : "Add a slot"}
-          size={editing ? "lg" : "md"}
+          size={editing && !history.none ? "lg" : "md"}
           description={
             editing
-              ? "Its timeline so far, and what it covers, when it starts and how long it runs."
-              : `Plan a study slot for ${days.indexOf(date) < 2 ? dayLabel(date, days.indexOf(date)).toLowerCase() : dayLabel(date, days.indexOf(date))}.`
+              ? "Change what it covers, how long it runs or when it starts."
+              : "Pick what to study. The rest is filled in, and you can change it."
           }
           onClose={() => show(null)}
         >
           {open && (
             <div className={editing ? "st-slot-modal" : undefined}>
-              {editing && (
-                <SlotHistory
-                  planItemId={editing.id}
-                  today={today}
-                  version={`${editing.status}|${editing.time}|${runningId === editing.id}|${onBreak}`}
-                />
-              )}
+              {editing && !history.none && <SlotHistory history={history} today={today} />}
               <SlotForm
                 key={editing?.id ?? `new-${date}`}
                 item={editing?.planItem}
                 date={date}
                 days={days}
+                slotsOn={slotsOn}
+                timeZone={timeZone}
                 choices={choices}
                 running={!!editing && editing.id === runningId}
                 busy={busy}

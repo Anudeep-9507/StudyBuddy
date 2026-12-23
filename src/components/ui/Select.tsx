@@ -3,6 +3,7 @@
 import { Fragment, useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { cx } from "@/lib/cx";
+import { isPhone } from "@/lib/phone";
 import { Icon, type IconName } from "./Icon";
 
 export interface SelectOption {
@@ -17,6 +18,7 @@ export interface SelectOption {
 /**
  * A dropdown: a field that opens a list of options. Focus stays on the field while the list is open. Arrow keys,
  * Home and End move, typing jumps to a match, Enter or Space picks, and Escape closes only the list.
+ * On phones the list is a bottom sheet with the field's label as its title.
  */
 export interface SelectProps {
   id?: string;
@@ -35,9 +37,9 @@ export interface SelectProps {
 }
 
 interface Place {
-  left: number;
-  minWidth: number;
-  maxHeight: number;
+  left?: number;
+  minWidth?: number;
+  maxHeight?: number;
   top?: number;
   bottom?: number;
 }
@@ -50,6 +52,8 @@ const TYPING_MS = 600;
 
 /** Under the field, or above it when there is more room there. */
 function placeFor(el: HTMLElement): Place {
+  // The style sheet places the bottom sheet.
+  if (isPhone()) return {};
   const r = el.getBoundingClientRect();
   const below = window.innerHeight - r.bottom - GAP - EDGE;
   const above = r.top - GAP - EDGE;
@@ -68,6 +72,8 @@ export function Select({ id, value, options, onChange, placeholder = "Choose", s
   const list = useRef<HTMLDivElement>(null);
   const typed = useRef({ text: "", at: 0 });
   const [place, setPlace] = useState<Place | null>(null);
+  /** What the bottom sheet is called: the field's own label. */
+  const [heading, setHeading] = useState("");
   const [active, setActive] = useState(0);
   const [missing, setMissing] = useState(false);
   const open = place !== null && !disabled;
@@ -77,6 +83,7 @@ export function Select({ id, value, options, onChange, placeholder = "Choose", s
   const show = () => {
     if (!field.current || !options.length) return;
     setActive(Math.max(0, selected));
+    setHeading(field.current.labels?.[0]?.textContent?.trim() || label || placeholder);
     setPlace(placeFor(field.current));
   };
   const pick = (i: number) => {
@@ -99,10 +106,17 @@ export function Select({ id, value, options, onChange, placeholder = "Choose", s
       e.stopPropagation();
       close();
     };
+    // Safari on phones never focuses a tapped button, so a blur can't be what closes the list there.
+    const outside = (e: PointerEvent) => {
+      const at = e.target as Node;
+      if (!field.current?.contains(at) && !list.current?.parentElement?.contains(at)) close();
+    };
+    window.addEventListener("pointerdown", outside, true);
     window.addEventListener("scroll", follow, true);
     window.addEventListener("resize", follow);
     window.addEventListener("keydown", escape, true);
     return () => {
+      window.removeEventListener("pointerdown", outside, true);
       window.removeEventListener("scroll", follow, true);
       window.removeEventListener("resize", follow);
       window.removeEventListener("keydown", escape, true);
@@ -185,38 +199,42 @@ export function Select({ id, value, options, onChange, placeholder = "Choose", s
       )}
       {open &&
         createPortal(
-          <div
-            ref={list}
-            id={listId}
-            role="listbox"
-            aria-label={label ?? "Options"}
-            className={cx("sb-select-list", `is-${size}`)}
-            style={place}
-            // Keeps focus on the field, so a press on the list doesn't close it first.
-            onMouseDown={(e) => e.preventDefault()}
-          >
-            {options.map((o, i) => (
-              <Fragment key={o.value}>
-                {o.group && o.group !== options[i - 1]?.group && (
-                  <div className="sb-select-group" role="presentation">
-                    {o.group}
+          // Keeps focus on the field, so a press on the list doesn't close it first. The wrap only has a box on phones.
+          <div className="sb-select-pop" onMouseDown={(e) => e.preventDefault()} onClick={(e) => e.target === e.currentTarget && close()}>
+            <p className="sb-select-heading" aria-hidden="true">
+              {heading}
+            </p>
+            <div
+              ref={list}
+              id={listId}
+              role="listbox"
+              aria-label={label ?? "Options"}
+              className={cx("sb-select-list", `is-${size}`)}
+              style={place}
+            >
+              {options.map((o, i) => (
+                <Fragment key={o.value}>
+                  {o.group && o.group !== options[i - 1]?.group && (
+                    <div className="sb-select-group" role="presentation">
+                      {o.group}
+                    </div>
+                  )}
+                  <div
+                    id={`${listId}-${i}`}
+                    data-index={i}
+                    role="option"
+                    aria-selected={i === selected}
+                    className={cx("sb-select-option", i === active && "is-active", o.icon && "is-action")}
+                    onMouseMove={() => i !== active && setActive(i)}
+                    onClick={() => pick(i)}
+                  >
+                    {o.icon && <Icon name={o.icon} size={16} />}
+                    <span>{o.label}</span>
+                    {i === selected && <Icon name="check" size={16} />}
                   </div>
-                )}
-                <div
-                  id={`${listId}-${i}`}
-                  data-index={i}
-                  role="option"
-                  aria-selected={i === selected}
-                  className={cx("sb-select-option", i === active && "is-active", o.icon && "is-action")}
-                  onMouseMove={() => i !== active && setActive(i)}
-                  onClick={() => pick(i)}
-                >
-                  {o.icon && <Icon name={o.icon} size={16} />}
-                  <span>{o.label}</span>
-                  {i === selected && <Icon name="check" size={16} />}
-                </div>
-              </Fragment>
-            ))}
+                </Fragment>
+              ))}
+            </div>
           </div>,
           document.body,
         )}

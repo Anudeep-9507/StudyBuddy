@@ -1,7 +1,9 @@
-import type { AgendaItemProps, AgendaKind, AgendaStatus } from "@/components/ui/AgendaItem";
-import type { DayStatus } from "@/components/ui/DayHeader";
 import { formatMinutes } from "@/lib/format";
-import { addDays, localDate, localMinutes, longDate, shortTime, timeToMinutes, type ISODate } from "./dates";
+import { addDays, localDate, localMinutes, shortTime, timeToMinutes, type ISODate } from "./dates";
+
+export type AgendaKind = "session" | "revision" | "task" | "break";
+export type AgendaStatus = "done" | "now" | "next" | "planned" | "skipped";
+export type DayStatus = "on-track" | "behind" | "done" | "not-started";
 
 /** A plan item for today with its subject and topic names, as the Today loader reads it. */
 export interface PlanItem {
@@ -38,17 +40,22 @@ export interface DayProgress {
 }
 
 export interface DaySummary {
-  date: string;
-  greeting: string;
   goalMinutes: number;
   doneMinutes: number;
   status: DayStatus;
   streak: number;
 }
 
-export interface AgendaEntry extends AgendaItemProps {
+export interface AgendaEntry {
   id: string;
   planItem: PlanItem;
+  time: string;
+  kind: AgendaKind;
+  subject?: string;
+  duration?: string;
+  title: string;
+  status: AgendaStatus;
+  note?: string;
 }
 
 /** The study day used to judge pace: 08:00 to 22:00 local time. */
@@ -56,12 +63,6 @@ const DAY_START = 8 * 60;
 const DAY_END = 22 * 60;
 /** How far behind the steady pace counts as "Behind plan". */
 const BEHIND_SLACK = 30;
-
-export function greetingFor(minutesOfDay: number, name: string): string {
-  const part = minutesOfDay < 12 * 60 ? "morning" : minutesOfDay < 17 * 60 ? "afternoon" : "evening";
-  const first = name.trim().split(/\s+/)[0];
-  return first ? `Good ${part}, ${first}.` : `Good ${part}.`;
-}
 
 export function dayStatus(doneMinutes: number, goalMinutes: number, minutesOfDay: number): DayStatus {
   if (goalMinutes <= 0 || doneMinutes >= goalMinutes) return "done";
@@ -88,7 +89,6 @@ export function streakLength(days: readonly DayProgress[], today: ISODate): numb
 export function buildDaySummary(input: {
   now: Date;
   timeZone: string;
-  name: string;
   goalMinutes: number;
   sessions: readonly SessionSummary[];
   history: readonly DayProgress[];
@@ -101,8 +101,6 @@ export function buildDaySummary(input: {
   const history = input.history.filter((d) => d.day !== today);
   history.push({ day: today, focusMinutes: doneMinutes, goalMinutes: input.goalMinutes, mandatoryLeft: input.mandatoryLeft });
   return {
-    date: longDate(today),
-    greeting: greetingFor(minutes, input.name),
     goalMinutes: input.goalMinutes,
     doneMinutes,
     status: dayStatus(doneMinutes, input.goalMinutes, minutes),
@@ -147,6 +145,35 @@ export function reorderSlots(before: readonly OrderedSlot[], ids: readonly strin
     const startTime = `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
     return { id: b.id, startTime, position: i + 1 };
   });
+}
+
+/** Which of `total` steps to show when only `fit` have room: the one at `at` with the one before it, then what follows. */
+export function stepWindow(total: number, fit: number, at: number): { from: number; to: number } {
+  const size = Math.min(total, Math.max(1, fit));
+  const from = Math.max(0, Math.min(size > 1 ? at - 1 : at, total - size));
+  return { from, to: from + size };
+}
+
+const FREE_STEP = 5;
+/** When a day without slots starts, for a first suggestion. */
+const FIRST_START = 9 * 60;
+
+/**
+ * The first free time for a slot of `minutes`, as "HH:MM": in the first gap long enough, or after the last slot. Today
+ * it looks from `now` (minutes since midnight) on; on another day, from that day's first slot. Null when the day has no
+ * room left.
+ */
+export function nextFreeStart(slots: readonly Omit<OrderedSlot, "id">[], minutes: number, now: number | null): string | null {
+  const round = (m: number) => Math.ceil(m / FREE_STEP) * FREE_STEP;
+  const taken = slots
+    .flatMap((s) => (s.startTime ? [{ start: timeToMinutes(s.startTime), end: timeToMinutes(s.startTime) + (s.durationMinutes ?? 0) }] : []))
+    .sort((a, b) => a.start - b.start);
+  let at = round(now ?? taken[0]?.start ?? FIRST_START);
+  for (const t of taken) {
+    if (at + minutes <= t.start) break;
+    at = Math.max(at, round(t.end));
+  }
+  return at < 24 * 60 ? `${String(Math.floor(at / 60)).padStart(2, "0")}:${String(at % 60).padStart(2, "0")}` : null;
 }
 
 /** The agenda as it will look once `ids` is saved: slots in that order with their new times, and `next` moved along. */

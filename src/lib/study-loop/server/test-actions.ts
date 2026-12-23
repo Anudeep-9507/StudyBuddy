@@ -5,6 +5,7 @@ import { getViewer } from "@/lib/auth/viewer";
 import { createClient } from "@/lib/supabase/server";
 import { resultProblem, testProblem, type TestDraft, type TestResult } from "../test-tracker";
 import type { ActionResult } from "./actions";
+import { placeSubject } from "./subjects";
 
 const SAVE_FAILED = "That didn\u2019t save. Check your connection and try again.";
 const GONE = "That test is gone. Reload the page.";
@@ -18,11 +19,10 @@ function refreshTests() {
 
 /** The subject with this name, added to the syllabus when there isn't one yet; null when that failed. */
 async function subjectNamed(supabase: Awaited<ReturnType<typeof createClient>>, name: string): Promise<string | null> {
-  const { data, error } = await supabase.from("subjects").select("id, name").is("archived_at", null);
-  if (error) return null;
-  const same = data.find((s) => s.name.trim().toLowerCase() === name.toLowerCase());
-  if (same) return same.id;
-  const added = await supabase.from("subjects").insert({ name }).select("id").single();
+  const place = await placeSubject(supabase, name);
+  if (!place) return null;
+  if (place.taken) return place.taken.id;
+  const added = await supabase.from("subjects").insert({ name, position: place.position }).select("id").single();
   if (added.error) return null;
   revalidatePath("/revision");
   revalidatePath("/calendar");

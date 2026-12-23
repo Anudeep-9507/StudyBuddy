@@ -22,7 +22,10 @@ export type HandPose =
   | "stick"
   | "poke"
   | "copter"
-  | "copterStick";
+  | "copterStick"
+  | "point"
+  | "five"
+  | "deal";
 
 /* The white mittens. Drawn around the palm: fingers up, thumb to the left. */
 const OPEN = (
@@ -43,6 +46,14 @@ export const FIST = (
     <path className="bd-mitt-shade" d="M5 -6 C6.8 -4.8 7 -2.6 6.8 -.8 C6.6 1.8 5.8 4 4.4 5.4 L2.2 5.4 C5 2.4 6 -2 5 -6 Z" />
     <path className="bd-mitt" d="M-7.4 -1.4 C-7.6 -4 -4.8 -4.8 -2.8 -3.8 L2 -2 C4.2 -1 3.8 2 1.4 2 C-1.4 2.2 -5 2.4 -7 .8 Z" />
     <rect className="bd-mitt" x={-6.4} y={5} width={12.8} height={5.2} rx={2.6} />
+  </>
+);
+
+/** A fist with one finger out. */
+const POINT = (
+  <>
+    <path className="bd-mitt" d="M-4.6 -4 C-5 -10 -5 -20.5 -1 -20.5 C3 -20.5 3 -10 2.8 -4 Z" />
+    {FIST}
   </>
 );
 
@@ -67,6 +78,31 @@ function Hand({ side, x, y, turn = 0, mirror = side === "l", fist }: HandProps) 
 }
 
 const POSES: Record<HandPose, ReactNode> = {
+  point: (
+    <>
+      <Hand side="l" x={35} y={88} turn={14} />
+      <g transform="translate(112 82)">
+        <g className="bd-hand bd-hand-r">
+          <g transform="rotate(86) scale(1.2)">{POINT}</g>
+        </g>
+      </g>
+    </>
+  ),
+  /* A big open palm, close to you. */
+  five: (
+    <>
+      <Hand side="l" x={22} y={86} turn={26} fist />
+      <g transform="translate(116 46) scale(1.5)">
+        <Hand side="r" x={0} y={0} turn={8} />
+      </g>
+    </>
+  ),
+  /* One hand held out to shake. */
+  deal: (
+    <g transform="translate(112 88) scale(1.35)">
+      <Hand side="r" x={0} y={0} turn={64} />
+    </g>
+  ),
   wave: <Hand side="r" x={116} y={58} turn={12} />,
   cheer: (
     <>

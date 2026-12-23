@@ -15,7 +15,6 @@
 
 /* The pad covers his feet, so he looks over the top of it. Paper stays paper in the dark, like his pages. */
 .ob-pad { --paper: #fffdf6; --rule: #dbe6f5; --lead: #22355a; position: relative; width: 100%; margin-top: calc(var(--b) * -0.13); padding: 42px 22px 18px 26px; box-sizing: border-box; background: var(--paper); border-radius: 14px; box-shadow: var(--shadow-raised), 6px 7px 0 -1px color-mix(in srgb, var(--buddy-body) 38%, var(--st-canvas)); transform: rotate(-1.5deg); }
-.is-writing .ob-pad { animation: ob-jiggle 420ms ease-in-out infinite; }
 .ob-pad-rings { position: absolute; left: 20px; right: 20px; top: -7px; height: 20px; background: radial-gradient(circle at 50% 15px, var(--lead) 0 3px, transparent 3.6px) 0 0 / 28px 20px, linear-gradient(90deg, transparent 12px, var(--buddy-shade) 12px 16px, transparent 16px) 0 0 / 28px 14px no-repeat; background-repeat: repeat-x; }
 .ob-pad-lines { min-height: 216px; }
 .ob-note { display: flex; align-items: baseline; gap: 10px; height: 35px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
@@ -69,6 +68,14 @@
 .ob-choice-check { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--primary); color: var(--on-primary); opacity: 0; transform: scale(.4); }
 .ob-choice:has(input:checked) .ob-choice-check { opacity: 1; transform: none; transition: transform 260ms cubic-bezier(.3, 1.8, .5, 1), opacity 100ms; }
 
+/* Nothing answered yet: a soft light runs down the choices, or rests around the box to fill in. */
+.is-asking .ob-choice:not(:hover, :has(input:focus-visible)) { animation: ob-ask 3.2s ease-in-out infinite; }
+.is-asking .ob-choice:nth-child(2) { animation-delay: .18s !important; }
+.is-asking .ob-choice:nth-child(3) { animation-delay: .36s !important; }
+.is-asking .ob-choice:nth-child(4) { animation-delay: .54s !important; }
+.is-asking .ob-choice:nth-child(n + 5) { animation-delay: .72s !important; }
+.is-asking .ob-input[data-first]:not(:focus) { animation: ob-ask 2.4s ease-in-out infinite; }
+@keyframes ob-ask { 0%, 45%, 100% { border-color: var(--border); } 18% { border-color: var(--primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 16%, transparent); } }
 .ob-add { display: flex; gap: 10px; }
 .ob-add .ob-input { flex: 1; min-width: 0; }
 .ob-add-btn { height: 56px; padding: 0 20px; }
@@ -121,6 +128,112 @@ button.ob-tag:focus-visible, .ob-tag button:focus-visible { outline: 2px solid v
 /* The step's own animation would otherwise trap the confetti inside it. */
 .ob-step:has(.bd-confetti) { animation: none; }
 
+/* ---------- Meeting Buddy, before the questions (MeetBuddy.tsx) ---------- */
+.ob-top-end { display: flex; align-items: center; gap: 8px; }
+.mb { --m: clamp(150px, 33dvh, 260px); position: relative; grid-column: 1 / -1; display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; min-height: 100dvh; padding: 72px 24px 24px; box-sizing: border-box; overflow: hidden; text-align: center; background: var(--st-canvas); transition: background-color .7s ease-out; }
+.mb-stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.mb .mb-bubble { z-index: 2; max-width: min(440px, calc(100vw - 32px)); }
+.mb-bubble[data-empty="true"] { visibility: hidden; }
+.mb-figure { position: relative; width: var(--m); height: var(--m); }
+.mb-buddy { position: relative; z-index: 1; padding: 0; border: 0; border-radius: var(--radius-lg); background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .15s ease-out; }
+.mb-buddy:active { transform: scale(.95); }
+.mb-buddy:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; }
+.mb-buddy .bd { width: var(--m); height: var(--m); }
+/* A soft light behind him; it goes out while he sleeps. */
+.mb-glow { position: absolute; inset: -28%; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--buddy-spark) 34%, transparent), transparent 66%); transition: opacity .7s; }
+.mb-words { max-width: 600px; margin-top: 18px; animation: ob-pop .35s cubic-bezier(.3, 1.3, .5, 1); }
+.mb .ob-title { font-size: 36px; line-height: 44px; }
+.mb .ob-lead { margin: 6px 0 0; min-height: 48px; text-wrap: balance; }
+.mb-actions { display: flex; flex-direction: column; align-items: center; gap: 18px; width: 100%; max-width: 340px; margin-top: 18px; }
+.mb .ob-next { width: 100%; height: 56px; border-radius: 16px; font-size: 17px; font-variant-numeric: tabular-nums; }
+/* The four cards need the room. */
+.mb.is-likes { --m: clamp(120px, 27dvh, 240px); }
+.mb.is-likes .ob-lead { min-height: 0; }
+.mb-dots { display: flex; gap: 6px; }
+.mb-dots i { width: 8px; height: 8px; border-radius: 8px; background: var(--border); transition: width .3s, background-color .3s; }
+.mb-dots .is-done { background: var(--sky); }
+.mb-dots .is-now { width: 24px; background: var(--primary); }
+
+/* Asleep: the lights are off, whatever the theme. */
+.mb.is-night { background: #0b1230; }
+.mb.is-night .mb-glow { opacity: 0; }
+.mb.is-night .ob-title { color: #ffffff; }
+.mb.is-night .ob-lead { color: #b9c7e4; }
+.mb.is-night .mb-dots i:not(.is-now) { background: #33426b; }
+.mb.is-night .sb-next:not(:disabled) { --ring: rgba(255, 255, 255, .34); }
+.mb.is-night .bd-z { fill: #b9c7e4; }
+.mb.is-night .bd-shadow { fill: rgba(0, 0, 0, .5); }
+.ob-top { transition: color .7s; }
+.ob-top.is-night :is(.sb-brand, .sb-sound, .sb-btn) { color: #dfe8fb; }
+.ob-top.is-night :is(.sb-sound, .sb-btn):hover { background: rgba(255, 255, 255, .12); }
+
+/* Focusing: everything but him steps back. */
+.mb.is-focusing .mb-words { opacity: .45; transition: opacity .4s; }
+.mb.is-focusing .ob-next:disabled { opacity: 1; }
+.mb-ring { position: absolute; inset: -11%; width: 122%; height: 122%; transform: rotate(-90deg); animation: ob-fade .4s; }
+.mb-ring circle { fill: none; stroke: var(--primary-tint); stroke-width: 3; }
+.mb-ring .mb-ring-fill { stroke: var(--primary); stroke-linecap: round; stroke-dasharray: 1; transition: stroke-dashoffset 1s linear; }
+
+.mb-things { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; width: 100%; max-width: 640px; margin-top: 14px; }
+.mb-thing { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 8px 10px; border: 2px solid var(--border); border-radius: 16px; background: var(--surface-100); color: var(--ink); font: inherit; font-size: 14px; line-height: 18px; font-weight: 700; cursor: pointer; transition: transform .15s, border-color .15s; -webkit-tap-highlight-color: transparent; }
+.mb-thing .sb-icon { color: var(--primary); }
+.mb-thing small { min-height: 16px; font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-muted); }
+@media (hover: hover) { .mb-thing:hover { border-color: var(--sky); transform: translateY(-4px) rotate(-1deg); } }
+.mb-thing:active { transform: scale(.95); }
+.mb-thing:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.mb-thing.is-loved { border-color: var(--success); }
+.mb-thing.is-loved :is(small, .sb-icon) { color: var(--success); }
+.mb-thing.is-hated { border-color: var(--danger); }
+.mb-thing.is-hated :is(small, .sb-icon) { color: var(--danger); }
+.mb-thing:is(.is-loved, .is-hated) small { animation: ob-pop .35s .3s cubic-bezier(.3, 1.8, .5, 1) backwards; }
+/* What they picked flies up to him. */
+.mb-handed { position: absolute; z-index: 2; left: calc(50% - 28px); top: 50%; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--surface-100); color: var(--primary); box-shadow: var(--shadow-raised); opacity: 0; pointer-events: none; animation: mb-hand .42s cubic-bezier(.3, 0, .4, 1); }
+
+.mb-shake { position: relative; overflow: hidden; }
+.mb-shake::before { content: ""; position: absolute; inset: 0; background: var(--primary-deep); transform: scaleX(var(--grip)); transform-origin: 0 50%; transition: transform .1s linear; }
+.mb-shake span { position: relative; }
+.mb.is-shaking .bd-anim .bd-hands-deal .bd-hand-r { animation: mb-pump .3s ease-in-out infinite alternate; }
+@keyframes mb-pump { from { transform: translateY(-9px) rotate(-8deg); } to { transform: translateY(9px) rotate(6deg); } }
+
+.mb-burst { position: absolute; left: 50%; top: 50%; z-index: 2; pointer-events: none; }
+.mb-burst i { position: absolute; width: 10px; height: 10px; margin: -5px; border-radius: 3px; background: var(--buddy-spark); opacity: 0; transform: rotate(var(--a)); animation: mb-burst .75s ease-out; }
+.mb-burst i:nth-child(3n) { background: var(--primary); border-radius: 50%; }
+.mb-burst i:nth-child(3n + 1) { background: var(--sky); }
+@keyframes mb-burst { 0% { opacity: 1; transform: rotate(var(--a)) translateY(calc(var(--m) * -.3)); } 70% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--m) * -.78)) scale(.4) rotate(140deg); } }
+@keyframes mb-hand { 0% { opacity: 0; transform: translateY(190px) scale(1.1); } 25% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px) scale(.4); } }
+
+/* Flying him to what he does: he stands on the cards, so the words go on top. */
+.mb.is-fly { --m: clamp(130px, 28dvh, 240px); --col: calc((min(640px, 100vw - 48px) + 12px) / 3); }
+.mb.is-fly .mb-words { order: -1; margin: 0 0 14px; }
+.mb.is-fly .ob-lead { min-height: 0; }
+.is-fly .mb-stage { z-index: 1; width: 100%; max-width: 640px; }
+.is-fly :is(.mb-figure, .mb-bubble) { translate: calc(var(--spot) * var(--col)) 0; transition: translate .95s cubic-bezier(.45, .05, .25, 1); }
+.mb-glow { pointer-events: none; }
+.mb-jobs { position: relative; grid-template-columns: repeat(3, 1fr); margin-top: calc(var(--m) * -.05); }
+.mb-thing.is-seen { border-color: var(--primary); }
+.mb-thing.is-seen small { color: var(--primary); animation: ob-pop .35s cubic-bezier(.3, 1.8, .5, 1); }
+.mb-buddy.is-air-in { animation: mb-fly-in .95s cubic-bezier(.2, .7, .3, 1); }
+.mb-buddy.is-air-hop { animation: mb-hop .95s ease-in-out; }
+.mb-buddy.is-air-loop { animation: mb-loop .95s cubic-bezier(.45, .1, .5, .95); }
+@keyframes mb-fly-in { from { transform: translate(26vw, -62vh) rotate(-14deg); } 70% { transform: translate(-10px, -26px) rotate(5deg); } }
+@keyframes mb-hop { 45% { transform: translateY(-58px); } }
+@keyframes mb-loop { 0% { transform: none; } 25% { transform: translate(34px, -44px) rotate(-90deg); } 50% { transform: translate(0, -84px) rotate(-180deg); } 75% { transform: translate(-34px, -44px) rotate(-270deg); } 100% { transform: rotate(-360deg); } }
+.mb-sky i { position: absolute; width: 120px; height: 34px; border-radius: 34px; background: color-mix(in srgb, #ffffff var(--cloud, 72%), var(--st-canvas)); animation: mb-drift 9s ease-in-out infinite alternate; }
+.mb-sky i::before { content: ""; position: absolute; left: 26px; bottom: 12px; width: 52px; height: 52px; border-radius: 50%; background: inherit; }
+[data-theme="dark"] .mb-sky { --cloud: 10%; }
+.mb-sky i:nth-child(1) { left: 9%; top: 30%; }
+.mb-sky i:nth-child(2) { right: 8%; top: 22%; animation-duration: 13s; }
+.mb-sky i:nth-child(3) { right: 17%; top: 62%; scale: .7; animation-duration: 11s; }
+@keyframes mb-drift { from { transform: translateX(-14px); } to { transform: translateX(22px); } }
+
+/* From meeting him to the questions: he flies to his pad (buddy/flight.tsx) as it comes up and the page slides in. */
+.ob-pad { animation: ob-pad-up .6s .1s cubic-bezier(.2, 1.1, .4, 1) backwards; }
+@keyframes ob-pad-up { from { opacity: 0; transform: translateY(90px) rotate(4deg); } }
+/* Its arrival stays in the list: dropping it here would play it again after every pause in the writing. */
+.is-writing .ob-pad { animation: ob-pad-up .6s .1s cubic-bezier(.2, 1.1, .4, 1) backwards, ob-jiggle 420ms ease-in-out infinite; }
+.ob-right { animation: ob-page-in .6s cubic-bezier(.2, .8, .3, 1); }
+@keyframes ob-page-in { from { opacity: 0; transform: translateX(120px); } }
+
 @keyframes ob-pop { from { opacity: 0; transform: scale(.85) translateY(6px); } }
 @keyframes ob-in-right { from { opacity: 0; transform: translateX(40px); } }
 @keyframes ob-in-left { from { opacity: 0; transform: translateX(-40px); } }
@@ -162,6 +275,30 @@ button.ob-tag:focus-visible, .ob-tag button:focus-visible { outline: 2px solid v
   .ob-title { font-size: 28px; line-height: 36px; }
   .ob-lead { margin-bottom: 20px; }
   .ob-step { flex: 1; }
+  .mb { --m: clamp(130px, 27dvh, 220px); min-height: 0; padding: 12px 20px 20px; justify-content: space-between; }
+  .ob:has(.mb) .ob-top { position: absolute; }
+  .ob:has(.mb) .mb { padding-top: 68px; }
+  .mb .ob-title { font-size: 28px; line-height: 34px; }
+  .mb .ob-lead { font-size: 15px; line-height: 22px; }
+  .mb.is-likes { --m: clamp(96px, 19dvh, 200px); }
+  .mb.is-likes .ob-title { font-size: 24px; line-height: 30px; }
+  .mb.is-likes .mb-words { margin-top: 8px; }
+  .mb.is-likes .mb-actions { gap: 12px; margin-top: 12px; }
+  .mb.is-fly { --m: clamp(100px, 21dvh, 190px); --col: calc((100vw - 32px) / 3); }
+  .is-fly .mb-bubble { translate: none; width: 100%; }
+  .mb.is-fly .mb-words { margin: 0; }
+  .mb-sky i { scale: .6; }
+  .mb-sky i:nth-child(3) { display: none; }
+  .mb-jobs small { min-height: 32px; }
+  .mb-stage { margin: auto 0; }
+  .mb .ob-bubble { flex: none; text-align: center; }
+  .mb .ob-bubble::after { left: 50%; bottom: -7px; margin: 0 0 0 -6px; border-width: 0 1px 1px 0; }
+  .mb-things { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .mb-jobs { grid-template-columns: repeat(3, 1fr); }
+  .is-fly .mb-stage { margin-bottom: 0; }
+  .is-fly .mb-actions { margin-top: auto; padding-top: 18px; }
+  .mb.is-fly .mb-bubble::after { left: calc(50% + var(--spot) * var(--col)); }
+  .mb-thing { padding: 8px 6px 6px; gap: 2px; }
   .ob-actions { margin-top: auto; padding-top: 24px; }
 }
 @media (max-width: 520px) {

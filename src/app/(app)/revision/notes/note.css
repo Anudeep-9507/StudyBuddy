@@ -8,3 +8,12 @@
 .nt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .nt-save { margin-left: auto; }
 @media (max-width: 639px) { .nt-form { padding: 16px; } }
+
+/* ---------- Phones: the top bar has the way back, and Save is the wide button ---------- */
+@media (max-width: 767px) {
+  .nt { gap: 12px; }
+  .nt-back { display: none; }
+  .nt-title { font-size: 22px; line-height: 28px; }
+  .nt-body { min-height: 38dvh; padding: 12px 14px; resize: none; }
+  .nt-save { flex: 1; margin: 0; order: 2; }
+}

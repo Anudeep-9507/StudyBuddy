@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type FocusEvent, type FormEvent } from "react";
+import { landBuddy, liftBuddy, spotOf } from "@/components/buddy/flight";
 import { Button, Icon } from "@/components/ui";
 import {
   cleanSubjects,
@@ -15,23 +15,31 @@ import {
   type AimKind,
   type OnboardingAnswers,
 } from "@/lib/onboarding/plan";
+import { playFinish, playGiggle, playOops, playPaper, playPop, playStep, playVoice } from "@/lib/buddy-sounds";
+import { cx } from "@/lib/cx";
 import { finishOnboarding, skipOnboarding } from "@/lib/onboarding/server/actions";
 import { daysBetween } from "@/lib/study-loop/dates";
 import { offerTour } from "@/lib/tour/state";
 import { BuddyNotes, type KeyedCue } from "./BuddyNotes";
 import { AIM_CUES, dateCue, ERASER, GOAL_CUES, NOW_CUES, NUDGES, OPENERS, subjectCue, type Cue, type StepId } from "./lines";
+import { MeetBuddy } from "./MeetBuddy";
 import { Ready } from "./Ready";
 import { AimStep, GoalStep, NowStep, SubjectsStep, TargetStep } from "./steps";
+import { WelcomeTop } from "./WelcomeTop";
 
 const STEPS: StepId[] = ["name", "aim", "target", "subjects", "now", "goal", "ready"];
 const QUESTIONS = STEPS.length - 1;
 /** After this long without a key or click, Buddy offers a word of help, once per step. */
 const NUDGE_MS = 20_000;
-const TYPING_PAUSE_MS = 800;
+const BLANK = {};
 
 /** The first run: one question at a time on the right, Buddy writing the answers down on the left. */
 export function WelcomeFlow({ name: signUpName, today, replay }: { name: string; today: string; replay: boolean }) {
   const router = useRouter();
+  /** Null until they have met Buddy: true after the introduction, false when they skipped it. */
+  const [met, setMet] = useState<boolean | null>(null);
+  /** He has flown over from the introduction and is standing behind his pad. */
+  const [seated, setSeated] = useState(false);
   const [at, setAt] = useState(0);
   const [back, setBack] = useState(false);
   const [answers, setAnswers] = useState<Partial<OnboardingAnswers>>({ name: signUpName });
@@ -39,32 +47,41 @@ export function WelcomeFlow({ name: signUpName, today, replay }: { name: string;
   const [cue, setCue] = useState<KeyedCue>({ ...OPENERS.name(""), key: 0 });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const typing = useRef<ReturnType<typeof setTimeout>>(undefined);
   const formRef = useRef<HTMLFormElement>(null);
+  const leftRef = useRef<HTMLElement>(null);
 
   const step = STEPS[at];
   const name = answers.name?.trim() ?? "";
   const first = name.split(/\s+/)[0] ?? "";
   const subjects = answers.subjects ?? [];
 
-  /** The latest thing they did wins, so a comment still waiting on a typing pause is dropped. */
-  const react = (c: Cue) => {
-    clearTimeout(typing.current);
+  const react = (c: Cue, aloud = true) => {
+    if (aloud) playVoice(c.say, c.mood ?? "happy");
     setCue((old) => ({ ...c, key: old.key + 1 }));
   };
   const patch = (p: Partial<OnboardingAnswers>) => {
     setError(null);
     setAnswers((a) => ({ ...a, ...p }));
   };
-  /** Buddy waits for a pause in the typing before he comments on it. */
-  const typed = (value: string, done: (v: string) => Cue) => {
-    clearTimeout(typing.current);
-    typing.current = setTimeout(() => react(value.trim() ? done(value.trim()) : ERASER), TYPING_PAUSE_MS);
-  };
-  useEffect(() => () => clearTimeout(typing.current), []);
+  /**
+   * Buddy never comments on half a word: he waits until they leave the box. Leaving it by a button says nothing, since
+   * the next question has his answer.
+   */
+  const onceDone = (done: (v: string) => Cue) => ({
+    onFocus: (e: FocusEvent<HTMLInputElement>) => {
+      // What it held when they came to it.
+      e.target.dataset.before = e.target.value;
+    },
+    onBlur: (e: FocusEvent<HTMLInputElement>) => {
+      const value = e.target.value.trim();
+      if (value === (e.target.dataset.before ?? "").trim() || e.relatedTarget instanceof HTMLButtonElement || !document.hasFocus()) return;
+      react(value ? done(value) : ERASER);
+    },
+  });
 
-  const nudge = useEffectEvent(() => react({ say: NUDGES[step], action: "look" }));
+  const nudge = useEffectEvent(() => react({ say: NUDGES[step], action: "look" }, false));
   useEffect(() => {
+    if (met === null) return;
     let t = setTimeout(nudge, NUDGE_MS);
     const again = () => {
       clearTimeout(t);
@@ -77,7 +94,23 @@ export function WelcomeFlow({ name: signUpName, today, replay }: { name: string;
       window.removeEventListener("keydown", again);
       window.removeEventListener("pointerdown", again);
     };
-  }, [at]);
+  }, [at, met]);
+
+  // He lands behind the pad, and only then speaks and writes.
+  const padBuddy = () => leftRef.current?.querySelector(".ob-buddy .bd");
+  const sitDown = useEffectEvent(() => {
+    setSeated(true);
+    react(met ? { say: "Found it! First page: your name.", action: "hop" } : OPENERS.name(""));
+  });
+  const landHere = useEffectEvent(() => landBuddy(padBuddy));
+  useEffect(() => {
+    if (met === null) return;
+    let live = true;
+    void landHere().then(() => live && sitDown());
+    return () => {
+      live = false;
+    };
+  }, [met]);
 
   // Each step starts at its question, or in its box where a keyboard won't cover the screen.
   useEffect(() => {
@@ -86,10 +119,13 @@ export function WelcomeFlow({ name: signUpName, today, replay }: { name: string;
     window.scrollTo({ top: 0 });
     const box = window.matchMedia("(pointer: fine)").matches ? form.querySelector<HTMLInputElement>("input[data-first]") : null;
     (box ?? form.querySelector<HTMLElement>("h1"))?.focus({ preventScroll: true });
-  }, [at]);
+  }, [at, met]);
 
   const go = (to: number, cueNow?: Cue) => {
     setError(null);
+    if (to < at) playPaper();
+    else if (STEPS[to] === "ready") playFinish();
+    else playStep(to);
     setBack(to < at);
     setAt(to);
     react(cueNow ?? OPENERS[STEPS[to]](first));
@@ -98,6 +134,7 @@ export function WelcomeFlow({ name: signUpName, today, replay }: { name: string;
   const addSubjects = (raw: string[]): string[] => {
     const next = cleanSubjects([...subjects, ...raw]);
     if (next.length > subjects.length) {
+      playPop();
       patch({ subjects: next });
       react(subjectCue(next[next.length - 1], next.length));
     }
@@ -113,8 +150,10 @@ export function WelcomeFlow({ name: signUpName, today, replay }: { name: string;
     return null;
   };
 
-  /** To Today, where Buddy offers the tour. */
+  /** To Today. Buddy keeps them company on the way there, then lands on the offer of a tour. */
   const leave = () => {
+    const buddy = padBuddy();
+    if (buddy) liftBuddy(spotOf(buddy), { say: "Opening your desk\u2026" });
     offerTour();
     router.replace("/today");
     router.refresh();
@@ -123,7 +162,7 @@ export function WelcomeFlow({ name: signUpName, today, replay }: { name: string;
   const finish = async () => {
     setBusy(true);
     setError(null);
-    react({ say: "Opening your desk. Let\u2019s go!", mood: "celebrate" });
+    react({ say: "Hold on tight. Let\u2019s go!", mood: "celebrate" });
     const res = replay
       ? { ok: true as const }
       : await finishOnboarding({
@@ -158,6 +197,7 @@ export function WelcomeFlow({ name: signUpName, today, replay }: { name: string;
     const wrong = problem();
     if (wrong) {
       setError(wrong);
+      playOops();
       react({ say: "Almost! I just need this one.", mood: "curious" });
       return;
     }
@@ -169,6 +209,7 @@ export function WelcomeFlow({ name: signUpName, today, replay }: { name: string;
   };
 
   const pickAim = (aim: AimKind) => {
+    playPop();
     // The words for one aim rarely fit another, so changing it clears them.
     patch(aim === answers.aim ? { aim } : { aim, target: "", by: null });
     react(AIM_CUES[aim]);
@@ -176,22 +217,27 @@ export function WelcomeFlow({ name: signUpName, today, replay }: { name: string;
 
   const nothingYet = (step === "target" && !answers.target?.trim() && !answers.by) || (step === "subjects" && !subjects.length && !subjectDraft.trim());
 
+  /** Until there is an answer the ring is on the question, then it moves to the button. */
+  const asking = step !== "ready" && (nothingYet || problem() !== null);
+
+  if (met === null)
+    return <MeetBuddy onDone={setMet} />;
+
   return (
     <>
-      <header className="ob-top">
-        <span className="sb-brand">
-          <Image src="/brand/studybuddy-icon.png" alt="" width={32} height={32} priority />
-          StudyBuddy
-        </span>
+      <WelcomeTop>
         {step !== "ready" && (
           <Button variant="ghost" size="sm" disabled={busy} onClick={() => void skip()}>
             Skip for now
           </Button>
         )}
-      </header>
+      </WelcomeTop>
 
-      <section className="ob-left" aria-label="Buddy">
-        <BuddyNotes notes={padNotes(answers, today)} cue={cue} onPet={(say) => react({ say, mood: "love" })} />
+      <section ref={leftRef} className="ob-left" aria-label="Buddy">
+        <BuddyNotes notes={seated ? padNotes(answers, today) : BLANK} cue={cue} onPet={(say) => {
+            react({ say, mood: "love" }, false);
+            playGiggle();
+          }} />
       </section>
 
       <main id="main" className="ob-right">
@@ -209,7 +255,7 @@ export function WelcomeFlow({ name: signUpName, today, replay }: { name: string;
           ))}
         </div>
 
-        <form ref={formRef} key={step} className={back ? "ob-step is-back" : "ob-step"} onSubmit={submit} noValidate>
+        <form ref={formRef} key={step} className={cx("ob-step", back && "is-back", asking && "is-asking")} onSubmit={submit} noValidate>
           {step === "name" && (
             <>
               <h1 className="ob-title" tabIndex={-1}>
@@ -224,10 +270,8 @@ export function WelcomeFlow({ name: signUpName, today, replay }: { name: string;
                 maxLength={NAME_MAX}
                 autoComplete="given-name"
                 placeholder="Your name"
-                onChange={(e) => {
-                  patch({ name: e.target.value });
-                  typed(e.target.value, (v) => ({ say: `${v.split(/\s+/)[0]}! That looks great on paper.`, mood: "happy" }));
-                }}
+                onChange={(e) => patch({ name: e.target.value })}
+                {...onceDone((v) => ({ say: `${v.split(/\s+/)[0]}! That looks great on paper.`, mood: "happy" }))}
               />
             </>
           )}
@@ -239,10 +283,8 @@ export function WelcomeFlow({ name: signUpName, today, replay }: { name: string;
               by={answers.by ?? ""}
               today={today}
               max={TARGET_MAX}
-              onTarget={(target) => {
-                patch({ target });
-                typed(target, (v) => ({ say: `\u201c${v.length > 30 ? `${v.slice(0, 29).trimEnd()}\u2026` : v}\u201d. I believe it already.`, mood: "love" }));
-              }}
+              onTarget={(target) => patch({ target })}
+              targetDone={onceDone((v) => ({ say: `\u201c${v.length > 30 ? `${v.slice(0, 29).trimEnd()}\u2026` : v}\u201d. I believe it already.`, mood: "love" }))}
               onBy={(by) => {
                 patch({ by: by || null });
                 if (by && !dateProblem(by, today)) react(dateCue(daysBetween(today, by)));
@@ -268,6 +310,7 @@ export function WelcomeFlow({ name: signUpName, today, replay }: { name: string;
             <NowStep
               value={answers.nowMinutes}
               onPick={(nowMinutes) => {
+                playPop();
                 patch({ nowMinutes });
                 react(NOW_CUES[nowMinutes]);
               }}
@@ -278,6 +321,7 @@ export function WelcomeFlow({ name: signUpName, today, replay }: { name: string;
               now={answers.nowMinutes ?? 0}
               value={answers.goalMinutes}
               onPick={(goalMinutes) => {
+                playPop();
                 patch({ goalMinutes });
                 react(GOAL_CUES[goalMinutes]);
               }}
@@ -292,7 +336,7 @@ export function WelcomeFlow({ name: signUpName, today, replay }: { name: string;
             </p>
           )}
           <div className="ob-actions">
-            <Button type="submit" className="ob-next" disabled={busy}>
+            <Button type="submit" className={cx("ob-next", !asking && "sb-next")} disabled={busy}>
               {step === "ready" ? (busy ? "Opening your desk\u2026" : "Start day one") : nothingYet ? "Skip this one" : "Continue"}
             </Button>
             {at > 0 && (

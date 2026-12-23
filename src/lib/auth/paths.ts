@@ -5,6 +5,9 @@ export function isAuthPath(pathname: string): boolean {
   return PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(p.endsWith("/") ? p : `${p}/`));
 }
 
+/** The signed-out home page. Not an auth screen, but open to everyone. */
+export const isLanding = (pathname: string): boolean => pathname === "/";
+
 /** Where to go after signing in: only same-site paths, never back to an auth screen. Defaults to Today. */
 export function safeNext(next: string | null | undefined): string {
   if (!next || !next.startsWith("/") || next.startsWith("//")) return "/today";

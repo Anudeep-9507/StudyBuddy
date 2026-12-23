@@ -11,6 +11,7 @@
 .st-dot-streak { background: var(--streak); }
 .st-dot-sky { background: var(--sky); }
 .st-dot-success { background: var(--success); }
+.st-dot-danger { background: var(--danger); }
 
 /* ---------- Page header row ---------- */
 .stc-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
@@ -19,6 +20,8 @@
 .stc-head-tools { gap: 8px; }
 .stc-h1 { font-size: 24px; line-height: 32px; font-weight: 800; letter-spacing: -0.025em; color: var(--ink); }
 .stc-due-pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: var(--radius-pill); background: var(--st-streak-tint); color: var(--ink); font-size: 12px; line-height: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stc-late-pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border: 0; border-radius: var(--radius-pill); background: var(--st-danger-tint); color: var(--danger); font: inherit; font-size: 12px; line-height: 16px; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; }
+.stc-late-pill:hover { text-decoration: underline; }
 
 .stc-filter { width: 180px; }
 .stc-filter .sb-select-field { border-color: var(--border); border-radius: var(--radius-md); font-size: 13px; font-weight: 700; }
@@ -40,7 +43,7 @@
 .stc-nav-btn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: var(--radius-pill); background: var(--surface-200); color: var(--ink-muted); cursor: pointer; transition: background-color 150ms, color 150ms; }
 .stc-nav-btn:hover { background: var(--primary-tint); color: var(--primary); }
 .stc-month-title { box-sizing: border-box; min-width: 140px; padding: 0 8px; text-align: center; font-size: 16px; line-height: 24px; font-weight: 800; color: var(--ink); }
-.stc-legend { display: flex; align-items: center; gap: 16px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-muted); }
+.stc-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-muted); }
 .stc-legend > span { display: inline-flex; align-items: center; gap: 6px; }
 
 .stc-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--surface-200) 60%, transparent); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); text-align: center; line-height: 1.5; }
@@ -65,6 +68,7 @@
 .stc-chips { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .stc-chip { display: block; padding: 2px 6px; border-radius: var(--radius-sm); font-size: 11px; line-height: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stc-chip-upcoming { background: var(--primary-tint); color: var(--primary); }
+.stc-chip-overdue { background: var(--st-danger-tint); color: var(--danger); }
 .stc-chip-due { background: var(--st-streak-tint); color: var(--ink); }
 .stc-chip-done { background: var(--st-success-tint); color: var(--success); text-decoration: line-through; }
 .stc-more { padding: 0 4px; font-size: 10px; line-height: 14px; font-weight: 700; color: var(--ink-muted); }
@@ -83,15 +87,22 @@
 .stc-item-meta { display: flex; align-items: center; gap: 6px; font-size: 11px; line-height: 16px; font-weight: 700; color: var(--ink-muted); }
 .stc-item-topic { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stc-item.is-done .stc-item-topic { color: var(--ink-muted); text-decoration: line-through; }
+.stc-item-late { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; font-weight: 700; color: var(--danger); }
 .stc-check { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px; padding: 0; border-radius: var(--radius-pill); border: 1px solid var(--border); background: var(--surface-200); color: var(--ink-muted); cursor: pointer; transition: background-color 150ms, color 150ms, border-color 150ms; }
 .stc-check:hover { border-color: var(--primary); color: var(--primary); }
 .stc-check.is-done, .stc-check.is-done:hover { background: var(--success); border-color: var(--success); color: var(--surface-100); cursor: default; }
-.stc-check:focus-visible, .stc-nav-btn:focus-visible, .stc-today-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.stc-check:focus-visible, .stc-late-pill:focus-visible, .stc-nav-btn:focus-visible, .stc-today-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 .stc-item-actions { flex: none; display: flex; align-items: center; gap: 6px; }
 .stc-remove:hover { border-color: var(--danger); color: var(--danger); }
 .stc-aside .stc-add-open { align-self: flex-start; }
 .stc-aside .sb-empty .stc-add-open { align-self: center; }
+
+/* Overdue revisions, listed under today. */
+.stc-overdue { display: flex; flex-direction: column; gap: 12px; padding-top: 16px; border-top: 1px solid var(--border); }
+.stc-overdue-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.stc-overdue-title { margin: 0; font-size: 14px; line-height: 20px; font-weight: 800; color: var(--danger); }
+.stc-show-all { align-self: flex-start; }
 
 /* The Add revision form. It sits in a modal, outside .st-calendar. */
 .stc-add { display: flex; flex-direction: column; gap: 16px; }
@@ -110,4 +121,65 @@
 
 @media (prefers-reduced-motion: reduce) {
   .st-calendar * { transition-duration: 0ms !important; }
+}
+
+/* ---------- Phones: a month of dots, with the chosen day's revisions right under it ---------- */
+@media (max-width: 767px) {
+  .stc-head { gap: 12px; }
+  .stc-head-title { gap: 8px; }
+  .stc-due-pill, .stc-late-pill { height: 32px; font-size: 13px; }
+  .stc-ladder { display: none; }
+  .stc-late-pill { position: relative; }
+  .stc-late-pill::after { content: ""; position: absolute; inset: -6px 0; }
+  .stc-head-tools { flex-wrap: nowrap; width: 100%; }
+  .stc-filter { flex: 1; width: auto; }
+  .stc-filter .sb-select-field, .stc-today-btn { height: 44px; border-radius: 12px; font-size: 14px; }
+  .stc-filter .sb-select-field { font-weight: 700; }
+  .stc-today-btn { white-space: nowrap; }
+  .stc-today-btn:active { background: var(--primary-tint); }
+
+  .stc-grid { gap: 12px; }
+  .stc-month { display: flex; flex-direction: column; padding: 8px 8px 0; border-radius: var(--radius-lg); }
+  .stc-toolbar { display: contents; }
+  .stc-month-nav { justify-content: space-between; }
+  .stc-month-title { font-size: 18px; }
+  .stc-nav-btn { width: 44px; height: 44px; background: none; color: var(--ink); }
+  .stc-nav-btn:active { background: var(--primary-tint); }
+  .stc-nav-btn svg { width: 22px; height: 22px; }
+  .stc-weekdays { order: 1; border: 0; background: none; font-size: 12px; text-transform: none; letter-spacing: 0; }
+  .stc-weekdays > div { padding: 6px 0; }
+  .stc-days { order: 2; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .stc-days > .stc-day + .stc-day { border: 0; }
+  .stc-day, .stc-day:hover, .stc-day.is-today, .stc-day.is-today:hover, .stc-day.is-selected { align-items: center; gap: 3px; min-height: 50px; padding: 2px 0; border-radius: 12px; background: none; box-shadow: none; }
+  .stc-day-head { justify-content: center; }
+  .stc-day-num, .stc-day-num.is-today { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--radius-pill); font-size: 15px; line-height: 20px; font-weight: 600; color: var(--ink); transition: background-color 150ms, color 150ms; }
+  .stc-day-num.is-today { background: none; color: var(--primary); font-weight: 800; }
+  .stc-day.is-selected .stc-day-num { background: var(--primary); color: var(--on-primary); font-weight: 800; }
+  .stc-day-count { display: none; }
+  .stc-chips { flex-direction: row; justify-content: center; gap: 3px; height: 6px; }
+  .stc-chip, .stc-more { flex: none; width: 6px; height: 6px; padding: 0; border-radius: var(--radius-pill); font-size: 0; line-height: 0; color: transparent; }
+  .stc-chip-upcoming { background: var(--primary); }
+  .stc-chip-overdue { background: var(--danger); }
+  .stc-chip-due { background: var(--streak); }
+  .stc-chip-done { background: var(--success); }
+  .stc-more { background: color-mix(in srgb, var(--ink-muted) 45%, var(--surface-100)); }
+  .stc-legend { order: 3; justify-content: center; gap: 4px 14px; margin: 6px 0 0; padding: 12px 0 14px; border-top: 1px solid var(--border); }
+  .stc-legend .st-dot-lg { width: 8px; height: 8px; }
+
+  .stc-aside { padding: 16px; border-radius: var(--radius-lg); }
+  .stc-eyebrow { font-size: 12px; line-height: 16px; }
+  .stc-count-pill { font-size: 13px; }
+  .stc-item { padding: 12px 10px 12px 14px; border-radius: 16px; }
+  .stc-item-meta { font-size: 12px; }
+  .stc-item-topic { font-size: 15px; line-height: 21px; white-space: normal; overflow-wrap: anywhere; }
+  .stc-check { width: 44px; height: 44px; }
+  .stc-check svg { width: 20px; height: 20px; }
+  .stc-check:active:not(.is-done) { transform: scale(.92); }
+  .stc-remove { border-color: transparent; background: none; }
+  .stc-item-actions { gap: 2px; }
+  .stc-aside .stc-add-open { align-self: stretch; height: 48px; font-size: 15px; }
+  .stc-overdue-title { font-size: 16px; }
+  .stc-topics { max-height: none; }
+  .stc-topic { min-height: 48px; gap: 14px; font-size: 15px; }
+  .stc-topics-chapter { font-size: 13px; }
 }

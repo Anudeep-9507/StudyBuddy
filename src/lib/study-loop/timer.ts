@@ -1,4 +1,3 @@
-import type { FocusSegment } from "@/components/ui/FocusTimer";
 import { clockTime } from "./dates";
 
 /**
@@ -49,6 +48,13 @@ export interface BreakView {
   over: boolean;
 }
 
+/** A planned segment and how far the clock is through it. */
+export interface TimerSegment extends PlannedSegment {
+  state: "done" | "current" | "upcoming";
+  /** 0 to 1, for the current segment. */
+  progress?: number;
+}
+
 export interface TimerView {
   status: "running" | "paused";
   mode: "focus" | "break";
@@ -58,7 +64,7 @@ export interface TimerView {
   focusSeconds: number;
   /** Index of the current segment, or -1 for a stopwatch. */
   segmentIndex: number;
-  segments: FocusSegment[];
+  segments: TimerSegment[];
   trackLabel: string;
   /** True once every planned segment has run out. */
   finished: boolean;
@@ -212,7 +218,7 @@ export function computeTimer(s: TimerSession, now: number): TimerView {
   let focusSeconds = 0;
   let index = -1;
   let remaining = 0;
-  const segments: FocusSegment[] = s.segments.map((seg, i) => {
+  const segments: TimerSegment[] = s.segments.map((seg, i) => {
     const len = seg.minutes * 60;
     if (index === -1 && left < len) {
       index = i;

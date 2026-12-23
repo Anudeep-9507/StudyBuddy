@@ -182,11 +182,11 @@ export function RepeatSchedule({
             </p>
           )}
 
-          <div className="st-plan-actions">
-            <Button size="sm" disabled={busy || slots === 0} onClick={() => void repeat()}>
+          <div className="st-plan-actions sb-sheet-actions">
+            <Button size="sm" className="sb-sheet-main" disabled={busy || slots === 0} onClick={() => void repeat()}>
               {choice === "next" ? `Repeat for ${nextName}` : "Repeat every day"}
             </Button>
-            <Button size="sm" variant="ghost" onClick={close}>
+            <Button size="sm" variant="ghost" className="sb-sheet-cancel" onClick={close}>
               Cancel
             </Button>
           </div>

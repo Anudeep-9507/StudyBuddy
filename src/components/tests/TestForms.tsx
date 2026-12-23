@@ -88,11 +88,11 @@ export function TestForm({ test, subjects, today, onClose, onDelete }: {
         {newSubject.trim() && <p className="sb-hint">It joins your subjects in Syllabus too.</p>}
       </div>
       <FormError text={error} />
-      <div className="tt-actions">
-        <Button type="submit" size="sm" disabled={busy}>
+      <div className="tt-actions sb-sheet-actions">
+        <Button type="submit" size="sm" className="sb-sheet-main" disabled={busy}>
           {test ? "Save test" : "Add test"}
         </Button>
-        <Button size="sm" variant="ghost" onClick={onClose}>
+        <Button size="sm" variant="ghost" className="sb-sheet-cancel" onClick={onClose}>
           Cancel
         </Button>
         {test && (
@@ -160,11 +160,11 @@ export function ResultForm({ test, usualMax, onClose }: { test: TestRow; usualMa
       </div>
       {!test.taken && <p className="sb-hint">No result yet? Leave your marks empty and add them later.</p>}
       <FormError text={error} />
-      <div className="tt-actions">
-        <Button type="submit" size="sm" disabled={busy}>
+      <div className="tt-actions sb-sheet-actions">
+        <Button type="submit" size="sm" className="sb-sheet-main" disabled={busy}>
           {test.taken ? "Save result" : "Mark as taken"}
         </Button>
-        <Button size="sm" variant="ghost" onClick={onClose}>
+        <Button size="sm" variant="ghost" className="sb-sheet-cancel" onClick={onClose}>
           Cancel
         </Button>
       </div>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Icon, Modal, type IconName } from "@/components/ui";
+import { ClickWord } from "@/components/ui/ClickWord";
 import { clockTime, daysBetween, weekdayShort, type ISODate } from "@/lib/study-loop/dates";
 import { loadSlotHistory, loadDayHistory, type HistoryLine } from "@/lib/study-loop/server/activity-actions";
 import type { ActivityKind } from "@/lib/study-loop/server/activity";
@@ -134,20 +135,21 @@ function Status({ loading, error, empty }: { loading: boolean; error: string | n
   return empty ? <p className="st-history-empty">{empty}</p> : null;
 }
 
+/** One slot's history. `none` once it has loaded and there is nothing in it. */
+export function useSlotHistory(planItemId: string | null, version: string) {
+  const history = useHistory(!!planItemId, `${planItemId}|${version}`, () => loadSlotHistory(planItemId ?? ""));
+  return { ...history, none: !history.loading && !history.error && !history.lines.length };
+}
+
 /** One slot's story, shown beside its edit form: added, edited, moved, timed, finished. */
-export function SlotHistory({ planItemId, today, version }: { planItemId: string; today: ISODate; version: string }) {
-  const { loading, lines, error } = useHistory(true, `${planItemId}|${version}`, () => loadSlotHistory(planItemId));
+export function SlotHistory({ history: { loading, lines, error }, today }: { history: ReturnType<typeof useSlotHistory>; today: ISODate }) {
   return (
     <aside className="st-slot-history" aria-label="This slot's history">
       <h3 className="st-slot-history-title">
         <Icon name="later" size={14} />
         History
       </h3>
-      <Status
-        loading={loading}
-        error={error}
-        empty={lines.length ? null : "Nothing yet. Edits, moves and timer runs for this slot show up here."}
-      />
+      <Status loading={loading} error={error} empty={null} />
       {!loading && !error && lines.length > 0 && <Timeline lines={lines} today={today} slotView />}
     </aside>
   );
@@ -181,7 +183,12 @@ export function ScheduleHistory({
     <Modal
       open={open}
       title="Schedule history"
-      description={`Every change to ${label === "Today" || label === "Tomorrow" ? label.toLowerCase() : label}\u2019s slots and focus mode, newest first. Click a slot to see its own timeline.`}
+      description={
+        <>
+          Every change to {label === "Today" || label === "Tomorrow" ? label.toLowerCase() : label}&rsquo;s slots and focus mode, newest first. <ClickWord /> a slot to
+          see its own timeline.
+        </>
+      }
       size="md"
       onClose={onClose}
     >

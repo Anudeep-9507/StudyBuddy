@@ -90,7 +90,8 @@ profiles 1─1 shared_status              (what friends and group mates see)
 
 **profiles**: display name, optional unique `username` (for finding
 friends), `timezone` (IANA, validated), `daily_goal_minutes` (default 120),
-`revision_ladder` (default `{1,3,7,21}` days after studying),
+`revision_ladder` (no longer read by the app; the schedule is
+`subjects.revision_ladder`, or 1, 3, 7, 14, 30 when it is empty),
 `week_starts_on`, `theme`, `buddy_muted`, `buddy_hidden`, `onboarded_at`.
 
 **subjects / chapters / topics**: ordered by `position`. A subtopic is a
@@ -143,7 +144,7 @@ the owner can remove members.
 
 **shared_status**: one row per user with `presence`
 (`studying | break | done | away`), a short `activity` line,
-`today_minutes` and `goal_minutes`. It drives PartnerItem and GroupPulse
+`today_minutes` and `goal_minutes`. It drives Study mates in Rooms
 and is published to Realtime.
 
 **study_rooms / study_room_members**: co-study rooms. A room has a name, `privacy`,

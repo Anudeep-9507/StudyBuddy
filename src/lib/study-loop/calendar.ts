@@ -18,7 +18,7 @@ export interface CalendarEntry {
   done: boolean;
 }
 
-export type EntryTone = "done" | "due" | "upcoming";
+export type EntryTone = "done" | "overdue" | "due" | "upcoming";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -67,16 +67,23 @@ export function shortDay(d: ISODate): string {
   return `${MONTHS[m - 1].slice(0, 3)} ${day}`;
 }
 
-/** Revised rounds are green, open rounds due today or earlier are amber, later ones blue. */
+/** Revised rounds are green, open rounds from an earlier day red, due today amber, later ones blue. */
 export function entryTone(e: Pick<CalendarEntry, "done" | "date">, today: ISODate): EntryTone {
   if (e.done) return "done";
-  return e.date <= today ? "due" : "upcoming";
+  if (e.date < today) return "overdue";
+  return e.date === today ? "due" : "upcoming";
 }
 
-/** "Rep 2 · Day 3": the round and its offset on the student's revision ladder. */
+/** "Rep 2 · Day 3": the round and its offset on its subject's schedule. */
 export function repLabel(round: number, ladder: readonly number[]): string {
   const offset = ladder[round - 1];
   return offset ? `Rep ${round} \u00b7 Day ${offset}` : `Rep ${round}`;
+}
+
+/** The schedule all of these subjects share, or null when they differ (or there are none). */
+export function sharedLadder(subjects: readonly { ladder: readonly number[] }[]): readonly number[] | null {
+  const first = subjects[0]?.ladder;
+  return first && subjects.every((s) => s.ladder.join() === first.join()) ? first : null;
 }
 
 /** "Day 1, 3, 7, 14, 30". */

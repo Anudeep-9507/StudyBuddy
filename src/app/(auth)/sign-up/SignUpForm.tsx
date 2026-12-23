@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { Input } from "@/components/ui";
 import { signUp, type AuthFormState } from "../actions";
-import { EmailSent, FormError, SubmitButton } from "../FormBits";
+import { EmailSent, FormError, submitKeeping, SubmitButton } from "../FormBits";
 
 export function SignUpForm() {
   const [state, action] = useActionState<AuthFormState, FormData>(signUp, {});
@@ -26,7 +26,7 @@ export function SignUpForm() {
   }
 
   return (
-    <form action={submit} className="sb-auth-form" noValidate>
+    <form action={submit} onSubmit={(e) => submitKeeping(e, submit)} className="sb-auth-form" noValidate>
       <Input
         label="Your name"
         name="name"

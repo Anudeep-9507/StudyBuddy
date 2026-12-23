@@ -1,7 +1,19 @@
 "use client";
 
+import { startTransition, type FormEvent } from "react";
 import { useFormStatus } from "react-dom";
 import { Button, EmptyState, Icon, type ButtonProps } from "@/components/ui";
+
+/**
+ * For a form's `onSubmit`: runs the action without React's reset of the form, so an answer that arrives while the
+ * student is already correcting a field doesn't wipe it. Keep `action` on the form too, for a submit before the
+ * page's scripts have loaded.
+ */
+export function submitKeeping(e: FormEvent<HTMLFormElement>, action: (form: FormData) => void) {
+  e.preventDefault();
+  const form = new FormData(e.currentTarget);
+  startTransition(() => action(form));
+}
 
 /**
  * A submit button that disables itself while its form's request runs.

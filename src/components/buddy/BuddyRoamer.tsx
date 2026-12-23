@@ -6,7 +6,9 @@ import { createPortal } from "react-dom";
 import { actionMs, Buddy, STRICT_ACTIONS, type BuddyAction, type BuddyMood } from "./Buddy";
 import { EVENTS, FIDGETS, LINES, type BuddyEvent } from "./BuddyCompanion";
 import { listenBuddy, type BuddyCue } from "./buddyBus";
-import { CUES, INSPECT_LINES, SHOO_LINES, STRICT_CUE_LINES, STRICT_LINES, type CueReaction } from "./reactions";
+import { inspectThought } from "./inspect-thoughts";
+import { CUES, SHOO_LINES, STRICT_CUE_LINES, STRICT_LINES, type CueReaction } from "./reactions";
+import { isBuddyAloft } from "./flight";
 import { useReducedMotion } from "./useReducedMotion";
 
 /**
@@ -101,7 +103,7 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
   const [walking, setWalking] = useState(false);
   const [flip, setFlip] = useState(false);
   const [reaction, setReaction] = useState<{ mood: BuddyMood; key: number } | null>(null);
-  const [bubble, setBubble] = useState<{ text: string; key: number } | null>(null);
+  const [bubble, setBubble] = useState<{ text: string; key: number; think?: boolean } | null>(null);
   const [asleep, setAsleep] = useState(false);
   const [inspecting, setInspecting] = useState(false);
   // Full size only on his home perch; small everywhere else.
@@ -125,6 +127,11 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
     const r = bar?.getBoundingClientRect();
     return r && r.height > 0 && r.top < window.innerHeight ? r.top : window.innerHeight - 4;
   }
+  /** The highest he can go: the top of the window, or under the top bar where that stays in place (phones). */
+  function ceilingY(): number {
+    const bar = document.querySelector(".sb-header");
+    return bar && getComputedStyle(bar).position === "sticky" ? bar.getBoundingClientRect().bottom - size * 0.3 : 0;
+  }
   function homeEl(): Element | null {
     return home ? document.querySelector(home) : null;
   }
@@ -143,14 +150,14 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
     return { x, y: r.top - size + foot };
   }
   function onScreen(p: Pos): boolean {
-    return p.y >= 4 && p.y + size <= floorY() + 2 && p.x >= -size * 0.2 && p.x + size <= window.innerWidth + size * 0.2;
+    return p.y >= ceilingY() + 4 && p.y + size <= floorY() + 2 && p.x >= -size * 0.2 && p.x + size <= window.innerWidth + size * 0.2;
   }
   /** Whether an element makes a good perch right now: big enough, visible, its top edge not covered. */
   function perchable(el: Element): boolean {
     if (el.closest(".bd-roamer, [role=dialog], dialog, .sl-toasts, .sb-tabbar, [role=tab]")) return false;
     const r = el.getBoundingClientRect();
     if (r.width < size * 0.9 || r.height < 18) return false;
-    if (r.top - size < 4 || r.top > floorY() - 12 || r.left < 0 || r.right > window.innerWidth) return false;
+    if (r.top - size < ceilingY() + 4 || r.top > floorY() - 12 || r.left < 0 || r.right > window.innerWidth) return false;
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + 3);
     // Buddy himself standing on the edge doesn't count as covering it.
     return !!hit && (hit === el || el.contains(hit) || !!hit.closest(".bd-roamer"));
@@ -214,13 +221,14 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
 
   /* ---------- Acting ---------- */
 
-  function sayLine(text: string | null | undefined, force: boolean) {
+  /** Says a line, or with `think` shows it as a thought cloud (what he mutters to himself while inspecting). */
+  function sayLine(text: string | null | undefined, force: boolean, think = false) {
     if (!text || muted) return;
     const now = Date.now();
     if (!force && now - life.current.lastLine < chattiness) return;
     life.current.lastLine = now;
     // Nobody to say it yet (he is still walking in): he says it once he shows.
-    if (life.current.seen) setBubble({ text, key: ++life.current.seq });
+    if (life.current.seen) setBubble({ text, key: ++life.current.seq, think });
     else life.current.unsaid = text;
   }
   function act(a: BuddyAction, ms = actionMs(a)) {
@@ -471,7 +479,8 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
     const homePos = h ? posOf({ el: h, fx: 1 }) : null;
     const to = h && (strict || (homePos && onScreen(homePos))) ? { el: h, fx: 1 } : nextSpot();
     const p = posOf(to);
-    if (!p || reduce) {
+    // Back from the tour he is still in the air, and lands here himself (flight.tsx).
+    if (!p || reduce || isBuddyAloft()) {
       settle(to);
       return;
     }
@@ -518,7 +527,8 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
     if (r < 0.55 && s.spot.el) {
       setInspecting(true);
       act("inspect");
-      if (Math.random() < 0.6) sayLine(pick(INSPECT_LINES), false);
+      // A fussy thought about whatever he is squinting at, every time.
+      sayLine(inspectThought(s.spot.el), true, true);
       return;
     }
     if (r < 0.88) return act(pick(FIDGETS.filter((a) => a !== s.lastAct)));
@@ -687,7 +697,7 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
       {inspecting && <div ref={boxRef} className="bd-inspected" aria-hidden="true" />}
       {(prompt ?? bubble) && (
         <div key={prompt?.key ?? bubble?.key} ref={bubbleRef} className="bd-roam-bubble" style={{ transform: "translate(-999px, -999px)" }}>
-          <div className="bd-bubble">
+          <div className={cx("bd-bubble", !prompt && bubble?.think && "is-thought")}>
             {prompt?.text ?? bubble?.text}
             {prompt && <div className="bd-bubble-actions">{prompt.actions}</div>}
             <span ref={tailRef} className="bd-bubble-tail" />

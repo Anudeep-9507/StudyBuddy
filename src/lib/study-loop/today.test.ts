@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { buildAgenda, buildDaySummary, dayStatus, greetingFor, reorderSlots, streakLength, type PlanItem } from "./today";
+import { buildAgenda, buildDaySummary, dayStatus, nextFreeStart, reorderSlots, stepWindow, streakLength, type PlanItem } from "./today";
 
 describe("day summary", () => {
-  it("greets by time of day with the first name", () => {
-    expect(greetingFor(9 * 60, "Aarav Shah")).toBe("Good morning, Aarav.");
-    expect(greetingFor(19 * 60, "Aarav")).toBe("Good evening, Aarav.");
-  });
-
   it("judges pace through the study day", () => {
     expect(dayStatus(0, 240, 9 * 60)).toBe("not-started");
     expect(dayStatus(240, 240, 9 * 60)).toBe("done");
@@ -38,12 +33,11 @@ describe("day summary", () => {
     expect(streakLength([...days, { day: "2026-12-19", ...met, mandatoryLeft: 0 }], "2026-12-19")).toBe(2);
   });
 
-  it("uses the student's time zone for the date and sums today's sessions", () => {
+  it("uses the student's time zone and sums today's sessions", () => {
     // 19:00 UTC on the 19th is 00:30 on the 20th in Kolkata.
     const s = buildDaySummary({
       now: new Date("2026-12-19T19:00:00Z"),
       timeZone: "Asia/Kolkata",
-      name: "Asha",
       goalMinutes: 120,
       sessions: [
         { focusSeconds: 1500, ended: true },
@@ -51,9 +45,9 @@ describe("day summary", () => {
       ],
       history: [],
     });
-    expect(s.date).toBe("Sunday, 20 December");
-    expect(s.greeting).toBe("Good morning, Asha.");
     expect(s.doneMinutes).toBe(35);
+    // 30 minutes past midnight there: early in the day, so not behind. By 19:00 UTC's own clock it would be.
+    expect(s.status).toBe("on-track");
   });
 });
 
@@ -97,5 +91,41 @@ describe("reorderSlots", () => {
     const day = [slot("a", "09:00", 60), slot("b", null, 30), slot("c", null, null)];
     expect(reorderSlots(day, ["a", "c", "b"]).map((b) => b.startTime)).toEqual(["09:00", null, null]);
     expect(reorderSlots(day, ["b", "a", "c"]).map((b) => b.startTime)).toEqual(["09:00", "09:30", null]);
+  });
+});
+
+describe("nextFreeStart", () => {
+  const at = (startTime: string | null, durationMinutes: number) => ({ startTime, durationMinutes });
+
+  it("rounds the current time up when the day is free", () => {
+    expect(nextFreeStart([], 50, 17 * 60 + 2)).toBe("17:05");
+    expect(nextFreeStart([at("09:00", 60), at(null, 30)], 50, 17 * 60)).toBe("17:00");
+  });
+
+  it("takes the first gap that is long enough, else goes after the last slot", () => {
+    const day = [at("19:00:00", 60), at("17:00:00", 52), at("18:20:00", 20)];
+    expect(nextFreeStart(day, 25, 17 * 60 + 10)).toBe("17:55");
+    expect(nextFreeStart(day, 50, 17 * 60 + 10)).toBe("20:00");
+    expect(nextFreeStart(day, 10, 16 * 60)).toBe("16:00");
+  });
+
+  it("starts another day at 9 AM, or after what is already on it", () => {
+    expect(nextFreeStart([], 50, null)).toBe("09:00");
+    expect(nextFreeStart([at("07:00", 50)], 50, null)).toBe("07:50");
+  });
+
+  it("has no answer when the day is over", () => {
+    expect(nextFreeStart([], 25, 23 * 60 + 58)).toBeNull();
+    expect(nextFreeStart([at("23:00", 90)], 25, 22 * 60 + 50)).toBeNull();
+  });
+});
+
+describe("stepWindow", () => {
+  it("shows everything that fits, else the slot in turn with the one before it", () => {
+    expect(stepWindow(4, 6, 1)).toEqual({ from: 0, to: 4 });
+    expect(stepWindow(9, 5, 0)).toEqual({ from: 0, to: 5 });
+    expect(stepWindow(9, 5, 3)).toEqual({ from: 2, to: 7 });
+    expect(stepWindow(9, 5, 8)).toEqual({ from: 4, to: 9 });
+    expect(stepWindow(9, 0, 3)).toEqual({ from: 3, to: 4 });
   });
 });

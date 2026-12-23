@@ -1,8 +1,9 @@
 "use client";
 
-import { Check, ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, CircleAlert, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { RevisionCheck } from "@/components/study-loop/RevisionCheck";
 import { useToaster } from "@/components/study-loop/Toaster";
 import { Button, Dialog, EmptyState, Modal, Select } from "@/components/ui";
 import {
@@ -13,10 +14,12 @@ import {
   monthOf,
   monthTitle,
   repLabel,
+  sharedLadder,
   shiftMonth,
   shortDay,
   type CalendarEntry,
 } from "@/lib/study-loop/calendar";
+import { nextAfterToday } from "@/lib/study-loop/revision-table";
 import { completeRevision } from "@/lib/study-loop/server/actions";
 import { removeRevision, scheduleRevisions } from "@/lib/study-loop/server/calendar-actions";
 import type { CalendarData } from "@/lib/study-loop/server/calendar";
@@ -27,10 +30,21 @@ const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 /** Subject dots, in the Stitch order: brand, streak, sky, success. */
 const DOTS = ["st-dot-brand", "st-dot-streak", "st-dot-sky", "st-dot-success"];
 
+/** Overdue revisions listed before "Show all". */
+const OVERDUE_SHOWN = 4;
+
+/** How far a finger goes sideways over the days before the month turns. */
+const SWIPE_PX = 48;
+
 /** Calendar (Stitch "StudyBuddy — Calendar"): the revision rounds on a month grid, with the selected day beside it. */
 export function CalendarStudio({ data }: { data: CalendarData }) {
-  const { today, ladder, subjects } = data;
+  const { today, subjects } = data;
   const toaster = useToaster();
+
+  const ladderOf = useMemo(() => {
+    const map = new Map(subjects.map((s) => [s.id, s.ladder]));
+    return (id: string | null) => (id && map.get(id)) || [];
+  }, [subjects]);
 
   const [entries, setEntries] = useState<CalendarEntry[]>(data.entries);
   const [synced, setSynced] = useState(data.entries);
@@ -43,11 +57,13 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
   const [month, setMonth] = useState(monthOf(today));
   const [selected, setSelected] = useState(today);
   const [subjectFilter, setSubjectFilter] = useState("all");
+  const [allOverdue, setAllOverdue] = useState(false);
   /** The Add revision modal. */
   const [adding, setAdding] = useState(false);
   /** A revision waiting for its yes before it is marked revised or taken off the calendar. */
   const [asking, setAsking] = useState<{ kind: "mark" | "remove"; entry: CalendarEntry } | null>(null);
   const [busy, setBusy] = useState(false);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
 
   const dotOf = useMemo(() => {
     const map = new Map(subjects.map((s, i) => [s.id, DOTS[i % DOTS.length]]));
@@ -64,8 +80,17 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
     return map;
   }, [visible]);
 
+  /** Named in the header only when it holds for every subject on show. */
+  const ladder = sharedLadder(subjectFilter === "all" ? subjects : subjects.filter((s) => s.id === subjectFilter));
   const dueToday = entries.filter((e) => !e.done && e.date === today).length;
+  const overdue = visible.filter((e) => entryTone(e, today) === "overdue");
   const dayEntries = byDay.get(selected) ?? [];
+
+  /** When the topic comes back once this round is revised, or null after its last one. */
+  const nextOn = (e: CalendarEntry) => {
+    const next = entries.find((x) => x.topicId === e.topicId && x.round === e.round + 1 && !x.done);
+    return next ? nextAfterToday(e.date, next.date, today) : null;
+  };
 
   const markRevised = async (e: CalendarEntry) => {
     if (e.done || busy) return;
@@ -123,6 +148,42 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
     </Button>
   );
 
+  const item = (e: CalendarEntry) => (
+    <div key={e.id} className={`stc-item${e.done ? " is-done" : ""}`}>
+      <div className="stc-item-text">
+        <div className="stc-item-meta">
+          <span className={`st-dot ${dotOf(e.subjectId)}`} aria-hidden="true" />
+          <span>
+            {e.subject ?? "Topic"} &middot; {repLabel(e.round, ladderOf(e.subjectId))}
+          </span>
+        </div>
+        <span className="stc-item-topic">{e.topic}</span>
+        {entryTone(e, today) === "overdue" && (
+          <span className="stc-item-late">
+            <CircleAlert size={14} aria-hidden="true" />
+            Was due {shortDay(e.date)}
+          </span>
+        )}
+      </div>
+      <div className="stc-item-actions">
+        {!e.done && (
+          <button type="button" className="stc-check stc-remove" aria-label={`Remove ${e.topic} from ${shortDay(e.date)}`} title="Remove" aria-haspopup="dialog" onClick={() => setAsking({ kind: "remove", entry: e })}>
+            <Trash2 size={16} aria-hidden="true" />
+          </button>
+        )}
+        <button
+          type="button"
+          className={`stc-check${e.done ? " is-done" : ""}`}
+          aria-label={e.done ? "Revised" : "Mark as revised"}
+          aria-disabled={e.done || undefined}
+          onClick={() => !e.done && setAsking({ kind: "mark", entry: e })}
+        >
+          <Check size={16} aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  );
+
   return (
     <>
       <main id="main" className="st-main st-calendar">
@@ -131,8 +192,17 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
             <h1 className="stc-h1">Revision Calendar</h1>
             <span className="stc-due-pill">
               <span className="st-dot st-dot-streak" aria-hidden="true" />
-              {dueToday} due today &middot; {ladderLabel(ladder)} revisions
+              <span>
+                {dueToday} due today
+                {ladder && <span className="stc-ladder"> &middot; {ladderLabel(ladder)} revisions</span>}
+              </span>
             </span>
+            {overdue.length > 0 && (
+              <button type="button" className="stc-late-pill" title="Show overdue revisions" onClick={jumpToday}>
+                <CircleAlert size={14} aria-hidden="true" />
+                {overdue.length} overdue
+              </button>
+            )}
           </div>
           <div className="stc-head-tools">
             <Select
@@ -164,6 +234,10 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
               </div>
               <div className="stc-legend">
                 <span>
+                  <span className="st-dot st-dot-lg st-dot-danger" aria-hidden="true" />
+                  Overdue
+                </span>
+                <span>
                   <span className="st-dot st-dot-lg st-dot-success" aria-hidden="true" />
                   Revised
                 </span>
@@ -184,10 +258,27 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
               ))}
             </div>
 
-            <div className="stc-days">
+            <div
+              className="stc-days"
+              // A sideways swipe turns the month.
+              onTouchStart={(e) => {
+                swipe.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+              }}
+              onTouchEnd={(e) => {
+                const from = swipe.current;
+                swipe.current = null;
+                if (!from) return;
+                const dx = e.changedTouches[0].clientX - from.x;
+                if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > 2 * Math.abs(e.changedTouches[0].clientY - from.y)) setMonth((m) => shiftMonth(m, dx < 0 ? 1 : -1));
+              }}
+            >
               {monthCells(month).map((d, i) => {
                 if (!d) return <div key={`pad-${i}`} className="stc-day stc-day-pad" />;
-                const list = byDay.get(d) ?? [];
+                const day = byDay.get(d) ?? [];
+                const isLate = (e: CalendarEntry) => entryTone(e, today) === "overdue";
+                // Overdue ones first, so they never hide behind "+1 more".
+                const list = [...day.filter(isLate), ...day.filter((e) => !isLate(e))];
+                const late = list.filter(isLate).length;
                 const isToday = d === today;
                 const isSelected = d === selected;
                 return (
@@ -196,7 +287,7 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
                     type="button"
                     className={`stc-day${isSelected ? " is-selected" : isToday ? " is-today" : ""}`}
                     aria-pressed={isSelected}
-                    aria-label={`${dayTitle(d)}${isToday ? ", today" : ""}, ${list.length} ${list.length === 1 ? "revision" : "revisions"}`}
+                    aria-label={`${dayTitle(d)}${isToday ? ", today" : ""}, ${list.length} ${list.length === 1 ? "revision" : "revisions"}${late ? `, ${late} overdue` : ""}`}
                     onClick={() => setSelected(d)}
                   >
                     <span className="stc-day-head">
@@ -249,39 +340,30 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
                   />
                 )
               ) : (
-                dayEntries.map((e) => (
-                  <div key={e.id} className={`stc-item${e.done ? " is-done" : ""}`}>
-                    <div className="stc-item-text">
-                      <div className="stc-item-meta">
-                        <span className={`st-dot ${dotOf(e.subjectId)}`} aria-hidden="true" />
-                        <span>
-                          {e.subject ?? "Topic"} &middot; {repLabel(e.round, ladder)}
-                        </span>
-                      </div>
-                      <span className="stc-item-topic">{e.topic}</span>
-                    </div>
-                    <div className="stc-item-actions">
-                      {!e.done && (
-                        <button type="button" className="stc-check stc-remove" aria-label={`Remove ${e.topic} from ${shortDay(e.date)}`} title="Remove" aria-haspopup="dialog" onClick={() => setAsking({ kind: "remove", entry: e })}>
-                          <Trash2 size={16} aria-hidden="true" />
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        className={`stc-check${e.done ? " is-done" : ""}`}
-                        aria-label={e.done ? "Revised" : "Mark as revised"}
-                        aria-disabled={e.done || undefined}
-                        onClick={() => !e.done && setAsking({ kind: "mark", entry: e })}
-                      >
-                        <Check size={16} aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-                ))
+                dayEntries.map(item)
               )}
             </div>
 
             {dayEntries.length > 0 && subjects.length > 0 && addButton}
+
+            {selected === today && overdue.length > 0 && (
+              <section className="stc-overdue" aria-labelledby="stc-overdue-title">
+                <div className="stc-overdue-head">
+                  <h3 id="stc-overdue-title" className="stc-overdue-title">
+                    Overdue
+                  </h3>
+                  <span className="stc-count-pill">
+                    {overdue.length} {overdue.length === 1 ? "revision" : "revisions"}
+                  </span>
+                </div>
+                <div className="stc-items">{(allOverdue ? overdue : overdue.slice(0, OVERDUE_SHOWN)).map(item)}</div>
+                {overdue.length > OVERDUE_SHOWN && !allOverdue && (
+                  <Button size="sm" variant="ghost" className="stc-show-all" onClick={() => setAllOverdue(true)}>
+                    Show all {overdue.length}
+                  </Button>
+                )}
+              </section>
+            )}
           </aside>
         </div>
 
@@ -301,18 +383,21 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
         </Modal>
       </main>
 
-      <Dialog
-        open={asking?.kind === "mark"}
-        title={`Mark ${asking?.entry.topic} as revised?`}
-        body="It counts as revised today."
-        cancelLabel="Not yet"
-        confirmLabel="Mark as revised"
-        onCancel={() => setAsking(null)}
-        onConfirm={() => {
-          if (asking) void markRevised(asking.entry);
-          setAsking(null);
-        }}
-      />
+      {asking?.kind === "mark" && (
+        <RevisionCheck
+          topic={asking.entry.topic}
+          subject={asking.entry.subject}
+          round={asking.entry.round}
+          rounds={asking.entry.totalRounds}
+          nextOn={nextOn(asking.entry)}
+          today={today}
+          onCancel={() => setAsking(null)}
+          onConfirm={() => {
+            void markRevised(asking.entry);
+            setAsking(null);
+          }}
+        />
+      )}
       <Dialog
         open={asking?.kind === "remove"}
         title={`Remove ${asking?.entry.topic} from ${asking ? shortDay(asking.entry.date) : "this day"}?`}

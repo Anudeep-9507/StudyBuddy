@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   filterRows,
   ladderCaption,
+  nextAfterToday,
   nextRep,
   nextRepLabel,
   repAction,
@@ -65,5 +66,12 @@ describe("revision table", () => {
     expect(nextRepLabel({ status: "due", nextDueOn: "2026-12-20" })).toBe("Due today");
     expect(nextRepLabel({ status: "upcoming", nextDueOn: "2026-12-24" })).toBe("Dec 24");
     expect(subjectTone(5)).toBe("streak");
+  });
+});
+
+describe("nextAfterToday", () => {
+  it("keeps the gap between reps, counted from the day it is done", () => {
+    expect(nextAfterToday("2026-12-20", "2026-12-24", "2026-12-22")).toBe("2026-12-26");
+    expect(nextAfterToday("2026-12-20", "2026-12-20", "2026-12-22")).toBe("2026-12-23");
   });
 });

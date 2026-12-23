@@ -3,11 +3,11 @@
 import { refresh, revalidatePath } from "next/cache";
 import { getViewer } from "@/lib/auth/viewer";
 import { createClient } from "@/lib/supabase/server";
-import { addDays, localDate } from "../dates";
+import { localDate } from "../dates";
 import type { RevisionOutcome } from "../ladder";
 import { storedSegments, timerFromRow, type OpenSession } from "../session";
-import { changeTimer, computeTimer, ranFullTime, slotTimer, techniqueLabel, type TimerChange, type TimerSession } from "../timer";
-import { dayText, lengthText, logActivity, type ActivityEntry } from "./activity";
+import { changeTimer, computeTimer, plannedFocusSeconds, ranFullTime, slotTimer, techniqueLabel, type TimerChange, type TimerSession } from "../timer";
+import { lengthText, logActivity, type ActivityEntry } from "./activity";
 import { loadOpenSession } from "./queries";
 
 /**
@@ -141,7 +141,7 @@ export async function startSession(
     day: today,
     kind: "timer_started",
     planItemId: slot.id,
-    title: slot.title,
+    title: `Started ${slot.title}`,
     detail: techniqueLabel("custom", segments),
   });
   refresh();
@@ -226,7 +226,9 @@ export async function finishSession(
   const timer = timerFromRow(row);
   const view = computeTimer(timer, now);
   const pausedMs = timer.pausedAt != null ? timer.pausedMs + Math.max(0, now - timer.pausedAt) : timer.pausedMs;
-  const focusSeconds = Math.min(86_400, view.focusSeconds);
+  // A slot that ran its full time counts in full, even when the last second or two went missing between clocks.
+  const full = ranFullTime(timer.segments, view.focusSeconds);
+  const focusSeconds = Math.min(86_400, full ? Math.max(view.focusSeconds, plannedFocusSeconds(timer.segments)) : view.focusSeconds);
 
   const { error } = await supabase
     .from("study_sessions")
@@ -248,7 +250,6 @@ export async function finishSession(
       .update({ status: "done", completed_at: new Date(now).toISOString() })
       .eq("id", row.plan_item_id)
       .eq("status", "planned");
-    const full = ranFullTime(timer.segments, focusSeconds);
     if (!full) mark = mark.eq("mandatory", false);
     const done = await mark.select("title");
     slot = done.data?.[0]?.title ?? null;
@@ -270,7 +271,7 @@ export async function finishSession(
     revisionId = open.data?.id ?? null;
   }
   const viewer = await getViewer();
-  const minutes = Math.round(focusSeconds / 60);
+  const minutes = Math.floor(focusSeconds / 60);
   await logActivity(supabase, {
     day: localDate(new Date(now), viewer.timezone || "UTC"),
     kind: "timer_finished",
@@ -280,67 +281,6 @@ export async function finishSession(
   });
   refreshStudyScreens();
   return { ok: true, focusSeconds, revisionId, unfinished, slotDone: slot !== null };
-}
-
-// ----------------------------------------------------------------------------- plan slots
-
-export async function setPlanItemStatus(
-  planItemId: string,
-  status: "planned" | "done" | "skipped",
-): Promise<ActionResult<object>> {
-  const [supabase, viewer] = await Promise.all([createClient(), getViewer()]);
-  // A mandatory slot is done only when focus mode has run its full time (finishSession).
-  const { data, error } = await supabase
-    .from("plan_items")
-    .update({ status, completed_at: status === "done" ? new Date().toISOString() : null })
-    .eq("id", planItemId)
-    .eq("mandatory", false)
-    .select("title, plan_date");
-  if (error) return fail(error);
-  const item = data?.[0];
-  if (!item) return { ok: false, error: "A mandatory slot is done only after its full time." };
-  if (item) {
-    await logActivity(supabase, {
-      day: item.plan_date ?? localDate(new Date(), viewer.timezone || "UTC"),
-      kind: status === "skipped" ? "block_skipped" : status === "done" ? "block_done" : "block_edited",
-      title: item.title,
-      planItemId,
-      detail: status === "planned" ? "Back to planned" : null,
-    });
-  }
-  refreshStudyScreens();
-  return { ok: true };
-}
-
-/** "Later": moves a slot to tomorrow at the same time. Undo moves it back to `toDate`. */
-export async function movePlanItem(
-  planItemId: string,
-  toDate?: string,
-): Promise<ActionResult<{ planDate: string; fromDate: string | null }>> {
-  const supabase = await createClient();
-  const viewer = await getViewer();
-  const today = localDate(new Date(), viewer.timezone);
-  const { data: row, error: readError } = await supabase
-    .from("plan_items")
-    .select("plan_date, title, mandatory")
-    .eq("id", planItemId)
-    .single();
-  if (readError || !row) return fail(readError, "That slot no longer exists. Refresh and try again.");
-  const planDate = toDate ?? addDays(row.plan_date ?? today, 1);
-  if (row.mandatory && row.plan_date && row.plan_date <= today && row.plan_date !== planDate) {
-    return { ok: false, error: "This slot is mandatory, so it can\u2019t move to another day." };
-  }
-  const { error } = await supabase.from("plan_items").update({ plan_date: planDate }).eq("id", planItemId);
-  if (error) return fail(error);
-  const fromDay = row.plan_date ?? today;
-  if (fromDay !== planDate) {
-    await logActivity(supabase, [
-      { day: planDate, kind: "block_moved", title: row.title, detail: `Moved here from ${dayText(fromDay, today)}`, planItemId },
-      { day: fromDay, kind: "block_moved", title: row.title, detail: `Moved to ${dayText(planDate, today)}`, planItemId },
-    ]);
-  }
-  refreshStudyScreens();
-  return { ok: true, planDate, fromDate: row.plan_date };
 }
 
 /** Changes what the running session is about, without stopping the clock. */

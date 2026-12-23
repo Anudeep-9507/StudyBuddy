@@ -31,7 +31,7 @@ async function RoomsLoaded({ searchParams }: Pick<PageProps<"/rooms">, "searchPa
 function RoomsLoading() {
   return (
     <main id="main" className="rm-main" aria-busy="true">
-      <h1 className="rm-title">Study rooms</h1>
+      <h1 className="rm-title is-plain">Study rooms</h1>
       <div className="rm-work">
         <div className="rm-stage">
           <div className="rm-grid" aria-hidden="true">

@@ -12,7 +12,7 @@ Needs Node 22.13 or later (the tests don't start on older versions). Copy `.env.
 
 ```bash
 npm install
-npm run dev        # http://localhost:3000 (redirects to /today)
+npm run dev        # http://localhost:3100 (landing page; Today once signed in)
 ```
 
 Checks, also run in CI on every pull request:
@@ -30,13 +30,14 @@ npm run build
 src/
   app/
     layout.tsx            Root: Plus Jakarta Sans via next/font, theme script, global styles
+    page.tsx              The signed-out landing page (components/landing)
     (app)/layout.tsx      AppShell around every app screen
     (app)/today/          Goal, focus mode and today's schedule
     (app)/syllabus|revision|calendar|rooms/  The other screens
     (app)/settings/       Theme and Buddy preferences
   components/
     ui/                   The design-system kit, ported to typed React (import from "@/components/ui")
-    buddy/                Buddy and BuddyCompanion
+    buddy/                Buddy, and BuddyRoamer, who walks the pages
     shell/                AppShell, TopBar, MainNav and TabBar, Screen, ZoneHead, Buddy placements
   lib/
     navigation.ts         The five destinations

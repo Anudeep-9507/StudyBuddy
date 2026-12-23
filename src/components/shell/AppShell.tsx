@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import type { Viewer } from "@/lib/auth/types";
 import { TourGuide } from "@/components/tour/TourGuide";
+import { DayChange } from "./DayChange";
 import { TabBar } from "./MainNav";
 import { TimerAlarm } from "./TimerAlarm";
 import { TopBar } from "./TopBar";
@@ -22,6 +23,9 @@ export function AppShell({ viewer, children }: { viewer: Promise<Viewer>; childr
         {children}
         <TabBar />
         <TimerAlarm />
+        <Suspense fallback={null}>
+          <DayChange />
+        </Suspense>
         <TourGuide />
       </div>
     </ViewerProvider>

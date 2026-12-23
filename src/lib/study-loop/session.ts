@@ -11,6 +11,9 @@ export interface SessionRow {
   ended_at: string | null;
 }
 
+/** What a session is about: its topic, or else the name of its slot. */
+export const sessionAbout = (s: Pick<OpenSession, "topic" | "title">): string | null => s.topic ?? s.title;
+
 /** An open session as Today passes it to the browser. */
 export interface OpenSession {
   id: string;
@@ -19,6 +22,8 @@ export interface OpenSession {
   subject: string | null;
   topicId: string | null;
   topic: string | null;
+  /** The name of the slot it runs. */
+  title: string | null;
   planItemId: string | null;
   revisionId: string | null;
 }

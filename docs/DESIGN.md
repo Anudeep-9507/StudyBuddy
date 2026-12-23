@@ -320,6 +320,15 @@ Spacing steps: `space-1` 4px, `space-2` 8px, `space-4` 16px, `space-6` 24px, `sp
 
 Breakpoints: **desktop** 1100px and up, **tablet** 720 to 1099px, **mobile** under 720px. Touch targets are at least 40px tall; 32px small buttons only inside dense rows, with 8px or more between them.
 
+**Phones (under 768px, where the tab bar shows; Anudeep, 23 Dec 2026).** A phone gets its own layout, not a squeezed desktop. Desktop and tablet stay as drawn.
+
+- The top bar is the page title, streak, bell and avatar. A page without a tab (Tests, Settings, a note) shows a back arrow instead of the logo.
+- Forms, dropdowns and notifications are bottom sheets with a grab handle. Pull the head down, tap outside or press the close button to shut one. The main button stays at the bottom, above the keyboard and the home bar.
+- Everything tappable is at least 40px, text fields are 16px (smaller makes iPhones zoom in), and nothing scrolls the page sideways. Only rows meant to swipe do: subjects, filters, settings tabs.
+- Tables become rows. A calendar day shows up to three dots, and its revisions are listed below the month. Swipe the month to change it.
+- While a slot or break runs, the timer comes first on Today.
+- Rename and delete buttons on Syllabus wait behind Edit. Every delete still asks first.
+
 ### The dashboard: the Desk spread
 
 The Today screen is a study desk, not an analytics dashboard. On desktop it is an open notebook: two pages either side of a 1px `border` **spine**, which echoes the open book in the logo. Maximum width is 1280px, with `space-12` side padding. The grid is `7fr 1px 5fr` with `space-12` column gaps.
@@ -356,7 +365,7 @@ A row of `rounded.full` beads shows anything counted against a commitment: strea
 
 ## Motion & Micro-interaction
 
-Gentle and brief. Colour changes take 150ms ease-out (`motion.state-change`). Speech bubbles and toasts enter in 200ms with a 6px rise (`motion.bubble-enter`). The live dot and loading skeletons pulse opacity 1 → 0.35 over 1.6s (`motion.live-pulse`). Celebrations are small and once per event. **Everything stops under `prefers-reduced-motion: reduce`**; script-driven motion (Buddy's walking, blinking and fidgets) must check the same setting and listen for it changing.
+Gentle and brief. Colour changes take 150ms ease-out (`motion.state-change`). Speech bubbles and toasts enter in 200ms with a 6px rise (`motion.bubble-enter`). The live dot and loading skeletons pulse opacity 1 → 0.35 over 1.6s (`motion.live-pulse`). In the welcome screens and the tour, the one control to use next wears a soft breathing ring (`.sb-next`), never two at a time. Celebrations are small and once per event. **Everything stops under `prefers-reduced-motion: reduce`**; script-driven motion (Buddy's walking, blinking and fidgets) must check the same setting and listen for it changing.
 
 ### Interaction states
 
@@ -386,6 +395,8 @@ Actions that appear on hover also appear on keyboard focus, and are always visib
 ## Components
 
 React components with these names and props make up the system. Interactive ones (FocusTimer, AgendaItem, SubjectItem, Dialog, Toast, Buddy, BuddyCompanion) are client components. Icons come from **Lucide** (`lucide-react`): 24px grid, stroke width 2, `currentColor`; 16px in chips and small buttons, 20px in buttons and rows, 24px in navigation. One icon per idea: `flame` streak, `trophy` milestone, `check` / `circle-check` done, `circle-alert` overdue and errors, `clock` due times, `timer` sessions, `book-open` subjects, `calendar` deadlines, `bell` reminders, `users` people, `message-circle` chat, `house`, `chart-column`, `settings`, `search`, `plus`, `x`, `chevron-right`. An icon never carries meaning alone, and icon-only buttons have an accessible label.
+
+Not in the code since no screen uses them (23 Dec 2026): Beads, DayHeader, AgendaItem, FocusTimer, RevisionItem, CoverageMeter, SubjectItem, StreakTracker, DeadlineRow, PartnerItem, GroupPulse, LiveBadge and the BuddyCompanion component (`BuddyRoamer` replaced it). Their entries below stay as design notes.
 
 ### Foundations
 
@@ -432,7 +443,7 @@ React components with these names and props make up the system. Interactive ones
 
 - **EmptyState**: `icon`, `title`, `body`, `action`. Dashed `border` outline, a 48px `primary-tint` icon disc, a 16px 700 title, an `ink-muted` body and one soft Button.
 - **Skeleton**: `lines`, `avatar`, `label`. `border`-coloured pills that pulse; the last line is 60% wide. Only for loads over about 300ms, with the section heading still visible.
-- **Dialog**: `title`, `body`, `confirmLabel`, `cancelLabel`, `tone` (default | danger), `onConfirm`, `onCancel`. An `alertdialog`, 400px wide; the title asks the question, the body states the consequence, the ghost safe action says what it keeps ("Keep going"), and the confirm names the action ("End session"), using danger when something is lost. Only for things that can't be undone.
+- **Dialog**: `title`, `body`, `confirmLabel`, `cancelLabel`, `tone` (default | danger), `onConfirm`, `onCancel`, `children` (what the question is about, under the body). An `alertdialog`, 400px wide; the title asks the question, the body states the consequence, the ghost safe action says what it keeps ("Keep going"), and the confirm names the action ("End session"), using danger when something is lost. Only for things that can't be undone.
 - **Toast**: `tone` (info | reminder | success | danger), `title`, `body`, `action`, `onClose`. One at a time, bottom-centre on mobile and bottom-right on desktop. Success and info dismiss after about 5s; reminders and errors stay. Session alarms and revision reminders use the reminder tone. Undo lives here, not in Dialogs.
 - **Completed** items stay in place for the day in `ink-muted` with a check. **Overdue** is `danger` text with an alert icon and a plain fact, grouped and collapsed.
 
@@ -468,6 +479,11 @@ Buddy is the open book from the logo, alive. He lives in the app like a pet on a
 | `flap` | his pages beat like wings and he flutters off the ground |
 | `hop` | crouches, one big jump, one small, hands flung up |
 | `stretch` | eyes shut, a tall yawn with both hands overhead, then a shake |
+| `stir` | rolls over half asleep, one eye open |
+| `startle` | shoots up off the ground, pages flapping, then grins |
+| `giggle` | tickled: mittens on his cheeks and a quick wriggle |
+| `highfive` | held: leans in with one big open palm until it is slapped |
+| `shake` | held: one hand out to shake on a deal |
 | `spin` | two full turns showing his back cover, then a dizzy wobble |
 | `wave` | tips towards you, beams and waves |
 | `scratch` | head on one side, one brow up, scratches his pages |
@@ -505,6 +521,8 @@ While the timer runs only `adjust`, `look`, `nod` and `read` play, because his h
 Wire `distracted` and `back` to the page's `visibilitychange` event while a focus timer runs, and `missed-day` to the first visit after a broken streak. Real numbers come from the app via `say`, never invented.
 
 **Speech bubbles:** `surface-100` with a `border`, 16px radius, `shadow-raised`, 14/20 600 text, max 220px wide, a tail pointing at Buddy, positioned above him and kept inside the stage. Shown for 2.6s plus 45ms per character, one at a time, and mirrored to a polite live region for screen readers.
+
+**Voice:** on the welcome screens and the tour he talks in a soft babble, one short blip per syllable or so, pitched to his mood (high when he cheers, low and slow when sleepy, falling when sad). Never words, never louder than the alarm setting, and always beside a mute button.
 
 **Placement:** perched on the top edge of the focus slab on Today (72px, focused and silent while the timer runs); beside the timer in a full-screen focus session; roaming along the bottom edge on other screens (a stage no taller than 160px that never covers controls); still, at 96px, in empty states and on the sign-in screens; at 240px (104px on phones) on the welcome screens, where he stands behind a sketchpad, writes the answers down and reacts to each one (`src/app/welcome`; Anudeep, 22 Dec 2026); at 84px (112px at its start and end) on the tour, where he flies to each part of the app and stands on the card that explains it (`src/components/tour`; Anudeep, 22 Dec 2026).
 

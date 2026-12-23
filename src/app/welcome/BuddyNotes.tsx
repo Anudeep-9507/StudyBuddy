@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { FIST } from "@/components/buddy/BuddyHands";
 import { useReducedMotion } from "@/components/buddy/useReducedMotion";
 import { actionMs, Buddy, type BuddyAction, type BuddyMood } from "@/components/ui";
+import { playPencil } from "@/lib/buddy-sounds";
 import { cx } from "@/lib/cx";
 import { nextStroke, NOTE_IDS, NOTE_LABEL, type NoteId, type Notes } from "@/lib/onboarding/plan";
 import { PETTED, type Cue } from "./lines";
@@ -47,6 +48,15 @@ export function BuddyNotes({ notes, cue, onPet }: { notes: Notes; cue: KeyedCue;
     );
     return () => clearTimeout(t);
   }, [due, page, notes, reduce]);
+
+  // The pencil can be heard, a few strokes a second.
+  const scratching = !!due && !reduce;
+  useEffect(() => {
+    if (!scratching) return;
+    playPencil();
+    const t = setInterval(playPencil, 95);
+    return () => clearInterval(t);
+  }, [scratching]);
 
   const wanted = JSON.stringify(notes);
   useEffect(() => {

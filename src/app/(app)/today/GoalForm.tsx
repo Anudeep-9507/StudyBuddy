@@ -69,11 +69,11 @@ export function GoalForm({
           {error}
         </p>
       )}
-      <div className="st-plan-actions">
-        <Button type="submit" size="sm" disabled={busy || total < 1 || total > 1440}>
+      <div className="st-plan-actions sb-sheet-actions">
+        <Button type="submit" size="sm" className="sb-sheet-main" disabled={busy || total < 1 || total > 1440}>
           Set goal
         </Button>
-        <Button size="sm" variant="ghost" onClick={onCancel}>
+        <Button size="sm" variant="ghost" className="sb-sheet-cancel" onClick={onCancel}>
           Cancel
         </Button>
       </div>

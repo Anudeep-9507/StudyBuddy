@@ -186,3 +186,65 @@
   .rm-dock-group { width: 100%; }
   .rm-dbtn { flex: 1 1 auto; justify-content: center; padding: 0 10px; white-space: nowrap; }
 }
+
+/* ---------- Phones: in a room, the shared timer comes first and the people under it; outside one, the rooms to join ---------- */
+@media (max-width: 767px) {
+  .rm-switch-tab .rm-truncate { line-height: 20px; }
+  .rm-main { flex: 1 0 auto; gap: 12px; padding: 4px 16px 32px; }
+  .rm-main > .rm-head:not(:has(.rm-live, .rm-switch)) { display: contents; }
+  .rm-work, .rm-rail { display: contents; }
+  .rm-timer { order: 1; }
+  .rm-stage { order: 2; gap: 12px; }
+  .rm-main:not(:has(.rm-no-seat)) .rm-card { order: 3; }
+  .rm-explore { order: 4; }
+  .rm-main:has(.rm-no-seat) .rm-card { order: 5; }
+  .rm-head-title { gap: 8px; }
+  .rm-head-title:not(:has(.rm-live)) { display: contents; }
+  .rm-title:not(.is-plain) { order: -1; flex: 1 1 100%; font-size: 22px; line-height: 28px; }
+  .rm-switch { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; box-sizing: border-box; }
+  .rm-switch-tab { flex: none; height: 40px; font-size: 14px; }
+
+  .rm-timer { gap: 14px; padding: 20px; }
+  .rm-timer-read { flex-direction: row; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+  .rm-digits { font-size: 56px; }
+  .rm-rhythm { font-size: 14px; line-height: 20px; }
+  .rm-phase { height: 28px; font-size: 13px; }
+  .rm-timer-btn { height: 48px; font-size: 15px; transition: transform 120ms ease-out, background-color 150ms; }
+  .rm-timer-btn:active:not(:disabled) { transform: scale(.97); }
+
+  .rm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .rm-tile { min-height: 160px; }
+  .rm-tile-caption, .rm-tile-bar { font-size: 13px; line-height: 18px; }
+  .rm-no-seat { min-height: 0; padding: 24px 16px 20px; border: 1px solid var(--border); }
+  .rm-no-seat-actions { width: 100%; }
+  .rm-no-seat-actions .sb-btn { flex: 1; padding: 0 10px; font-size: 15px; }
+  .rm-no-seat-actions .sb-btn-soft { background: var(--primary); color: var(--on-primary); }
+  .rm-no-seat-actions .sb-btn-ghost { background: var(--primary-tint); }
+  .rm-main:has(.rm-no-seat) .rm-explore-actions { display: none; }
+
+  .rm-dock { gap: 8px; padding: 10px; }
+  .rm-dock-group { flex-wrap: nowrap; width: 100%; }
+  .rm-dbtn { flex: 1 1 0; justify-content: center; height: 48px; padding: 0 6px; gap: 6px; white-space: nowrap; }
+  .rm-dbtn:active { transform: scale(.97); }
+
+  .rm-card { padding: 16px; }
+  .rm-card-title, .rm-card-title.rm-sm { font-size: 17px; line-height: 24px; }
+  .rm-meta, .rm-active { font-size: 13px; line-height: 18px; }
+  .rm-input { height: 48px; border-radius: 12px; font-size: 16px; }
+  .rm-note-btn { height: 48px; border-radius: 12px; font-size: 15px; }
+  .rm-rules ul { font-size: 14px; line-height: 20px; }
+  .rm-mate-empty { font-size: 14px; line-height: 20px; }
+  .rm-mate-name { font-size: 15px; line-height: 20px; }
+  .rm-mate-note { font-size: 13px; line-height: 18px; }
+
+  .rm-explore { gap: 12px; padding-top: 12px; border: 0; }
+  .rm-h2 { font-size: 18px; }
+  .rm-cards { gap: 10px; }
+  .rm-room { gap: 12px; padding: 16px; }
+  .rm-room-id p { font-size: 13px; line-height: 18px; }
+  .rm-join { height: 44px; padding: 0 18px; border-radius: 12px; font-size: 14px; }
+  .rm-create { height: 44px; padding: 0 16px; font-size: 14px; }
+  .rm-inline > .sb-btn { margin-top: 26px; }
+  .rm-choice-row .st-btn { height: 44px; padding: 0 18px; font-size: 15px; }
+  .rm-choice-row .sb-btn { flex: 1 1 auto; height: 44px; }
+}

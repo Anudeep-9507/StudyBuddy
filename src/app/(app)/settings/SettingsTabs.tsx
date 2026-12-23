@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/ui";
+import { isPhone } from "@/lib/phone";
 
 export interface SettingsTab {
   id: string;
@@ -23,7 +24,9 @@ export function SettingsTabs({ tabs }: { tabs: SettingsTab[] }) {
   useEffect(() => {
     const read = () => {
       const id = window.location.hash.slice(1);
-      if (tabs.some((t) => t.id === id)) setActive(id);
+      if (!tabs.some((t) => t.id === id)) return;
+      setActive(id);
+      if (isPhone()) buttons.current[id]?.scrollIntoView({ block: "nearest", inline: "nearest" });
     };
     read();
     window.addEventListener("hashchange", read);

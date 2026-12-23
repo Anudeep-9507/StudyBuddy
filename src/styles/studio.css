@@ -87,11 +87,15 @@ button.st-chip { cursor: pointer; }
 .sb-streak-pill { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; margin-right: 4px; border-radius: var(--radius-pill); background: var(--st-streak-tint); color: var(--ink); font-size: 12px; line-height: 16px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sb-flame { flex: none; overflow: visible; }
 .sb-flame path { transform-box: fill-box; transform-origin: 50% 100%; }
-.sb-flame-outer { fill: var(--streak); animation: sb-flame-sway 1600ms ease-in-out infinite; }
-.sb-flame-inner { fill: color-mix(in srgb, var(--streak) 35%, #ffffff); animation: sb-flame-lick 1100ms ease-in-out infinite; }
-@keyframes sb-flame-sway { 0%, 100% { transform: scale(1, 1) rotate(-2deg); } 35% { transform: scale(.95, 1.08) rotate(2deg); } 70% { transform: scale(1.03, .96) rotate(-1deg); } }
-@keyframes sb-flame-lick { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(.82, 1.18); } }
-@media (prefers-reduced-motion: reduce) { .sb-flame path { animation: none; } }
+.sb-flame-outer { fill: var(--streak); animation: sb-flame-sway 900ms ease-in-out infinite; }
+.sb-flame-inner { fill: color-mix(in srgb, var(--streak) 35%, #ffffff); animation: sb-flame-lick 620ms ease-in-out infinite; }
+.sb-ember { fill: var(--streak); opacity: 0; transform-box: fill-box; transform-origin: center; animation: sb-ember-rise 1500ms ease-out infinite; }
+.sb-ember:nth-of-type(2) { animation-duration: 1800ms; animation-delay: 550ms; }
+.sb-ember:nth-of-type(3) { animation-duration: 1650ms; animation-delay: 1050ms; }
+@keyframes sb-flame-sway { 0%, 100% { transform: scale(1, 1) rotate(-5deg); } 20% { transform: scale(.9, 1.16) rotate(3deg); } 45% { transform: scale(1.07, .92) rotate(6deg); } 65% { transform: scale(.93, 1.12) rotate(-2deg); } 85% { transform: scale(1.05, .96) rotate(-7deg); } }
+@keyframes sb-flame-lick { 0%, 100% { transform: scale(1, 1) rotate(3deg); } 30% { transform: scale(.76, 1.32) rotate(-4deg); } 65% { transform: scale(1.1, .86) rotate(5deg); } }
+@keyframes sb-ember-rise { 0% { opacity: 0; transform: translate(0, 4px) scale(1); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(3px, -9px) scale(.3); } }
+@media (prefers-reduced-motion: reduce) { .sb-flame path, .sb-ember { animation: none; } }
 .sb-round-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 0; border-radius: var(--radius-pill); background: var(--surface-200); color: var(--ink-muted); cursor: pointer; transition: background-color 150ms, color 150ms; text-decoration: none; }
 .sb-round-btn-ink { color: var(--ink); }
 .sb-round-btn:hover { background: var(--primary-tint); color: var(--primary); }

@@ -1,13 +1,16 @@
 /* Planning on Today: the slot and goal forms, and the schedule's day picker. */
-.st-plan-form { display: flex; flex-direction: column; gap: 16px; padding: 16px; background: var(--surface-200); border: 1px solid var(--border); border-radius: var(--radius-lg); color: var(--ink); }
+.st-plan-form { display: flex; flex-direction: column; gap: 20px; padding: 16px; background: var(--surface-200); border: 1px solid var(--border); border-radius: var(--radius-lg); color: var(--ink); }
 .st-plan-form .sb-input { width: 100%; min-width: 0; box-sizing: border-box; }
 .st-plan-form .sb-field { min-width: 0; }
 .st-plan-form .st-btn-quiet { background: var(--surface-100); }
 .st-plan-kinds { display: flex; flex-wrap: wrap; gap: 8px; }
 .st-plan-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .st-plan-row.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 640px) {
+/* Side by side only where the form itself is wide enough, so a start time never gets squeezed beside a slot's history. */
+.st-plan-form { container-type: inline-size; }
+@container (min-width: 480px) {
   .st-plan-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .st-plan-row > :only-child { grid-column: 1 / -1; }
 }
 .st-time { display: flex; align-items: center; gap: 8px; max-width: 320px; font-variant-numeric: tabular-nums; }
 .st-time-part { flex: 1; min-width: 0; display: flex; align-items: center; box-sizing: border-box; height: 40px; border: 1px solid var(--ink-muted); border-radius: var(--radius-sm); background: var(--surface-100); transition: border-color 150ms, box-shadow 150ms; }
@@ -29,12 +32,31 @@
 .st-time-period button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
 .st-time-period button:focus-visible { outline: 2px solid var(--primary); outline-offset: -4px; }
 .st-time-period button[aria-pressed="true"]:focus-visible { outline-color: var(--on-primary); }
-.st-mandatory { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
-.st-mandatory.is-fixed { cursor: default; }
-.st-mandatory-title, .st-mandatory-note { display: block; }
-.st-mandatory-title .sb-icon { display: inline-block; margin-right: 5px; vertical-align: -2px; }
-.st-mandatory-title { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink); }
-.st-mandatory-note { font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+/* The slot form's questions: answers to tap instead of fields to fill. */
+.st-question { display: flex; flex-direction: column; align-items: stretch; gap: 10px; min-width: 0; }
+.st-question-label { font-size: 15px; line-height: 22px; font-weight: 700; color: var(--ink); }
+.st-picks { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.st-pick { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 40px; padding: 8px 16px; box-sizing: border-box; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface-100); color: var(--ink); font: inherit; font-size: 14px; line-height: 20px; font-weight: 600; text-align: left; overflow-wrap: anywhere; cursor: pointer; transition: background-color 150ms, border-color 150ms, color 150ms; }
+.st-pick:hover:not(:disabled) { border-color: var(--primary); }
+.st-pick:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.st-pick[aria-pressed="true"] { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
+.st-pick:disabled { cursor: default; }
+.st-pick:disabled:not([aria-pressed="true"]) { opacity: .5; }
+.st-pick.is-quiet { border-color: transparent; background: none; color: var(--primary); padding: 8px 10px; }
+.st-pick.is-quiet:hover { background: var(--primary-tint); }
+.st-pick .sb-icon { flex: none; }
+.st-pick-length { gap: 4px; border-color: var(--primary); cursor: text; }
+.st-pick-length:focus-within { box-shadow: 0 0 0 1px var(--primary); }
+.st-pick-length input { width: 32px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; appearance: textfield; -moz-appearance: textfield; }
+.st-pick-length input::-webkit-inner-spin-button, .st-pick-length input::-webkit-outer-spin-button { appearance: none; -webkit-appearance: none; margin: 0; }
+@media (max-width: 639px) { .st-pick-length input { font-size: 16px; } }
+/* When it runs, already worked out; Change opens the day and time. */
+.st-when { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 16px; border-radius: var(--radius-md); background: var(--surface-200); }
+.st-when > .sb-icon { flex: none; color: var(--primary); }
+.st-when-text { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 13px; line-height: 18px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.st-when-text strong { font-size: 15px; line-height: 22px; font-weight: 700; color: var(--ink); }
+.st-extras { display: flex; flex-direction: column; gap: 8px; }
+.st-extras-note { margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
 .st-plan-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .st-plan-delete { margin-left: auto; }
 .st-plan-error { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--danger); }
@@ -99,6 +121,28 @@ button.st-slot-title:focus-visible { outline: 2px solid var(--primary); outline-
 .st-slot-history-title { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; line-height: 18px; font-weight: 800; color: var(--ink); }
 .st-slot-history .st-history-empty { padding: 4px 0; }
 @media (min-width: 768px) {
-  .st-slot-modal { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .st-slot-modal:has(> .st-slot-history) { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; }
   .st-slot-modal > .st-slot-history { order: 2; max-height: 460px; overflow-y: auto; }
+}
+
+/* No label left hanging over the button after a tap. */
+@media (hover: none) { .st-icon-btn::after { display: none; } }
+/* ---------- Phones ---------- */
+@media (max-width: 767px) {
+  .st-time { max-width: none; }
+  .st-time-part, .st-time-period { height: 48px; border-radius: var(--radius-md); }
+  .st-time-part input { font-size: 16px; }
+  .st-time-part .sb-select-field { width: 40px; height: 46px; }
+  .st-time-period button { width: 52px; font-size: 14px; }
+  .st-question-label { font-size: 16px; }
+  .st-pick { min-height: 44px; font-size: 15px; }
+  .st-when { padding: 10px 10px 10px 16px; }
+  .st-when-text { font-size: 14px; line-height: 20px; }
+  .st-when-text strong { font-size: 15px; }
+  .st-when > .st-pick { padding-inline: 8px; }
+  .st-goal-edit, .st-goal-locked { min-height: 40px; margin: -8px 0; font-size: 14px; line-height: 20px; }
+  .st-plan-kinds .st-btn { height: 40px; padding: 0 16px; font-size: 14px; }
+  .st-history-title { font-size: 15px; }
+  .st-history-detail, .st-history-time { font-size: 13px; line-height: 18px; }
+  .st-history-day { font-size: 12px; }
 }

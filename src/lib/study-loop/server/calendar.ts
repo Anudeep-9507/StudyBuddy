@@ -17,9 +17,8 @@ export interface CalendarTopic {
 
 export interface CalendarData {
   today: ISODate;
-  /** The student's revision ladder (profiles.revision_ladder): day offsets for rounds 1..n. */
-  ladder: number[];
-  subjects: { id: string; name: string }[];
+  /** `ladder` is the subject's revision schedule, as on the Revision page: day offsets for rounds 1..n. */
+  subjects: { id: string; name: string; ladder: number[] }[];
   /** Topics of live subjects in syllabus order. */
   topics: CalendarTopic[];
   entries: CalendarEntry[];
@@ -44,9 +43,8 @@ export async function loadCalendar(): Promise<CalendarData> {
   const timeZone = viewer.timezone || "UTC";
   const today = localDate(new Date(), timeZone);
 
-  const [profile, subjects, chapters, topics, revisions] = await Promise.all([
-    supabase.from("profiles").select("revision_ladder").eq("id", viewer.id).maybeSingle(),
-    supabase.from("subjects").select("id, name").is("archived_at", null).order("position").order("created_at"),
+  const [subjects, chapters, topics, revisions] = await Promise.all([
+    supabase.from("subjects").select("id, name, revision_ladder").is("archived_at", null).order("position").order("created_at"),
     selectAll((from, to) => supabase.from("chapters").select("id, subject_id, name").order("position").order("created_at").order("id").range(from, to)),
     selectAll((from, to) =>
       supabase.from("topics").select("id, chapter_id, parent_topic_id, name").order("position").order("created_at").order("id").range(from, to),
@@ -62,7 +60,8 @@ export async function loadCalendar(): Promise<CalendarData> {
     ),
   ]);
 
-  const liveSubjects = new Set((must(subjects) ?? []).map((s) => s.id as string));
+  const subjectRows = must(subjects) ?? [];
+  const liveSubjects = new Set(subjectRows.map((s) => s.id));
 
   const entries: CalendarEntry[] = (revisions as RevisionRow[]).map((r) => {
     const topic = one(r.topics);
@@ -80,12 +79,9 @@ export async function loadCalendar(): Promise<CalendarData> {
     };
   });
 
-  const ladder = (must(profile)?.revision_ladder as number[] | null | undefined) ?? [...DEFAULT_LADDER];
-
   return {
     today,
-    ladder: ladder.length ? ladder : [...DEFAULT_LADDER],
-    subjects: (subjects.data ?? []).map((s) => ({ id: s.id as string, name: s.name as string })),
+    subjects: subjectRows.map((s) => ({ id: s.id, name: s.name, ladder: s.revision_ladder?.length ? s.revision_ladder : [...DEFAULT_LADDER] })),
     topics: chapters
       .filter((c) => liveSubjects.has(c.subject_id))
       .flatMap((c) => {

@@ -21,14 +21,6 @@
 .tt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .tt-delete { margin-left: auto; }
 
-/* Phones: the subject gives way, so the result shows without scrolling. */
-@media (max-width: 639px) {
-  .rv-table .tt-subject { display: none; }
-  .rv-table:has(.tt-subject) :is(th, td) { padding-left: 8px; padding-right: 8px; }
-  .rv-table:has(.tt-subject) .rv-topic { min-width: 96px; }
-  .tt-result { flex-direction: column; gap: 0; }
-}
-
 /* Its question and card under the subjects on Syllabus. */
 .tt-ask-title { margin: 0 0 4px; font-size: 16px; line-height: 24px; font-weight: 800; color: var(--ink); }
 .tt-ask-actions { display: flex; gap: 8px; }
@@ -44,3 +36,27 @@
 .tt-card-test > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tt-card-name { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink); }
 .tt-card-test:hover .tt-card-name { color: var(--primary); }
+
+/* ---------- Phones: a test is a row with its tick on the left and its result on the right ---------- */
+@media (max-width: 767px) {
+  .rv-table:has(.tt-subject) tbody tr { grid-template-columns: 40px fit-content(60%) minmax(0, 1fr) auto 44px; grid-template-areas: "tick topic topic result edit" "tick subject date date edit"; gap: 6px 8px; padding: 14px 6px 14px 16px; }
+  .rv-table:has(.tt-subject) td:nth-child(1) { grid-area: tick; }
+  .rv-table:has(.tt-subject) td:nth-child(2) { grid-area: topic; }
+  .rv-table:has(.tt-subject) td:nth-child(3) { grid-area: subject; min-width: 0; overflow: hidden; }
+  .rv-table:has(.tt-subject) td:nth-child(4) { grid-area: date; }
+  .rv-table:has(.tt-subject) td:nth-child(5) { grid-area: result; }
+  .rv-table:has(.tt-subject) td:nth-child(6) { grid-area: edit; width: auto; }
+  .tt-subject .rv-subject { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .tt-none { font-size: 13px; line-height: 18px; }
+  .tt-edit { width: 44px; height: 44px; }
+  .tt-edit svg { width: 18px; height: 18px; }
+  .tt-result { gap: 6px; padding: 8px 0; margin: -8px 0; font-size: 15px; }
+  .rv-table .st-btn, .tt-card-row .st-btn { height: 36px; padding: 0 14px; font-size: 13px; }
+  .tt-ask-actions .st-btn, .sy-subjects > .st-btn { height: 48px; font-size: 15px; }
+  .tt-card-add { min-height: 40px; padding: 4px 8px; margin: -6px -8px -6px 0; font-size: 14px; }
+  .tt-card-row { padding: 12px 0; }
+  .tt-card-name { font-size: 15px; }
+}
+@media (max-width: 359px) {
+  .rv-table:has(.tt-subject) tbody tr { grid-template-columns: 40px auto minmax(0, 1fr) 40px; grid-template-areas: "tick topic topic edit" "tick subject subject edit" "tick date result edit"; }
+}

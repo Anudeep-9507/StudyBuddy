@@ -43,12 +43,32 @@
 .st-goal-ring-fill { stroke: #ffffff; transition: stroke-dashoffset 600ms ease; }
 .st-goal-pct { position: absolute; font-size: 12px; line-height: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .st-goal-foot { display: flex; flex-direction: column; gap: 12px; }
-.st-goal-bars { display: grid; gap: 6px; }
-.st-goal-bars > span { height: 8px; border-radius: var(--radius-pill); background: var(--st-goal-deep); }
-.st-goal-bars > span.is-done { background: #ffffff; }
-.st-goal-bars > span.is-now { background-color: #f29d38; background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.35) 4px, transparent 4px, transparent 8px); }
+/* Today's slots, one numbered step each, above the button that starts the next one. */
+.st-steps { display: flex; flex-direction: column; gap: 8px; }
+.st-steps-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--st-goal-tint); font-variant-numeric: tabular-nums; }
+.st-steps-title { margin: 0; font-size: 13px; line-height: 18px; font-weight: 700; color: #ffffff; }
+.st-steps-row { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.st-steps-row > li { flex: 1 1 36px; min-width: 36px; }
+.st-steps-row > .st-steps-more { flex: 0 0 68px; }
+.st-steps-row.is-all { flex-wrap: wrap; }
+.st-steps-row.is-all > li:not(.st-steps-more) { flex: 0 0 36px; }
+.st-step { display: flex; align-items: center; justify-content: center; width: 100%; height: 32px; padding: 0; box-sizing: border-box; border: 2px solid transparent; border-radius: var(--radius-sm); background: var(--st-goal-deep); color: var(--st-goal-tint); font: inherit; font-size: 13px; line-height: 16px; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color 150ms, border-color 150ms; }
+.st-step:hover { border-color: var(--st-goal-tint); }
+.st-step:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+.st-step.is-done { background: var(--st-goal-tint); color: #1e5fd4; }
+.st-step.is-next { border-color: #ffffff; color: #ffffff; }
+/* The running slot fills from left to right. Its number is dark on both halves. */
+.st-step.is-now { position: relative; overflow: hidden; background: #fce3c0; color: #10223d; }
+.st-step-fill { position: absolute; inset: 0 auto 0 0; min-width: 4px; background: #f29d38; transition: width 1s linear; }
+.st-step-n { position: relative; }
+.st-step.is-more { background: none; border-color: var(--st-goal-tint); color: #ffffff; font-size: 12px; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .st-step-fill { transition: none; } }
+.st-step.is-skipped { background: none; border: 2px dashed var(--st-goal-tint); }
+.st-steps-note { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 18px; color: var(--st-goal-tint); font-variant-numeric: tabular-nums; }
+.st-steps-note strong { font-weight: 700; color: #ffffff; }
 .st-goal-cta { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 44px; border: 0; border-radius: var(--radius-pill); background: #ffffff; color: #1e5fd4; font: inherit; font-size: 12px; line-height: 16px; font-weight: 700; cursor: pointer; transition: background-color 150ms; }
-.st-goal-cta:hover { background: #dbe9fb; }
+.st-goal-cta:hover:not(:disabled) { background: #dbe9fb; }
+.st-goal-cta:disabled { background: rgba(255, 255, 255, .22); color: #ffffff; }
 .st-goal-cta:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
 
 /* ---------- Focus mode, Buddy perched on its top-right edge ---------- */
@@ -218,3 +238,68 @@ body:has(.st-timeline.is-sorting) { cursor: grabbing; user-select: none; -webkit
 .st-room-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
 .st-room-list { flex: 1; }
 .st-room > .sb-empty { flex: 1; justify-content: center; }
+/* The words for screen readers inside a shortened title stay inside it, so they never widen the page. */
+.st-slot-title { position: relative; }
+
+/* ---------- Phones ---------- */
+@media (max-width: 767px) {
+  .st-main.st-today { gap: 12px; padding: 4px 16px 24px; }
+  .st-today .st-card { padding: 16px; }
+  .st-today-top, .st-today-bottom { gap: 12px; }
+  /* While a slot runs, the timer is what the screen is for. */
+  .st-today.is-running > .st-today-top { order: -1; }
+  .st-today.is-running .st-timer-zone { order: -1; }
+
+  .st-goal { gap: 16px; padding: 20px; border-radius: var(--radius-lg); }
+  .st-goal-status { height: 26px; font-size: 12px; }
+  .st-goal-done { font-size: 40px; }
+  .st-goal-sub, .st-steps-head { font-size: 14px; line-height: 20px; }
+  .st-steps-title, .st-steps-note { font-size: 14px; line-height: 20px; }
+  .st-steps-note { white-space: normal; }
+  .st-step { height: 40px; border-radius: 10px; font-size: 14px; }
+  .st-goal-cta { height: 48px; font-size: 16px; line-height: 24px; }
+  .st-goal-cta:active { transform: scale(.98); }
+
+  .st-timer { gap: 16px; }
+  .st-timer .st-chip, .st-break-chip { height: 32px; font-size: 14px; }
+  .st-timer .st-meta { font-size: 13px; line-height: 18px; }
+  .st-timer-body { flex-direction: column; gap: 20px; }
+  .st-ring { width: min(252px, 68vw); height: min(252px, 68vw); }
+  .st-ring-label, .st-ring-topic { font-size: 13px; line-height: 18px; }
+  .st-timer-actions { flex-direction: row; width: 100%; gap: 8px; }
+  .st-tbtn { flex: 1; justify-content: center; gap: 6px; height: 48px; padding: 0 8px; font-size: 15px; white-space: nowrap; transition: transform 120ms ease-out, background-color 150ms; }
+  .st-tbtn:active:not(:disabled) { transform: scale(.97); }
+  .st-timer-actions > .st-tbtn-dark { flex: 1.3; }
+  .st-actions-buddy { right: 0; left: auto; bottom: calc(100% + 6px); width: 68px; }
+  .st-break-actions { width: 100%; gap: 8px; }
+  .st-break-set { height: 48px; }
+  .st-break-field input { font-size: 16px; }
+
+  .st-schedule { gap: 12px; }
+  .st-schedule-top { gap: 12px; }
+  .st-today .st-card-title { font-size: 18px; }
+  .st-schedule .st-icon-btn { width: 40px; height: 40px; }
+  .st-schedule-head { flex-wrap: nowrap; }
+  /* Add slot is a round plus here; its words stay for screen readers. */
+  .st-schedule-tools .st-btn { position: relative; width: 40px; height: 40px; padding: 0; background: var(--primary); color: var(--on-primary); }
+  .st-schedule-tools .st-btn .sb-icon { width: 20px; height: 20px; }
+  .st-schedule-tools .st-btn > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .st-days { margin: 0 -16px; padding: 0 16px; }
+  .st-days > .st-btn { height: 36px; font-size: 14px; }
+  .st-slot { gap: 10px; padding: 0; }
+  .st-slot-time { width: 58px; font-size: 13px; line-height: 18px; }
+  .st-slot-row { min-height: 56px; gap: 8px; padding: 8px 4px 8px 6px; }
+  .st-slot.is-now .st-slot-row { padding-inline: 12px; }
+  .st-slot-name { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .st-slot-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; white-space: normal; overflow-wrap: anywhere; font-size: 15px; line-height: 20px; }
+  .st-slot .st-meta { font-size: 13px; line-height: 18px; }
+  .st-slot-row > .st-btn { height: 40px; padding: 0 16px; font-size: 14px; }
+  /* The grip sits at the thumb's side, tall enough to catch. */
+  .st-slot-grip { order: 3; width: 32px; height: 48px; margin: 0 -8px 0 -6px; }
+  .st-schedule-foot { padding-top: 12px; font-size: 13px; line-height: 18px; }
+  .st-schedule-foot .st-link, .st-room-head .st-link { padding: 10px 0; margin: -10px 0; font-size: 14px; white-space: nowrap; }
+
+  .st-room-grid { grid-auto-rows: 132px; }
+  .st-tile { border-radius: 16px; }
+  .st-room .st-btn { height: 40px; padding: 0 18px; font-size: 14px; }
+}

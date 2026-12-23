@@ -1,4 +1,4 @@
-import { daysBetween, type ISODate } from "./dates";
+import { addDays, daysBetween, type ISODate } from "./dates";
 
 /**
  * The Revision table (Stitch "StudyBuddy — Revision"): one row per studied topic with its spaced reps.
@@ -60,6 +60,11 @@ export function repAction(reps: readonly Rep[], round: number): "complete" | "un
   if (firstOpen?.round === round) return "complete";
   if (lastDone?.round === round) return "uncomplete";
   return null;
+}
+
+/** When the rep after this one comes back once this one is done today: its gap is counted from today, as complete_revision does. */
+export function nextAfterToday(dueOn: ISODate, nextDueOn: ISODate, today: ISODate): ISODate {
+  return addDays(today, Math.max(1, daysBetween(dueOn, nextDueOn)));
 }
 
 const ORDER: Record<NextRepStatus, number> = { overdue: 0, due: 1, upcoming: 2, mastered: 3 };

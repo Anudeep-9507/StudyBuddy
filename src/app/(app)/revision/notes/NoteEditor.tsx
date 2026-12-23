@@ -35,6 +35,17 @@ export function NoteEditor({ data }: { data: TopicNoteData }) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
+  // The back arrow in the top bar on phones asks first too.
+  useEffect(() => {
+    if (!dirty) return;
+    const ask = (e: Event) => {
+      e.preventDefault();
+      setAsking("leave");
+    };
+    window.addEventListener("sb-back", ask);
+    return () => window.removeEventListener("sb-back", ask);
+  }, [dirty]);
+
   const save = async (e: FormEvent) => {
     e.preventDefault();
     if (busy) return;

@@ -86,7 +86,7 @@ export function RoomsStudio({ data, invite }: { data: RoomsData; invite: string 
               {link === "live" ? "Live" : link === "connecting" ? "Connecting" : "Reconnecting"}
             </span>
           )}
-          <h1 className="rm-title">{room ? room.name : "Study rooms"}</h1>
+          <h1 className={cx("rm-title", !room && "is-plain")}>{room ? room.name : "Study rooms"}</h1>
           {room && (
             <span className="rm-meta-pill">
               <Icon name={room.privacy === "private" ? "lock" : "globe"} size={14} className="rm-brand" />

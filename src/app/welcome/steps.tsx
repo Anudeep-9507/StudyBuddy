@@ -1,5 +1,6 @@
 "use client";
 
+import type { InputHTMLAttributes } from "react";
 import { Icon, type IconName } from "@/components/ui";
 import { GOAL_MINUTES, hoursText, suggestedGoal, type AimKind } from "@/lib/onboarding/plan";
 
@@ -73,13 +74,15 @@ const TARGETS: Record<AimKind, { title: string; label: string; placeholder: stri
   other: { title: "What does winning look like?", label: "Your goal", placeholder: "Finish what I started", when: "By when? (optional)" },
 };
 
-export function TargetStep({ aim, target, by, today, max, onTarget, onBy }: {
+export function TargetStep({ aim, target, by, today, max, onTarget, targetDone, onBy }: {
   aim: AimKind;
   target: string;
   by: string;
   today: string;
   max: number;
   onTarget: (v: string) => void;
+  /** Focus and blur handlers for the box, so Buddy can answer once it is filled in. */
+  targetDone: Pick<InputHTMLAttributes<HTMLInputElement>, "onFocus" | "onBlur">;
   onBy: (v: string) => void;
 }) {
   const t = TARGETS[aim];
@@ -100,6 +103,7 @@ export function TargetStep({ aim, target, by, today, max, onTarget, onBy }: {
             placeholder={t.placeholder}
             autoComplete="off"
             onChange={(e) => onTarget(e.target.value)}
+            {...targetDone}
           />
         </label>
         <label className="sb-field">

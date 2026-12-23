@@ -1,7 +1,6 @@
 "use server";
 
 import { refresh, revalidatePath } from "next/cache";
-import { getViewer } from "@/lib/auth/viewer";
 import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_LADDER } from "../ladder";
 import type { ActionResult } from "./actions";
@@ -29,7 +28,7 @@ export interface ScheduleRevisionsInput {
 
 /**
  * Calendar's "Add revision": puts round `round` of each topic on `date`. An open round moves to
- * that date; a missing round is added (sized to the student's ladder); a round already revised is left alone.
+ * that date; a missing round is added (sized to the subject's schedule); a round already revised is left alone.
  * As on the Revision page, a topic that wasn't studied yet counts as studied from now on.
  */
 export async function scheduleRevisions(input: ScheduleRevisionsInput): Promise<ActionResult<{ scheduled: number; moved: number }>> {
@@ -41,14 +40,14 @@ export async function scheduleRevisions(input: ScheduleRevisionsInput): Promise<
   if (!Number.isInteger(round) || round < 1 || round > 10) return { ok: false, error: "Pick a repetition stage." };
   if (!ISO_DATE.test(date)) return { ok: false, error: "Pick a day on the calendar first." };
 
-  const [supabase, viewer] = await Promise.all([createClient(), getViewer()]);
-  const [existing, profile] = await Promise.all([
+  const supabase = await createClient();
+  const [existing, subject] = await Promise.all([
     topicIds.length
       ? supabase.from("revisions").select("id, topic_id, round, total_rounds, completed_at").in("topic_id", topicIds)
       : Promise.resolve({ data: [], error: null }),
-    supabase.from("profiles").select("revision_ladder").eq("id", viewer.id).maybeSingle(),
+    subjectId ? supabase.from("subjects").select("revision_ladder").eq("id", subjectId).maybeSingle() : Promise.resolve({ data: null, error: null }),
   ]);
-  if (existing.error || profile.error) return { ok: false, error: TRY_AGAIN };
+  if (existing.error || subject.error) return { ok: false, error: TRY_AGAIN };
 
   const rows = existing.data ?? [];
   const atRound = new Map(rows.filter((r) => r.round === round).map((r) => [r.topic_id, r]));
@@ -69,7 +68,7 @@ export async function scheduleRevisions(input: ScheduleRevisionsInput): Promise<
     if (error) return { ok: false, error: TRY_AGAIN };
   }
   if (missing.length) {
-    const ladderLength = profile.data?.revision_ladder?.length || DEFAULT_LADDER.length;
+    const ladderLength = subject.data?.revision_ladder?.length || DEFAULT_LADDER.length;
     const { error } = await supabase.from("revisions").insert(
       missing.map((id) => ({
         topic_id: id,

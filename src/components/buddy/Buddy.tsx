@@ -22,9 +22,16 @@ export type BuddyAction =
   | "inspect"
   | "leap"
   | "land"
-  | "carried";
+  | "carried"
+  | "worry"
+  | "point"
+  | "stir"
+  | "startle"
+  | "giggle"
+  | "highfive"
+  | "shake";
 
-type Eyes = "open" | "happy" | "closed" | "focus" | "wide";
+type Eyes = "open" | "happy" | "closed" | "focus" | "wide" | "peek";
 type Mouth = "grin" | "smile" | "flat" | "frown" | "huff" | "o";
 
 /* Face parts per mood. */
@@ -94,6 +101,16 @@ const ACTS: Record<BuddyAction, { ms: number; hands?: HandPose; eyes?: Eyes; mou
   leap: { ms: 900, hands: "copter", eyes: "happy", mouth: "grin" },
   /* Picked up by the student: dangling, feet kicking. */
   carried: { ms: 600000, hands: "jump", eyes: "wide", mouth: "o" },
+  /* Held for as long as something is going wrong: hands on his cheeks, or one of them showing what to press. */
+  worry: { ms: 600000, hands: "cheeks", eyes: "wide", mouth: "frown", brows: "sad" },
+  /* Meeting him (app/welcome/MeetBuddy.tsx): half awake with one eye open, a jolt out of sleep, ticklish. */
+  stir: { ms: 1700, eyes: "peek", mouth: "flat" },
+  startle: { ms: 1100, hands: "jump", eyes: "wide", mouth: "o", lateMouth: "grin" },
+  giggle: { ms: 1100, hands: "cheeks", eyes: "happy", mouth: "grin" },
+  /* Held until the student answers: a palm up for a high five, and a hand out to shake on it. */
+  highfive: { ms: 600000, hands: "five", eyes: "open", mouth: "grin" },
+  shake: { ms: 600000, hands: "deal", eyes: "happy", mouth: "smile" },
+  point: { ms: 600000, hands: "point", eyes: "wide", mouth: "o", brows: "sad" },
   /* Touching down: a quick squash. */
   land: { ms: 420, eyes: "happy", mouth: "grin" },
 };
@@ -112,6 +129,7 @@ const EYE_R: [number, number] = [80, 65];
 function eye(kind: Eyes, at: [number, number], i: number, look: [number, number] | null): ReactNode {
   const t = `translate(${at[0] + (look ? look[0] : 0)} ${at[1] + (look ? look[1] : 0)})`;
   if (kind === "happy") return <path key={i} transform={t} d="M-6 2 Q0 -6 6 2" className="bd-stroke" />;
+  if (kind === "peek") return eye(i ? "open" : "closed", at, i, look);
   if (kind === "closed") return <path key={i} transform={t} d="M-5 0 Q0 4 5 0" className="bd-stroke" />;
   if (kind === "focus")
     return (
@@ -283,6 +301,8 @@ export function Buddy({ mood: moodProp, size = 96, action, walking, strict = fal
     return () => {
       alive = false;
       timers.forEach(clearTimeout);
+      // His face can change mid-blink; without this his eyes would stay shut until the next one.
+      setBlink(false);
     };
   }, [reduce, face.eyes]);
 
