@@ -43,6 +43,18 @@ export const CUES: Record<BuddyStimulus, CueReaction> = {
     then: { mood: "happy", acts: ["spin"], ms: 0, talk: 0, lines: [] },
   },
   "revision-done": { mood: "celebrate", ms: 2800, talk: 0.8, go: true, lines: ["Revised! It\u2019ll stick better now.", "Memory: strengthened.", "Round done. Your future self says thanks."] },
+  // A whole day's schedule was copied to an empty one.
+  "plan-copied": { mood: "happy", acts: ["flap", "nod"], ms: 0, talk: 0.7, go: true, lines: ["Copied, page for page.", "Same plan, fresh page.", "That page was worth reusing."] },
+  // The Analysis page was opened: he reads along, or is proud of more focus than the time before.
+  report: { mood: "happy", acts: ["read"], ms: 0, talk: 0.6, lines: ["Let me find that page\u2026", "I kept notes on all of this.", "Every bar is time you put in."] },
+  "report-good": {
+    mood: "celebrate",
+    ms: 2400,
+    talk: 0.7,
+    lines: ["Ooh, look at those bars!", "My favourite page so far.", "You wrote this one yourself."],
+    then: { mood: "happy", acts: ["dance", "nod"], ms: 0, talk: 0, lines: [] },
+  },
+  "report-empty": { mood: "curious", ms: 2000, talk: 0.6, lines: ["A clean page. I like the smell.", "Pencil\u2019s ready when you are."] },
   "revision-undone": { mood: "curious", ms: 1400, talk: 0.3, go: true, lines: ["Unticked. We\u2019ll get it later."] },
 };
 
@@ -61,6 +73,7 @@ export const STRICT_CUE_LINES: Partial<Record<BuddyStimulus, string[]>> = {
   "scroll-fast": ["Stop scrolling. Focus.", "That\u2019s not your notes. Back to work."],
   "topic-done": ["Mastered. Now the next one.", "Good work. Don\u2019t stop now."],
   "revision-done": ["Revised. Next round.", "Good. Keep the pace."],
+  "plan-copied": ["Copied. Now back to this page.", "Planned. Eyes on the task."],
 };
 
 /** His own lines while strict. */
@@ -68,6 +81,13 @@ export const STRICT_LINES = {
   lifted: ["Put me down. We\u2019re mid-session.", "No joyrides during focus time!", "Hands off. Timer\u2019s running."],
   dropped: ["Fine. A short break from my post.", "Hmph. Only for a moment."],
   backToPost: ["Back to my post. Eyes on your work.", "Nice try. The timer is still running."],
-  pet: ["Less petting, more studying.", "Focus first. Pets later."],
-  overpet: ["That\u2019s enough. Back to work!"],
+  pet: [
+    "Less petting, more studying.",
+    "Focus first. Pets later.",
+    "Poke your notes, not me.",
+    "I saw that. Eyes on the page.",
+    "Very funny. The timer isn\u2019t laughing.",
+    "Save it for the break.",
+  ],
+  overpet: ["That\u2019s enough. Back to work!", "One more poke and I assign homework."],
 };

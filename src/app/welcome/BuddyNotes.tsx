@@ -130,7 +130,7 @@ export function BuddyNotes({ notes, cue, onPet }: { notes: Notes; cue: KeyedCue;
             setPets(pets + 1);
           }}
         >
-          <Buddy mood={mood} action={action} trackPointer={!writing} look={writing ? [0.4, 2.4] : undefined} size={240} />
+          <Buddy mood={mood} action={action} flag={cue.flag} trackPointer={!writing} look={writing ? [0.4, 2.4] : undefined} size={240} />
         </button>
         <div className="ob-pad" aria-hidden="true">
           <span className="ob-pad-rings" />

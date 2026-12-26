@@ -1,17 +1,31 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
 import { DESTINATIONS, isCurrent } from "@/lib/navigation";
+import { useAimWords } from "./useAimWords";
+
+/** Syllabus and Revision go by the person's own words (a project plan, practice); until those load, the usual names. */
+export function Named({ href, label }: { href: string; label: string }) {
+  return (
+    <Suspense fallback={label}>
+      <AimName href={href} label={label} />
+    </Suspense>
+  );
+}
+function AimName({ href, label }: { href: string; label: string }) {
+  const w = useAimWords();
+  return href === "/syllabus" ? w.plan : href === "/revision" ? w.review.page : label;
+}
 
 /** The pill tabs in the top bar (md and up). Revision and Calendar share one pill group. */
 export function MainNav() {
   const pathname = usePathname();
   const tab = (d: (typeof DESTINATIONS)[number]) => (
     <Link key={d.href} href={d.href} className="sb-tab" aria-current={isCurrent(pathname, d.href) ? "page" : undefined}>
-      {d.label}
+      <Named href={d.href} label={d.label} />
     </Link>
   );
   const items: ReactNode[] = [];
@@ -36,8 +50,8 @@ export function MainNav() {
   );
 }
 
-/** The bottom tab bar on phones: icon and label. Tapping the tab you are on goes back to the top of the screen. */
-export function TabBar() {
+/** The bottom tab bar on phones: icon and label, and on Revision how many topics are due. Tapping the tab you are on goes back to the top of the screen. */
+export function TabBar({ revisionsDue }: { revisionsDue?: ReactNode }) {
   const pathname = usePathname();
   return (
     <nav className="sb-tabbar" aria-label="Main">
@@ -55,8 +69,9 @@ export function TabBar() {
         >
           <span className="sb-tab-icon">
             <Icon name={d.icon} size={20} />
+            {d.href === "/revision" && revisionsDue}
           </span>
-          {d.label}
+          <Named href={d.href} label={d.label} />
         </Link>
       ))}
     </nav>

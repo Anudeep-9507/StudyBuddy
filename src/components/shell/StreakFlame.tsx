@@ -1,7 +1,12 @@
-/** The streak pill's small flame. It dances and throws sparks, and holds still when the student prefers less motion. */
-export function StreakFlame() {
+import { cx } from "@/lib/cx";
+
+/**
+ * The streak's flame: small in the top bar, big in Buddy's streak moments. It dances and throws sparks, and holds
+ * still when the student prefers less motion. `out` is a day not studied yet: grey and still.
+ */
+export function StreakFlame({ size = 22, out }: { size?: number; out?: boolean }) {
   return (
-    <svg className="sb-flame" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+    <svg className={cx("sb-flame", out && "is-out")} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
       <path
         className="sb-flame-outer"
         d="M12.4 1.8c.5 3.3-1 5.1-2.7 7C8 10.6 6 12.5 6 15.7A6.2 6.2 0 0 0 12.2 22a6.2 6.2 0 0 0 6.3-6.3c0-2.6-1.2-4.7-2.5-6.3-.3 1.5-.9 2.5-1.9 3.2.4-4.3-.3-8.2-1.7-10.8Z"

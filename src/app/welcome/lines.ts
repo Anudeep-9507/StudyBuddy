@@ -1,14 +1,17 @@
 import type { BuddyAction, BuddyMood } from "@/components/ui";
 import type { AimKind } from "@/lib/onboarding/plan";
+import { GOAL_PICK_LINES } from "@/lib/study-loop/streak-moments";
 
 /** What Buddy says and does about something the person just did. */
 export interface Cue {
   say: string;
   mood?: BuddyMood;
   action?: BuddyAction;
+  /** What is on the flag, when he plants one. */
+  flag?: string;
 }
 
-export type StepId = "name" | "aim" | "target" | "subjects" | "now" | "goal" | "ready";
+export type StepId = "name" | "aim" | "target" | "subjects" | "now" | "goal" | "streak" | "streakGoal" | "ready";
 
 /** How he opens each step. */
 export const OPENERS: Record<StepId, (name: string) => Cue> = {
@@ -18,6 +21,8 @@ export const OPENERS: Record<StepId, (name: string) => Cue> = {
   subjects: () => ({ say: "Every big thing starts with one small first page.", action: "think" }),
   now: () => ({ say: "Be honest. I only need a starting line.", action: "look" }),
   goal: () => ({ say: "Now the fun part. Pick a goal you can keep.", action: "hop" }),
+  streak: () => ({ say: "Psst. Want to see my favourite trick?", action: "hop" }),
+  streakGoal: () => ({ say: "So, how long shall we keep it burning?", mood: "curious" }),
   ready: (name) => ({ say: `Look at that, ${name}. This is really doable!`, mood: "celebrate" }),
 };
 
@@ -29,6 +34,8 @@ export const NUDGES: Record<StepId, string> = {
   subjects: "Not sure? Skip it. We can add these later.",
   now: "Zero is a perfectly good place to start.",
   goal: "Small and daily beats big and rare.",
+  streak: "Go on, press it. I want to see the flame!",
+  streakGoal: "A week is a lovely place to start.",
   ready: "Ready when you are!",
 };
 
@@ -56,6 +63,15 @@ export const GOAL_CUES: Record<number, Cue> = {
   240: { say: "Four hours! Let\u2019s make every one count.", mood: "cheer" },
   360: { say: "All in! I\u2019ll be in charge of the breaks.", mood: "celebrate" },
 };
+
+/** What he makes of the streak being tried out: a day studied, then a day missed. */
+export const STREAK_CUES: Record<1 | 2, Cue> = {
+  1: { say: "It\u2019s lit! Half an hour did that.", mood: "celebrate" },
+  2: { say: "Phew! The freeze took the hit. Our flame is safe.", action: "giggle" },
+};
+
+/** A streak goal picked: `at` is its place among the choices, nearest first. */
+export const streakGoalCue = (days: number, at: number): Cue => ({ say: GOAL_PICK_LINES[at], action: "plant", flag: String(days) });
 
 export const ERASER: Cue = { say: "No rush. My pencil has an eraser.", action: "nod" };
 export const PETTED = ["Hehe, that tickles!", "Aw, thanks. Back to your plan!", "Best first day ever."];

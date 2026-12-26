@@ -1,12 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { CopyUsername, USERNAME_HINT } from "@/components/profile/username";
 import { useToaster } from "@/components/study-loop/Toaster";
 import { Avatar, Button, Dialog, Icon, Input, Modal } from "@/components/ui";
 import { formatMinutes } from "@/lib/format";
-import { matesApi, usernameProblem } from "@/lib/rooms/api";
+import { matesApi } from "@/lib/rooms/api";
 import { readRequests } from "@/lib/rooms/reads";
-import type { FriendRequest, StudyMate } from "@/lib/rooms/types";
+import type { FriendProfile, FriendRequest, StudyMate } from "@/lib/rooms/types";
 import { createClient } from "@/lib/supabase/client";
 
 const RING = { studying: "studying", break: "break", away: "away" } as const;
@@ -14,11 +17,12 @@ const DOT = { studying: "is-focus", break: "is-break", away: "is-offline" } as c
 
 /** What a mate is doing, and where when it is a room the student may see. */
 function mateNote(m: StudyMate): string {
-  const today = `${formatMinutes(m.minutesToday)} today`;
+  // Null when they keep it to themselves.
+  const today = m.minutesToday === null ? null : `${formatMinutes(m.minutesToday)} today`;
   const where = m.roomName ? ` in ${m.roomName}` : m.inRoom ? " in a private room" : "";
   if (m.state === "break") return `On break${where}`;
-  if (m.state === "studying") return m.subject ? `${m.subject} \u00b7 ${today}` : where ? `Studying${where}` : `Studying \u00b7 ${today}`;
-  return m.minutesToday > 0 ? `Not studying now \u00b7 ${today}` : "Not studying now";
+  if (m.state === "studying") return m.subject || !where ? [m.subject ?? "Studying", today].filter(Boolean).join(" \u00b7 ") : `Studying${where}`;
+  return m.minutesToday ? `Not studying now \u00b7 ${today}` : "Not studying now";
 }
 
 /** Friends, who is studying right now, and the way to add them. */
@@ -28,14 +32,17 @@ export function MatesCard({
   firstRequests,
   myRoomId,
   busy,
+  commonRooms,
   onJoin,
   onChanged,
 }: {
-  viewer: { id: string; username: string | null };
+  viewer: { id: string; username: string };
   mates: StudyMate[];
   firstRequests: FriendRequest[];
   myRoomId: string | null;
   busy: boolean;
+  /** Nobody joins these with a button. */
+  commonRooms: string[];
   onJoin: (roomId: string) => void;
   onChanged: () => Promise<void>;
 }) {
@@ -50,16 +57,17 @@ export function MatesCard({
       // The list on screen stays; the next change or visit reads it again.
     }
   }, [viewer.id]);
-  // Requests arrive without a message, so look when the student comes back to the page or opens the list.
+  // The lobby reads the friends again when a request is sent or answered; the requests go with them.
+  const seen = useRef(mates);
   useEffect(() => {
-    const look = () => document.visibilityState === "visible" && void reload();
-    document.addEventListener("visibilitychange", look);
-    return () => document.removeEventListener("visibilitychange", look);
-  }, [reload]);
+    if (seen.current === mates) return;
+    seen.current = mates;
+    void reload();
+  }, [mates, reload]);
 
   // A request the other person just accepted: they are in the list of friends already.
   const requests = loaded.filter((r) => !mates.some((m) => m.id === r.person.id));
-  const studying = mates.filter((m) => m.state !== "away").length;
+  const studying = mates.filter((m) => m.state === "studying").length;
   const waiting = requests.filter((r) => r.incoming).length;
   return (
     <section className="rm-card rm-mates" aria-label="Study mates">
@@ -68,7 +76,9 @@ export function MatesCard({
         {mates.length > 0 && <span className="rm-meta">{studying} studying now</span>}
       </div>
       {mates.length === 0 ? (
-        <p className="rm-mate-empty">Add friends to see when they{"\u2019"}re studying and join them.</p>
+        <p className="rm-mate-empty">
+          Add friends to see when they{"\u2019"}re studying and join them. They can find you as <strong>@{username}</strong>.
+        </p>
       ) : (
         <ul>
           {mates.map((m) => (
@@ -82,7 +92,7 @@ export function MatesCard({
                   </p>
                 </div>
               </div>
-              {m.roomId && m.roomId !== myRoomId ? (
+              {m.roomId && m.roomId !== myRoomId && !commonRooms.includes(m.roomId) ? (
                 <button type="button" className="rm-join" disabled={busy} aria-label={`Join ${m.name} in ${m.roomName}`} onClick={() => onJoin(m.roomId!)}>
                   Join
                 </button>
@@ -104,7 +114,11 @@ export function MatesCard({
         {waiting ? `${waiting} friend ${waiting === 1 ? "request" : "requests"}` : mates.length ? "Manage friends" : "Add a friend"}
       </button>
 
-      <Modal open={open} title="Friends" description="Friends see your name, what you're studying and today's focus time." size="sm" onClose={() => setOpen(false)}>
+      <Modal open={open} title="Friends" description={
+          <>
+            Friends see your name, what you{"\u2019"}re studying and today{"\u2019"}s focus time. <Link href="/settings#room-privacy">Change what they see</Link>
+          </>
+        } size="sm" onClose={() => setOpen(false)}>
         <Friends
           viewerId={viewer.id}
           username={username}
@@ -127,26 +141,32 @@ function Friends({
   onChanged,
 }: {
   viewerId: string;
-  username: string | null;
+  username: string;
   mates: StudyMate[];
   requests: FriendRequest[];
   onUsername: (username: string) => void;
   onChanged: () => Promise<void>;
 }) {
   const toaster = useToaster();
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ at: "me" | "add" | "list"; text: string } | null>(null);
-  const [mine, setMine] = useState<string | null>(username === null ? "" : null);
+  /** What is typed while they change their username. */
+  const [mine, setMine] = useState<string | null>(null);
   const [theirs, setTheirs] = useState("");
+  /** The person that username belongs to, to check before asking them. */
+  const [found, setFound] = useState<FriendProfile | null>(null);
   const [removing, setRemoving] = useState<StudyMate | null>(null);
 
-  async function run<T>(at: "me" | "add" | "list", change: () => Promise<T>, done: (result: T) => string) {
+  async function run<T>(at: "me" | "add" | "list", change: () => Promise<T>, done?: (result: T) => string) {
     setBusy(true);
     setError(null);
     try {
       const result = await change();
-      toaster.show({ tone: "success", title: done(result) });
-      await onChanged();
+      if (done) {
+        toaster.show({ tone: "success", title: done(result) });
+        await onChanged();
+      }
       return true;
     } catch (e) {
       setError({ at, text: (e as Error).message });
@@ -158,65 +178,106 @@ function Friends({
 
   async function saveMine(e: FormEvent) {
     e.preventDefault();
-    const name = (mine ?? "").trim().replace(/^@/, "").toLowerCase();
-    const wrong = usernameProblem(name);
-    if (wrong) return setError({ at: "me", text: wrong });
-    if (await run("me", () => matesApi.setUsername(viewerId, name), () => "Username saved.")) {
-      onUsername(name);
-      setMine(null);
-    }
+    const saved = await run("me", async () => onUsername(await matesApi.setUsername(viewerId, mine ?? "")), () => "Username saved.");
+    if (saved) setMine(null);
   }
 
-  async function ask(e: FormEvent) {
+  function find(e: FormEvent) {
     e.preventDefault();
-    const name = theirs.trim().replace(/^@/, "");
-    if (name && (await run("add", () => matesApi.ask(name), (who) => `Request sent to ${who}.`))) setTheirs("");
+    if (theirs.trim()) void run("add", async () => setFound(await matesApi.find(viewerId, theirs)));
+  }
+
+  async function ask(person: FriendProfile) {
+    if (!(await run("add", () => matesApi.ask(person), () => `Request sent to ${person.name}.`))) return;
+    setFound(null);
+    setTheirs("");
+  }
+
+  /** Accepts, declines or takes back a request. The bell counts those too. */
+  async function answer(change: () => Promise<void>, done: string) {
+    if (await run("list", change, () => done)) router.refresh();
   }
 
   const errorAt = (at: "me" | "add") => (error?.at === at ? error.text : undefined);
+  const request = found && requests.find((r) => r.person.id === found.id);
   return (
     <div className="rm-form">
-      <form className="rm-inline" onSubmit={ask}>
-        <Input
-          label={"Friend\u2019s username"}
-          value={theirs}
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          error={errorAt("add")}
-          onChange={(e) => setTheirs(e.target.value)}
-        />
-        <Button type="submit" disabled={busy || !theirs.trim()}>
-          Send request
-        </Button>
-      </form>
-
       {mine === null ? (
-        <div className="rm-row">
-          <p className="rm-handle">
-            Your username is <strong>{username}</strong>
-          </p>
-          <Button size="sm" variant="ghost" onClick={() => setMine(username ?? "")}>
-            Change
-          </Button>
+        <div className="rm-handle">
+          <div className="st-min0">
+            <p className="rm-kicker">Your username</p>
+            <p className="rm-handle-name">@{username}</p>
+          </div>
+          <div className="rm-people-actions">
+            <CopyUsername username={username} />
+            <Button size="sm" variant="ghost" aria-label="Change your username" onClick={() => setMine(username)}>
+              Change
+            </Button>
+          </div>
         </div>
       ) : (
         <form className="rm-inline" onSubmit={saveMine}>
           <Input
             label="Your username"
-            hint="Friends type this to find you."
+            hint={USERNAME_HINT}
             value={mine}
-            maxLength={24}
+            maxLength={25}
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
             error={errorAt("me")}
+            autoFocus
             onChange={(e) => setMine(e.target.value)}
           />
           <Button type="submit" variant="soft" disabled={busy || !mine.trim()}>
             Save
           </Button>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setMine(null);
+              setError(null);
+            }}
+          >
+            Cancel
+          </Button>
         </form>
+      )}
+
+      <form className="rm-inline" onSubmit={find}>
+        <Input
+          label="Add a friend by username"
+          value={theirs}
+          placeholder="maya4821"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          error={errorAt("add")}
+          data-autofocus
+          onChange={(e) => {
+            setTheirs(e.target.value);
+            setFound(null);
+          }}
+        />
+        <Button type="submit" variant={found ? "soft" : "primary"} disabled={busy || !theirs.trim()}>
+          Find
+        </Button>
+      </form>
+      {found && (
+        <section className="rm-found" aria-label="Person found" aria-live="polite">
+          <Person person={found} note={`@${found.username}`} />
+          {mates.some((m) => m.id === found.id) ? (
+            <span className="rm-meta">Already friends</span>
+          ) : request?.incoming ? (
+            <span className="rm-meta">Asked you, see below</span>
+          ) : request ? (
+            <span className="rm-meta">Request sent</span>
+          ) : (
+            <Button size="sm" disabled={busy} onClick={() => void ask(found)}>
+              Send request
+            </Button>
+          )}
+        </section>
       )}
 
       {requests.length > 0 && (
@@ -225,16 +286,10 @@ function Friends({
           <ul>
             {requests.map((r) => (
               <li key={r.id}>
-                <div className="rm-mate">
-                  <Avatar name={r.person.name} src={r.person.avatarUrl ?? undefined} size="sm" />
-                  <div className="st-min0">
-                    <p className="rm-mate-name">{r.person.name}</p>
-                    <p className="rm-mate-note">{r.incoming ? (r.person.username ?? "Wants to study with you") : "Waiting for an answer"}</p>
-                  </div>
-                </div>
+                <Person person={r.person} note={r.incoming ? `@${r.person.username}` : "Waiting for an answer"} />
                 <div className="rm-people-actions">
                   {r.incoming && (
-                    <Button size="sm" disabled={busy} aria-label={`Accept ${r.person.name}`} onClick={() => void run("list", () => matesApi.accept(r.id), () => `You and ${r.person.name} are friends.`)}>
+                    <Button size="sm" disabled={busy} aria-label={`Accept ${r.person.name}`} onClick={() => void answer(() => matesApi.accept(r.id), `You and ${r.person.name} are friends.`)}>
                       Accept
                     </Button>
                   )}
@@ -243,7 +298,7 @@ function Friends({
                     variant="ghost"
                     disabled={busy}
                     aria-label={`${r.incoming ? "Decline" : "Cancel request to"} ${r.person.name}`}
-                    onClick={() => void run("list", () => matesApi.drop(r.id), () => (r.incoming ? "Request declined." : "Request cancelled."))}
+                    onClick={() => void answer(() => matesApi.drop(r.id), r.incoming ? "Request declined." : "Request cancelled.")}
                   >
                     {r.incoming ? "Decline" : "Cancel"}
                   </Button>
@@ -292,6 +347,18 @@ function Friends({
           if (mate) void run("list", () => matesApi.remove(viewerId, mate.id), () => `${mate.name} removed.`);
         }}
       />
+    </div>
+  );
+}
+
+function Person({ person, note }: { person: FriendProfile; note: string }) {
+  return (
+    <div className="rm-mate">
+      <Avatar name={person.name} src={person.avatarUrl ?? undefined} size="sm" />
+      <div className="st-min0">
+        <p className="rm-mate-name">{person.name}</p>
+        <p className="rm-mate-note">{note}</p>
+      </div>
     </div>
   );
 }

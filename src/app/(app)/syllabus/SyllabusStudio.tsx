@@ -3,10 +3,14 @@
 import { Check, ChevronDown, ChevronRight, FolderPlus, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useOptimistic, useRef, useState, useTransition, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { emitBuddy } from "@/components/buddy/buddyBus";
+import { reach } from "@/lib/study-loop/reach";
+import { playTimerSound } from "@/lib/study-loop/timer-sounds";
 import { useToaster } from "@/components/study-loop/Toaster";
 import { AddSubjectModal } from "@/components/syllabus/AddSubjectModal";
 import { Button, Dialog, EmptyState, Modal } from "@/components/ui";
 import { ClickWord } from "@/components/ui/ClickWord";
+import { useAimWords } from "@/components/shell/useAimWords";
+import { cap, count, type AimWords } from "@/lib/aim-words";
 import { cx } from "@/lib/cx";
 import { isPhone } from "@/lib/phone";
 import { relativeDay } from "@/lib/study-loop/dates";
@@ -19,18 +23,17 @@ const COLORS = ["var(--primary)", "var(--streak)", "var(--sky)", "var(--success)
 const colorOf = (i: number) => ({ "--sy-color": COLORS[i % COLORS.length] }) as CSSProperties;
 
 type Filter = "all" | TopicProgress;
-const FILTERS: { id: Filter; label: string }[] = [
+const filters = (w: AimWords): { id: Filter; label: string }[] => [
   { id: "all", label: "All" },
-  { id: "todo", label: "To Study" },
+  { id: "todo", label: w.todo },
   { id: "in-progress", label: "In Progress" },
-  { id: "done", label: "Mastered" },
+  { id: "done", label: w.done },
 ];
 
 /** Topics whose new progress shows before the server has it. */
 type Pending = Record<string, TopicProgress>;
 const NOTHING_PENDING: Pending = {};
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const pct = (done: number, total: number) => (total === 0 ? 0 : Math.round((done / total) * 100));
 
 function stats(chapters: SyllabusChapter[]) {
@@ -59,11 +62,12 @@ function chapterTitle(raw: string, n: number) {
 /** A subject, chapter or topic being renamed or deleted. */
 type Item = { kind: ItemKind; id: string; name: string };
 
-const DELETE_BODY: Record<ItemKind, string> = {
-  subject: "Its chapters, topics and revisions are deleted too. This can\u2019t be undone.",
-  chapter: "Its topics and their revisions are deleted too. This can\u2019t be undone.",
-  topic: "Its subtopics and revisions are deleted too. This can\u2019t be undone.",
-};
+const deleteBody = (kind: ItemKind, w: AimWords) =>
+  ({
+    subject: `Its ${w.chapter.many}, ${w.topic.many} and ${w.review.many} are deleted too.`,
+    chapter: `Its ${w.topic.many} and their ${w.review.many} are deleted too.`,
+    topic: `Its smaller ${w.topic.many} and ${w.review.many} are deleted too.`,
+  })[kind] + " This can\u2019t be undone.";
 
 export function SyllabusStudio({ subjects, today, belowSubjects }: {
   subjects: SyllabusSubject[];
@@ -72,6 +76,7 @@ export function SyllabusStudio({ subjects, today, belowSubjects }: {
   belowSubjects?: ReactNode;
 }) {
   const toaster = useToaster();
+  const w = useAimWords();
   const [activeId, setActiveId] = useState<string | null>(subjects[0]?.id ?? null);
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
@@ -124,7 +129,7 @@ export function SyllabusStudio({ subjects, today, belowSubjects }: {
   const mark = <R extends { ok: true } | { ok: false; error: string }>(id: string, to: TopicProgress, save: () => Promise<R>, onSaved?: (res: R & { ok: true }) => void) =>
     startMarking(async () => {
       setPending({ [id]: to });
-      const res = await save();
+      const res = await reach(save());
       if (res.ok) onSaved?.(res as R & { ok: true });
       else toaster.show({ tone: "danger", title: res.error });
     });
@@ -138,8 +143,8 @@ export function SyllabusStudio({ subjects, today, belowSubjects }: {
       return mark(topic.id, "done", () => completeTopic(topic.id), (res) => {
         toaster.show({
           tone: "success",
-          title: `${topic.name} mastered.`,
-          body: res.firstDueOn ? `Next revision ${relativeDay(res.firstDueOn, today)}.` : "Add it to revision from the Revision page when you\u2019re ready.",
+          title: `${topic.name}: ${w.done.toLowerCase()}.`,
+          body: res.firstDueOn ? `Next ${w.review.one} ${relativeDay(res.firstDueOn, today)}.` : `Add it from the ${w.review.page} page when you\u2019re ready.`,
           action: (
             <Button
               size="sm"
@@ -157,12 +162,13 @@ export function SyllabusStudio({ subjects, today, belowSubjects }: {
           ),
         });
         emitBuddy("topic-done", { target: row });
+        playTimerSound("tick");
       });
     return mark(topic.id, "todo", () => undoCompleteTopic(topic.id), () =>
       toaster.show({
         tone: "success",
-        title: `${topic.name} moved back to To Study.`,
-        body: "Its revisions on the Revision page are kept.",
+        title: `${topic.name} moved back to ${w.todo}.`,
+        body: `Its ${w.review.many} on the ${w.review.page} page are kept.`,
       }),
     );
   };
@@ -171,7 +177,7 @@ export function SyllabusStudio({ subjects, today, belowSubjects }: {
     if (!deleting) return;
     const { kind, id, name } = deleting;
     setDeleting(null);
-    const res = await deleteSyllabusItem(kind, id);
+    const res = await reach(deleteSyllabusItem(kind, id));
     if (!res.ok) return toaster.show({ tone: "danger", title: res.error });
     if (kind === "subject" && id === active?.id) setActiveId(view.find((s) => s.id !== id)?.id ?? null);
     toaster.show({ tone: "success", title: `${name} deleted.` });
@@ -183,9 +189,9 @@ export function SyllabusStudio({ subjects, today, belowSubjects }: {
     <div className={cx("sy", editing && "is-editing")}>
       <div className="sy-head">
         <div className="sy-head-l">
-          <h1 className="sy-title">Syllabus</h1>
+          <h1 className="sy-title">{w.plan}</h1>
           <span className="sy-pill">
-            {plural(view.length, "subject")} · {overall.pct}% covered
+            {count(view.length, w.subject)} · {overall.pct}% covered
           </span>
         </div>
         <div className="sy-head-r">
@@ -193,8 +199,8 @@ export function SyllabusStudio({ subjects, today, belowSubjects }: {
             <Search aria-hidden="true" />
             <input
               type="search"
-              placeholder="Search topics or chapters..."
-              aria-label="Search topics or chapters"
+              placeholder={`Search ${w.topic.many} or ${w.chapter.many}...`}
+              aria-label={`Search ${w.topic.many} or ${w.chapter.many}`}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -202,7 +208,7 @@ export function SyllabusStudio({ subjects, today, belowSubjects }: {
           <button type="button" className="sy-btn sy-btn-primary sy-btn-lg" onClick={() => setAddingSubject(true)}>
             <Plus aria-hidden="true" />
             <span>
-              Add <span className="sy-add-word">Subject</span>
+              Add <span className="sy-add-word">{cap(w.subject.one)}</span>
             </span>
           </button>
         </div>
@@ -210,9 +216,9 @@ export function SyllabusStudio({ subjects, today, belowSubjects }: {
 
       <div className="sy-grid">
         <div className="sy-side">
-          <aside aria-label="Subjects" className="sy-card sy-subjects">
+          <aside aria-label={cap(w.subject.many)} className="sy-card sy-subjects">
             <div className="sy-subjects-head">
-              <h2 className="sy-eyebrow">Subjects</h2>
+              <h2 className="sy-eyebrow">{cap(w.subject.many)}</h2>
               <span className="sy-count">{view.length} active</span>
             </div>
 
@@ -243,9 +249,9 @@ export function SyllabusStudio({ subjects, today, belowSubjects }: {
                         <span className="sy-fill" style={{ width: `${st.pct}%`, display: "block" }} />
                       </span>
                       <span className="sy-subject-foot">
-                        <span>{plural(s.chapters.length, "chapter")}</span>
+                        <span>{count(s.chapters.length, w.chapter)}</span>
                         <span>
-                          {st.done}/{st.total} topics
+                          {st.done}/{st.total} {w.topic.many}
                         </span>
                       </span>
                     </button>
@@ -257,14 +263,17 @@ export function SyllabusStudio({ subjects, today, belowSubjects }: {
           {belowSubjects}
         </div>
 
-        <section aria-label="Chapters and topics" className="sy-detail">
+        <section aria-label={`${cap(w.chapter.many)} and ${w.topic.many}`} className="sy-detail">
           {!active ? (
             <div className="sy-card sy-empty">
-              <h2>Your syllabus will appear here</h2>
-              <p>Add a subject, then its chapters and topics. <ClickWord /> a topic circle as you start it and again when you&rsquo;ve mastered it. Add topics to revision from the Revision page.</p>
+              <h2>Your {w.plan.toLowerCase()} will appear here</h2>
+              <p>
+                Add {w.subject.a} {w.subject.one}, then its {w.chapter.many} and {w.topic.many}. <ClickWord /> {w.topic.a} {w.topic.one} circle as you start it and
+                again when it&rsquo;s {w.done.toLowerCase()}. Add {w.topic.many} to {w.review.page.toLowerCase()} from the {w.review.page} page.
+              </p>
               <button type="button" className="sy-btn sy-btn-primary sy-btn-lg" onClick={() => setAddingSubject(true)}>
                 <Plus aria-hidden="true" />
-                Add Subject
+                Add {cap(w.subject.one)}
               </button>
             </div>
           ) : (
@@ -283,11 +292,11 @@ export function SyllabusStudio({ subjects, today, belowSubjects }: {
               />
               {active.chapters.length === 0 ? (
                 <EmptyState
-                  title="No chapters yet"
-                  body={`Add the first chapter of ${active.name}, then its topics.`}
+                  title={`No ${w.chapter.many} yet`}
+                  body={`Add the first ${w.chapter.one} of ${active.name}, then its ${w.topic.many}.`}
                   action={
                     <Button size="sm" variant="soft" icon="plus" onClick={() => setAddingChapter(true)}>
-                      Add chapter
+                      Add {w.chapter.one}
                     </Button>
                   }
                 />
@@ -296,7 +305,7 @@ export function SyllabusStudio({ subjects, today, belowSubjects }: {
                 !active.chapters.some((c) => c.name.toLowerCase().includes(q) || c.topics.some((t) => t.name.toLowerCase().includes(q))) && (
                   <EmptyState
                     icon="search"
-                    title="No topics match your search"
+                    title={`No ${w.topic.many} match your search`}
                     body={`Nothing in ${active.name} matches \u201c${query.trim()}\u201d.`}
                     action={
                       <Button size="sm" variant="soft" onClick={() => setQuery("")}>
@@ -342,16 +351,16 @@ export function SyllabusStudio({ subjects, today, belowSubjects }: {
         }}
       />
 
-      <Modal open={!!renaming} title={renaming ? `Rename this ${renaming.kind}` : ""} size="sm" onClose={() => setRenaming(null)}>
+      <Modal open={!!renaming} title={renaming ? `Rename this ${w[renaming.kind].one}` : ""} size="sm" onClose={() => setRenaming(null)}>
         {renaming && <RenameForm item={renaming} onClose={() => setRenaming(null)} />}
       </Modal>
 
       <Dialog
         open={!!deleting}
         title={deleting ? `Delete ${deleting.name}?` : ""}
-        body={deleting ? DELETE_BODY[deleting.kind] : undefined}
-        cancelLabel={deleting ? `Keep ${deleting.kind}` : "Cancel"}
-        confirmLabel={deleting ? `Delete ${deleting.kind}` : "Delete"}
+        body={deleting ? deleteBody(deleting.kind, w) : undefined}
+        cancelLabel={deleting ? `Keep ${w[deleting.kind].one}` : "Cancel"}
+        confirmLabel={deleting ? `Delete ${w[deleting.kind].one}` : "Delete"}
         tone="danger"
         onCancel={() => setDeleting(null)}
         onConfirm={() => void confirmDelete()}
@@ -383,6 +392,7 @@ function ActiveSubject({
   onRename: () => void;
   onDelete: () => void;
 }) {
+  const w = useAimWords();
   const st = stats(subject.chapters);
   const [title, setTitle] = useState("");
   const [error, setError] = useState<string>();
@@ -392,7 +402,12 @@ function ActiveSubject({
     e.preventDefault();
     if (!title.trim()) return;
     setSaving(true);
-    const res = await addSyllabusItem("chapter", chapterTitle(title, subject.chapters.length + 1), subject.id);
+    const res = await reach(addSyllabusItem(
+      "chapter",
+      // "Ch 3 · …" belongs to study plans; a milestone or a stage keeps the name as typed.
+      w.chapter.one === "chapter" ? chapterTitle(title, subject.chapters.length + 1) : title.trim(),
+      subject.id,
+    ));
     setSaving(false);
     if (!res.ok) return setError(res.error);
     setError(undefined);
@@ -409,7 +424,7 @@ function ActiveSubject({
             <h2 className="sy-active-name">{subject.name}</h2>
           </div>
           <p className="sy-meta">
-            {examLine(subject)} · {plural(subject.chapters.length, "chapter")}
+            {examLine(subject)} · {count(subject.chapters.length, w.chapter)}
           </p>
         </div>
         <div className="sy-active-actions">
@@ -424,7 +439,7 @@ function ActiveSubject({
           </button>
           <button type="button" className="sy-btn sy-btn-tint" aria-haspopup="dialog" onClick={() => onAdding(true)}>
             <FolderPlus aria-hidden="true" />
-            Add Chapter
+            Add {cap(w.chapter.one)}
           </button>
         </div>
       </div>
@@ -432,7 +447,7 @@ function ActiveSubject({
       <div className="sy-progress">
         <div className="sy-progress-labels">
           <span>
-            {st.done} of {st.total} topics mastered
+            {st.done} of {st.total} {w.topic.many} {w.done.toLowerCase()}
           </span>
           <span>{st.pct}%</span>
         </div>
@@ -442,20 +457,20 @@ function ActiveSubject({
       </div>
 
       <div className="sy-filterbar">
-        <div className="sy-filters" role="group" aria-label="Filter topics">
-          {FILTERS.map((f) => (
+        <div className="sy-filters" role="group" aria-label={`Filter ${w.topic.many}`}>
+          {filters(w).map((f) => (
             <button key={f.id} type="button" className="sy-filter" aria-pressed={filter === f.id} onClick={() => onFilter(f.id)}>
               {f.label}
             </button>
           ))}
         </div>
-        <span className="sy-hint"><ClickWord /> a topic circle to update progress</span>
+        <span className="sy-hint"><ClickWord /> {w.topic.a} {w.topic.one} circle to update progress</span>
       </div>
 
       <Modal
         open={adding}
-        title="Add a chapter"
-        description={`It goes after the ${plural(subject.chapters.length, "chapter")} in ${subject.name}. Add its topics once it\u2019s there.`}
+        title={`Add ${w.chapter.a} ${w.chapter.one}`}
+        description={`It goes after the ${count(subject.chapters.length, w.chapter)} in ${subject.name}. Add its ${w.topic.many} once it\u2019s there.`}
         size="sm"
         onClose={() => {
           onAdding(false);
@@ -464,7 +479,7 @@ function ActiveSubject({
       >
         <form className="sy-modal-form" onSubmit={submit}>
           <label className="sy-modal-field">
-            <span className="sy-new-label">Chapter title</span>
+            <span className="sy-new-label">{cap(w.chapter.one)} title</span>
             <input
               className="sy-field"
               type="text"
@@ -485,7 +500,7 @@ function ActiveSubject({
               Cancel
             </button>
             <button type="submit" className="sb-sheet-main sy-btn sy-btn-primary sy-btn-sm" style={{ padding: "0 16px" }} disabled={saving}>
-              {saving ? "Saving\u2026" : "Save Chapter"}
+              {saving ? "Saving\u2026" : `Save ${cap(w.chapter.one)}`}
             </button>
           </div>
         </form>
@@ -511,6 +526,7 @@ function ChapterCard({
   onRename: (kind: ItemKind, id: string, name: string) => void;
   onDelete: (kind: ItemKind, id: string, name: string) => void;
 }) {
+  const w = useAimWords();
   const done = chapter.topics.filter((t) => t.progress === "done").length;
   const bodyId = `chapter-${chapter.id}`;
   const Chevron = expanded ? ChevronDown : ChevronRight;
@@ -564,7 +580,7 @@ function ChapterCard({
       {expanded && (
         <div className="sy-chapter-body" id={bodyId}>
           {topics.length === 0 ? (
-            <p className="sy-empty-line">{chapter.topics.length === 0 ? "No topics yet. Add the first one below." : "No topics match this filter yet."}</p>
+            <p className="sy-empty-line">{chapter.topics.length === 0 ? `No ${w.topic.many} yet. Add the first one below.` : `No ${w.topic.many} match this filter yet.`}</p>
           ) : (
             topics.map((t) => (
               <div key={t.id} style={{ display: "contents" }}>
@@ -582,11 +598,12 @@ function ChapterCard({
   );
 }
 
-const CIRCLE_LABEL: Record<TopicProgress, string> = {
-  todo: "To study. Mark in progress",
-  "in-progress": "In progress. Mark mastered",
-  done: "Mastered. Move back to To Study",
-};
+const circleLabel = (p: TopicProgress, w: AimWords) =>
+  ({
+    todo: `${w.todo}. Mark in progress`,
+    "in-progress": `In progress. Mark ${w.done.toLowerCase()}`,
+    done: `${w.done}. Move back to ${w.todo}`,
+  })[p];
 
 function TopicRow({
   topic,
@@ -601,13 +618,14 @@ function TopicRow({
   onRename: (kind: ItemKind, id: string, name: string) => void;
   onDelete: (kind: ItemKind, id: string, name: string) => void;
 }) {
+  const w = useAimWords();
   const tag = topic.revisionDue ? "Needs review" : topic.planTag;
   return (
     <div className={sub ? "sy-topic sy-subtopic" : "sy-topic"} data-progress={topic.progress}>
       <button
         type="button"
         className="sy-topic-main"
-        aria-label={`${topic.name}: ${CIRCLE_LABEL[topic.progress]}`}
+        aria-label={`${topic.name}: ${circleLabel(topic.progress, w)}`}
         onClick={() => onCycle(topic)}
       >
         {topic.progress === "done" ? (
@@ -649,7 +667,7 @@ function RenameForm({ item, onClose }: { item: Item; onClose: () => void }) {
     e.preventDefault();
     if (name.trim() === item.name) return onClose();
     setSaving(true);
-    const res = await renameSyllabusItem(item.kind, item.id, name);
+    const res = await reach(renameSyllabusItem(item.kind, item.id, name));
     setSaving(false);
     if (!res.ok) return setError(res.error);
     toaster.show({ tone: "success", title: `Renamed to ${name.trim()}.` });
@@ -682,12 +700,13 @@ function AddTopicForm({ chapter }: { chapter: SyllabusChapter }) {
   const toaster = useToaster();
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
+  const w = useAimWords();
   const short = chapter.name.split("·")[0].trim();
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
     setSaving(true);
-    const res = await addSyllabusItem("topic", name, chapter.id);
+    const res = await reach(addSyllabusItem("topic", name, chapter.id));
     setSaving(false);
     if (!res.ok) return toaster.show({ tone: "danger", title: res.error });
     setName("");
@@ -697,13 +716,13 @@ function AddTopicForm({ chapter }: { chapter: SyllabusChapter }) {
       <input
         type="text"
         maxLength={160}
-        placeholder={`+ Add topic to ${short}...`}
-        aria-label={`Add topic to ${chapter.name}`}
+        placeholder={`+ Add ${w.topic.one} to ${short}...`}
+        aria-label={`Add ${w.topic.one} to ${chapter.name}`}
         value={name}
         onChange={(e) => setName(e.target.value)}
       />
       <button type="submit" disabled={saving}>
-        Add topic
+        Add {w.topic.one}
       </button>
     </form>
   );

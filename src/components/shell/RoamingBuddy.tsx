@@ -8,7 +8,7 @@ import { BUDDY_SCALE, CHAT_GAP, useSettings } from "@/lib/preferences/settings";
 import { useBuddyPreference } from "@/lib/preferences/store";
 import { useRingingBreak } from "@/lib/study-loop/break-alarm";
 import { useTour } from "@/lib/tour/state";
-import { announceBuddy, BreakOverActions, breakOverLine } from "./TimerAlarm";
+import { announceBuddy, BreakOverActions, useBreakOverLine } from "./TimerAlarm";
 import { useAwayFocus } from "./useAwayFocus";
 
 const PHONE = "(max-width: 719px)";
@@ -35,6 +35,7 @@ export function RoamingBuddy({ mood: ownMood, event: ownEvent, home }: { mood?: 
   const talks = pref === "show";
   useEffect(() => (talks ? announceBuddy() : undefined), [talks]);
   const ringing = useRingingBreak();
+  const line = useBreakOverLine(ringing);
   // On the tour he is already on screen, showing the way.
   const touring = useTour() !== null;
   if (pref === "hidden" || touring) return null;
@@ -43,5 +44,5 @@ export function RoamingBuddy({ mood: ownMood, event: ownEvent, home }: { mood?: 
       roam={settings.buddyRoam}
       reactive={settings.buddyReact}
       chattiness={CHAT_GAP[settings.buddyChat]} muted={pref === "muted"}
-      prompt={talks && ringing ? { key: ringing.key, text: breakOverLine(ringing), actions: <BreakOverActions alarm={ringing} /> } : null} />;
+      prompt={talks && ringing ? { key: ringing.key, text: line, actions: <BreakOverActions alarm={ringing} /> } : null} />;
 }

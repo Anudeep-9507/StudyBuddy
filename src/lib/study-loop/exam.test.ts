@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { examCountdown, examDay, examProblem, inWeeks, suggestExam } from "./exam";
+import { dayOf, examCountdown, examDay, examProblem, inWeeks, suggestExam } from "./exam";
 
-const exam = { name: "Prelims", date: "2027-01-22", startsOn: "2026-12-01" };
+const exam = { kind: "exam" as const, name: "Prelims", date: "2027-01-22", startsOn: "2026-12-01" };
 
 describe("examCountdown", () => {
   it("counts whole days and how far along today is", () => {
@@ -41,6 +41,23 @@ it("checks what was typed", () => {
   expect(examProblem({ ...exam, date: "2026-12-20" }, today)).toMatch(/passed/);
   expect(examProblem({ ...exam, date: "2027-02-31" }, today)).toMatch(/Pick the exam date/);
   expect(examProblem({ ...exam, startsOn: "2026-12-22" }, today)).toMatch(/after today/);
+  expect(examProblem({ ...exam, date: null }, today)).toMatch(/Pick the exam date/);
+});
+
+it("lets goals other than exams go without a date", () => {
+  const today = "2026-12-21";
+  const habit = { kind: "habit" as const, name: "Read every evening", date: null, startsOn: today };
+  expect(examProblem(habit, today)).toBeNull();
+  expect(examProblem({ ...habit, date: "" }, today)).toBeNull();
+  expect(examProblem({ ...habit, name: "" }, today)).toBe("Name your habit.");
+  expect(examProblem({ ...habit, date: "2026-12-20" }, today)).toMatch(/passed/);
+  expect(examProblem({ ...habit, kind: "hobby" as never }, today)).toMatch(/working towards/);
+});
+
+it("counts the day a goal started as day 1", () => {
+  expect(dayOf("2026-12-21", "2026-12-21")).toBe(1);
+  expect(dayOf("2026-12-01", "2026-12-21")).toBe(21);
+  expect(dayOf("2026-12-22", "2026-12-21")).toBe(1);
 });
 
 it("suggests the exam most subjects name", () => {

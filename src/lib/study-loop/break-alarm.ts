@@ -5,7 +5,7 @@ import { readSettings } from "@/lib/preferences/settings";
 import { ringAlarm } from "./alarm";
 import type { SharedFocus } from "./focus-store";
 import type { TimerCue } from "./notices";
-import type { TimerSession } from "./timer";
+import { isBreakSlot, type TimerSession } from "./timer";
 
 /**
  * The alarm for a break that has ended, shared by every StudyBuddy tab in the browser: one tab rings, all of them
@@ -20,6 +20,8 @@ export interface BreakAlarm {
   /** What comes after the break: see TimerCue. */
   after: "waiting" | "focus" | "done";
   topic: string | null;
+  /** The break was a slot of its own, so another slot comes next, not the rest of this one. */
+  slot?: boolean;
   /** Epoch ms when the ring ends by itself; 0 once answered. */
   until: number;
 }
@@ -93,7 +95,7 @@ export function ringForBreak(focus: SharedFocus, cue: TimerCue): boolean {
   const key = `${timer}#${cue.stage}${cue.segment}`;
   if (read()?.key === key) return false;
   ringAlarm();
-  write({ key, timer, after: cue.stage, topic: focus.topic, until: Date.now() + readSettings().alarmSeconds * 1000 });
+  write({ key, timer, after: cue.stage, topic: focus.topic, slot: isBreakSlot(focus.timer), until: Date.now() + readSettings().alarmSeconds * 1000 });
   return true;
 }
 

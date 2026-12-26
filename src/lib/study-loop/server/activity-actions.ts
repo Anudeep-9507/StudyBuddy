@@ -1,63 +1,99 @@
 "use server";
 
+import { getViewer } from "@/lib/auth/viewer";
 import { createClient } from "@/lib/supabase/server";
+import { addDays, localDate } from "../dates";
+import { buildDayStory, buildSlotStory, type StoryChange, type StorySession, type StoryEntry, type StorySlot } from "../day-story";
+import { parseSegments, toTechnique } from "../session";
+import { isBreakSlot } from "../timer";
 import type { ActionResult } from "./actions";
 import type { ActivityKind } from "./activity";
-
-export interface HistoryLine {
-  id: string;
-  kind: ActivityKind;
-  title: string;
-  detail: string | null;
-  /** The local day the line is about. */
-  day: string;
-  /** ISO timestamp. */
-  at: string;
-}
 
 const MISSING_TABLE = ["42P01", "42703", "PGRST205", "PGRST204"];
 const LOAD_FAILED = "The history didn\u2019t load. Check your connection and try again.";
 
-type Row = { id: string; kind: string; title: string; detail: string | null; day: string; created_at: string };
-const toLine = (r: Row): HistoryLine => ({ id: r.id, kind: r.kind as ActivityKind, title: r.title, detail: r.detail, day: r.day, at: r.created_at });
+const SLOT = "id, plan_date, kind, title, start_time, completed_at";
+const SESSION = "id, plan_item_id, local_date, technique, segments, started_at, ended_at, focus_seconds, subjects(name), topics(name)";
+const CHANGE = "day, plan_item_id, kind, title, detail, created_at";
+/** The kinds of change the history tells. Renames and the like share a kind with moves, and are left out there. */
+const PLAN_CHANGES: ActivityKind[] = ["block_added", "block_edited", "block_moved", "block_reordered", "block_deleted", "block_skipped"];
+/** Where a run of the timer was cut. When it began and ended is on the session. */
+const TIMER_CHANGES: ActivityKind[] = ["timer_started", "timer_break", "timer_resumed", "timer_restarted"];
 
-const HISTORY_LIMIT = 200;
+type Named = { name: string } | { name: string }[] | null;
+const nameOf = (x: Named) => (Array.isArray(x) ? x[0] : x)?.name ?? null;
 
-/** A day's history of schedule and timer changes, newest first. */
-export async function loadDayHistory(day: string): Promise<ActionResult<{ lines: HistoryLine[] }>> {
+const toSlot = (r: { id: string; title: string; start_time: string | null; completed_at: string | null }): StorySlot => ({
+  id: r.id,
+  title: r.title,
+  startTime: r.start_time,
+  completedAt: r.completed_at,
+});
+const toSession = (r: { id: string; plan_item_id: string | null; local_date: string; technique: string; segments: unknown; started_at: string; ended_at: string | null; focus_seconds: number; subjects: Named; topics: Named }): StorySession => ({
+  id: r.id,
+  slotId: r.plan_item_id,
+  about: nameOf(r.topics) ?? nameOf(r.subjects),
+  isBreak: isBreakSlot({ technique: toTechnique(r.technique), segments: parseSegments(r.segments) }),
+  day: r.local_date,
+  startedAt: r.started_at,
+  endedAt: r.ended_at,
+  focusSeconds: r.focus_seconds,
+});
+const toChange = (r: { plan_item_id: string | null; kind: string; title: string; detail: string | null; created_at: string }): StoryChange => ({
+  slotId: r.plan_item_id,
+  kind: r.kind,
+  title: r.title,
+  detail: r.detail,
+  at: r.created_at,
+});
+
+/** A day's focus, breaks and changes to the plan, first to last. */
+export async function loadDayHistory(day: string): Promise<ActionResult<{ entries: StoryEntry[] }>> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return { ok: false, error: "That day isn\u2019t valid." };
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("activity_log")
-    .select("id, kind, title, detail, day, created_at")
-    .eq("day", day)
-    .order("created_at", { ascending: false })
-    .limit(HISTORY_LIMIT);
-  if (error) {
-    // Before the history table exists, show an empty history rather than an error.
-    if (MISSING_TABLE.includes(error.code)) return { ok: true, lines: [] };
-    return { ok: false, error: LOAD_FAILED };
-  }
-  return { ok: true, lines: data.map(toLine) };
+  const [supabase, viewer] = await Promise.all([createClient(), getViewer()]);
+  const [slots, sessions, changes] = await Promise.all([
+    supabase.from("plan_items").select(SLOT).eq("plan_date", day),
+    supabase.from("study_sessions").select(SESSION).eq("local_date", day).order("started_at"),
+    // A run that goes on past midnight logs its breaks on the day after.
+    supabase.from("activity_log").select(CHANGE).in("day", [day, addDays(day, 1)]).in("kind", [...PLAN_CHANGES, ...TIMER_CHANGES]).order("created_at"),
+  ]);
+  // Before the change log exists, the slots and focus time still tell most of it.
+  if (slots.error || sessions.error || (changes.error && !MISSING_TABLE.includes(changes.error.code))) return { ok: false, error: LOAD_FAILED };
+  const timeZone = viewer.timezone || "UTC";
+  return {
+    ok: true,
+    entries: buildDayStory({
+      day,
+      today: localDate(new Date(), timeZone),
+      timeZone,
+      slots: slots.data.map(toSlot),
+      sessions: sessions.data.map(toSession),
+      changes: (changes.data ?? []).filter((c) => c.day === day || c.kind.startsWith("timer_")).map(toChange),
+    }),
+  };
 }
 
-/**
- * Everything that happened to one plan slot, on any day, newest first: when it was added, each edit, move and
- * reorder, the timer runs started from it, and when it was finished, skipped or deleted.
- */
-export async function loadSlotHistory(planItemId: string): Promise<ActionResult<{ lines: HistoryLine[] }>> {
+/** What to know about one slot before changing it, in a line or two. Empty when there is nothing. */
+export async function loadSlotHistory(planItemId: string): Promise<ActionResult<{ lines: string[] }>> {
   if (!/^[0-9a-f-]{36}$/i.test(planItemId)) return { ok: false, error: "That slot isn\u2019t valid." };
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("activity_log")
-    .select("id, kind, title, detail, day, created_at")
-    .eq("plan_item_id", planItemId)
-    .order("created_at", { ascending: false })
-    .limit(HISTORY_LIMIT);
-  if (error) {
-    if (MISSING_TABLE.includes(error.code)) return { ok: true, lines: [] };
-    return { ok: false, error: LOAD_FAILED };
-  }
-  // A move to another day is logged on both days; the slot's own story needs only "Moved to ...".
-  return { ok: true, lines: data.filter((r) => !(r.kind === "block_moved" && r.detail?.startsWith("Moved here"))).map(toLine) };
+  const [supabase, viewer] = await Promise.all([createClient(), getViewer()]);
+  const [slot, sessions, changes] = await Promise.all([
+    supabase.from("plan_items").select(SLOT).eq("id", planItemId).maybeSingle(),
+    supabase.from("study_sessions").select(SESSION).eq("plan_item_id", planItemId),
+    supabase.from("activity_log").select(CHANGE).eq("plan_item_id", planItemId).in("kind", PLAN_CHANGES).order("created_at"),
+  ]);
+  if (slot.error || sessions.error || (changes.error && !MISSING_TABLE.includes(changes.error.code))) return { ok: false, error: LOAD_FAILED };
+  if (!slot.data?.plan_date || slot.data.kind === "break") return { ok: true, lines: [] };
+  const timeZone = viewer.timezone || "UTC";
+  return {
+    ok: true,
+    lines: buildSlotStory({
+      day: slot.data.plan_date,
+      today: localDate(new Date(), timeZone),
+      timeZone,
+      slot: toSlot(slot.data),
+      sessions: sessions.data.map(toSession),
+      changes: (changes.data ?? []).map(toChange),
+    }),
+  };
 }

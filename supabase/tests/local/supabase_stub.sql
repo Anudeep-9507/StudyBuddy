@@ -23,6 +23,7 @@ create table auth.users (
   id uuid primary key default gen_random_uuid(),
   email text,
   email_change text,
+  created_at timestamptz not null default now(),
   raw_user_meta_data jsonb not null default '{}'::jsonb
 );
 

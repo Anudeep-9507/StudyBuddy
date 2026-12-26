@@ -10,8 +10,9 @@ import { readSettings, useSettings } from "@/lib/preferences/settings";
 import { everySecond, notify } from "@/lib/study-loop/alarm";
 import { serverClock, useServerClock } from "@/lib/study-loop/clock";
 import { buildNotices, isOnBreak, type Notice, type NoticeData } from "@/lib/study-loop/notices";
+import { useDismiss } from "./useDismiss";
 
-const ICON: Record<Notice["kind"], IconName> = { slot: "clock", revision: "later", timer: "timer" };
+const ICON: Record<Notice["kind"], IconName> = { slot: "clock", revision: "later", timer: "timer", streak: "snowflake", friend: "users" };
 
 /**
  * The bell in the top bar. Opens the notification list and sends browser notifications when a slot is about to
@@ -50,23 +51,7 @@ export function NotificationBell({ data }: { data: NoticeData }) {
     return everySecond(() => onTick());
   }, [watching]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (e: PointerEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpen(false);
-      button.current?.focus();
-    };
-    document.addEventListener("pointerdown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  useDismiss(open, wrap, button, () => setOpen(false));
 
   const toggle = () => {
     if (!open) {
@@ -118,9 +103,9 @@ export function NotificationBell({ data }: { data: NoticeData }) {
               ))}
             </ul>
           ) : (
-            <p className="sb-notice-empty">All caught up. Slots about to start and revisions due show up here.</p>
+            <p className="sb-notice-empty">All caught up. Slots about to start and revisions due show up here, and friend requests.</p>
           )}
-          <PermissionFoot />
+          <PermissionFoot onLeave={() => setOpen(false)} />
         </section>
       )}
       {now !== null && isOnBreak(data.session, now) && <span className="sb-break-marker" hidden />}
@@ -128,7 +113,7 @@ export function NotificationBell({ data }: { data: NoticeData }) {
   );
 }
 
-function PermissionFoot() {
+function PermissionFoot({ onLeave }: { onLeave: () => void }) {
   const [permission, ask] = useNotificationPermission();
   return (
     <div className="sb-notice-foot">
@@ -145,7 +130,17 @@ function PermissionFoot() {
               : "This browser has no alerts"}
         </span>
       )}
-      <Link href="/settings#alarm" className="st-link">
+      <Link
+        href="/settings#notifications"
+        className="st-link"
+        onClick={(e) => {
+          onLeave();
+          // Already there: only the browser's own jump tells the page which section to open.
+          if (window.location.pathname !== "/settings" || e.metaKey || e.ctrlKey || e.shiftKey) return;
+          e.preventDefault();
+          window.location.hash = "notifications";
+        }}
+      >
         Settings
       </Link>
     </div>

@@ -59,6 +59,15 @@ function subscribe(fn: () => void) {
   };
 }
 
+/** Calls `fn` when another tab started, changed or finished the session. */
+export function onFocusElsewhere(fn: () => void): () => void {
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === KEY) fn();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => window.removeEventListener("storage", onStorage);
+}
+
 export function useSharedFocus(): SharedFocus | null {
   return useSyncExternalStore(subscribe, read, () => null);
 }

@@ -39,7 +39,7 @@ export function Avatar({ name, src, size = "md", presence, className }: AvatarPr
       {src ? (
         // Avatars come from user storage at arbitrary sizes; a plain img keeps them out of the image optimizer.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" />
+        <img src={src} alt="" referrerPolicy="no-referrer" />
       ) : (
         <span aria-hidden="true">{size === "sm" ? initials(name).charAt(0) : initials(name)}</span>
       )}

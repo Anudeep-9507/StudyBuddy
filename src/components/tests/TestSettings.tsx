@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useToaster } from "@/components/study-loop/Toaster";
 import { Button, Card } from "@/components/ui";
+import { reach } from "@/lib/study-loop/reach";
 import { saveTakesTests } from "@/lib/study-loop/server/test-actions";
 import type { TestAnswer } from "@/lib/study-loop/server/test-tracker";
 
@@ -15,7 +16,7 @@ export function TestSettings({ answer }: { answer: TestAnswer }) {
   const pick = async (yes: boolean) => {
     if (answer === (yes ? "yes" : "no")) return;
     setBusy(true);
-    const res = await saveTakesTests(yes);
+    const res = await reach(saveTakesTests(yes));
     setBusy(false);
     toaster.show(
       res.ok

@@ -3,6 +3,7 @@
 import { useId, useState, type FormEvent } from "react";
 import { useToaster } from "@/components/study-loop/Toaster";
 import { Button, Select } from "@/components/ui";
+import { reach } from "@/lib/study-loop/reach";
 import type { RevisionSubject } from "@/lib/study-loop/revision-table";
 import { markTest, saveTest } from "@/lib/study-loop/server/test-actions";
 import { readResult, SUBJECT_NAME_MAX, TEST_NAME_MAX, testProblem, type TestRow } from "@/lib/study-loop/test-tracker";
@@ -35,7 +36,7 @@ export function TestForm({ test, subjects, today, onClose, onDelete }: {
     setError(problem);
     if (problem) return;
     setBusy(true);
-    const res = await saveTest(test?.id ?? null, draft);
+    const res = await reach(saveTest(test?.id ?? null, draft));
     setBusy(false);
     if (!res.ok) return setError(res.error);
     toaster.show({ tone: "success", title: test ? "Test saved." : `${name.trim()} added.` });
@@ -123,7 +124,7 @@ export function ResultForm({ test, usualMax, onClose }: { test: TestRow; usualMa
     if (test.taken && !read.result) return setError("Enter your marks.");
     setError(null);
     setBusy(true);
-    const res = await markTest(test.id, true, read.result);
+    const res = await reach(markTest(test.id, true, read.result));
     setBusy(false);
     if (!res.ok) return setError(res.error);
     toaster.show({ tone: "success", title: read.result ? "Result saved." : "Marked as taken." });

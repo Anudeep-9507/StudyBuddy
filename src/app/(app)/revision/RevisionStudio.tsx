@@ -7,7 +7,10 @@ import { emitBuddy } from "@/components/buddy/buddyBus";
 import { useToaster } from "@/components/study-loop/Toaster";
 import { RevisionCheck } from "@/components/study-loop/RevisionCheck";
 import { Button, EmptyState, Modal } from "@/components/ui";
+import { useAimWords } from "@/components/shell/useAimWords";
+import { cap } from "@/lib/aim-words";
 import { cx } from "@/lib/cx";
+import { reach } from "@/lib/study-loop/reach";
 import {
   dueCount,
   filterRows,
@@ -34,6 +37,7 @@ type RepChange = { topicId: string; round: number; done: boolean };
 
 /** Spaced Revision (Stitch "StudyBuddy — Revision"): every studied topic, its reps, and when the next one is due. */
 export function RevisionStudio({ data, prefill }: { data: RevisionTableData; prefill?: RevisionPrefill }) {
+  const w = useAimWords();
   const toaster = useToaster();
   const [, startTransition] = useTransition();
   const [rows, applyRep] = useOptimistic(data.rows, (current: RevisionRow[], c: RepChange) =>
@@ -81,7 +85,7 @@ export function RevisionStudio({ data, prefill }: { data: RevisionTableData; pre
     if (!rep) return;
     startTransition(async () => {
       applyRep({ topicId: row.topicId, round, done });
-      const res = await setRepDone(rep.id, done);
+      const res = await reach(setRepDone(rep.id, done));
       if (!res.ok) toaster.show({ tone: "danger", title: res.error });
       else emitBuddy(done ? "revision-done" : "revision-undone", { target: cell });
     });
@@ -92,7 +96,7 @@ export function RevisionStudio({ data, prefill }: { data: RevisionTableData; pre
       {/* Page header row */}
       <div className="rv-head">
         <div className="rv-head-title">
-          <h1 className="rv-h1">Spaced Revision</h1>
+          <h1 className="rv-h1">Spaced {w.review.page}</h1>
           <span className="rv-summary">
             <span className="rv-dot rv-dot-streak" aria-hidden="true" />
             {dueCount(rows)} due today &middot; {rows.length} tracked
@@ -103,8 +107,8 @@ export function RevisionStudio({ data, prefill }: { data: RevisionTableData; pre
             <Search className="rv-search-icon" aria-hidden="true" />
             <input
               type="search"
-              placeholder="Search topic or note..."
-              aria-label="Search topic or note"
+              placeholder={`Search ${w.topic.one} or note...`}
+              aria-label={`Search ${w.topic.one} or note`}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="rv-input rv-search-input"
@@ -112,15 +116,15 @@ export function RevisionStudio({ data, prefill }: { data: RevisionTableData; pre
           </div>
           <button type="button" className="rv-add-btn" aria-haspopup="dialog" onClick={() => setAdding(true)} disabled={!data.subjects.length}>
             <Plus aria-hidden="true" />
-            Add Topic
+            Add {cap(w.topic.one)}
           </button>
         </div>
       </div>
 
       {/* Subject and due filter strip */}
       <div className="rv-filters">
-        <div className="rv-pills" role="group" aria-label="Filter by subject">
-          {[{ id: "all", name: "All Subjects" }, ...data.subjects].map((s) => (
+        <div className="rv-pills" role="group" aria-label={`Filter by ${w.subject.one}`}>
+          {[{ id: "all", name: `All ${cap(w.subject.many)}` }, ...data.subjects].map((s) => (
             <button
               key={s.id}
               type="button"
@@ -141,8 +145,8 @@ export function RevisionStudio({ data, prefill }: { data: RevisionTableData; pre
       {/* Add to revision: subject, its chapters as dropdowns, then the schedule (the subject's last choice is picked) */}
       <Modal
         open={adding}
-        title="Add topics to revision"
-        description="Pick a subject and the topics to revise, then how often they come back."
+        title={`Add ${w.topic.many} to ${w.review.page.toLowerCase()}`}
+        description={`Pick ${w.subject.a} ${w.subject.one} and the ${w.topic.many} to ${w.review.verb}, then how often they come back.`}
         size="md"
         onClose={closeAdd}
       >
@@ -161,8 +165,8 @@ export function RevisionStudio({ data, prefill }: { data: RevisionTableData; pre
           <table className="rv-table">
             <thead>
               <tr>
-                <th scope="col" className="rv-first">Subject</th>
-                <th scope="col">Sub-Topic</th>
+                <th scope="col" className="rv-first">{cap(w.subject.one)}</th>
+                <th scope="col">{cap(w.topic.one)}</th>
                 <th scope="col">Date Learned</th>
                 <th scope="col">
                   <div className="rv-th-reps">
@@ -180,22 +184,22 @@ export function RevisionStudio({ data, prefill }: { data: RevisionTableData; pre
                   <td colSpan={6} className="rv-empty">
                     {!data.subjects.length ? (
                       <EmptyState
-                        title="No subjects yet"
-                        body="Add a subject and its topics in Syllabus, then bring them here to revise."
-                        action={<Link href="/syllabus" className="st-btn st-btn-tint st-btn-h9">Open Syllabus</Link>}
+                        title={`No ${w.subject.many} yet`}
+                        body={`Add ${w.subject.a} ${w.subject.one} and its ${w.topic.many} in ${w.plan}, then bring them here to ${w.review.verb}.`}
+                        action={<Link href="/syllabus" className="st-btn st-btn-tint st-btn-h9">Open {w.plan}</Link>}
                       />
                     ) : rows.length === 0 ? (
                       <EmptyState
                         icon="restart"
-                        title="Nothing to revise yet"
-                        body="Pick topics from your syllabus and choose how often they come back."
-                        action={<Button size="sm" variant="soft" icon="plus" onClick={() => setAdding(true)}>Add topic</Button>}
+                        title={`Nothing to ${w.review.verb} yet`}
+                        body={`Pick ${w.topic.many} from your ${w.plan.toLowerCase()} and choose how often they come back.`}
+                        action={<Button size="sm" variant="soft" icon="plus" onClick={() => setAdding(true)}>Add {w.topic.one}</Button>}
                       />
                     ) : (
                       <EmptyState
                         icon="search"
-                        title="No topics match"
-                        body="Try another subject or search."
+                        title={`No ${w.topic.many} match`}
+                        body={`Try another ${w.subject.one} or search.`}
                         action={
                           <Button
                             size="sm"

@@ -7,12 +7,15 @@ export function AuthCard({
   lead,
   mood = "happy",
   footer,
+  note,
   children,
 }: {
   title: string;
-  lead?: string;
+  lead?: ReactNode;
   mood?: "happy" | "curious" | "idle";
   footer?: ReactNode;
+  /** Small print under the footer. */
+  note?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -26,6 +29,7 @@ export function AuthCard({
       </div>
       {children}
       {footer && <p className="sb-auth-footer">{footer}</p>}
+      {note}
     </section>
   );
 }

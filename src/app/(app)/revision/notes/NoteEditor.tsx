@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { useToaster } from "@/components/study-loop/Toaster";
 import { Button, Dialog, Input } from "@/components/ui";
+import { reach } from "@/lib/study-loop/reach";
 import { deleteTopicNote, saveTopicNote } from "@/lib/study-loop/server/note-actions";
 import type { TopicNoteData } from "@/lib/study-loop/server/topic-note";
 import { cleanNote, NOTE_BODY_MAX, NOTE_TITLE_MAX, noteProblem, type TopicNote } from "@/lib/study-loop/topic-note";
@@ -53,7 +54,7 @@ export function NoteEditor({ data }: { data: TopicNoteData }) {
     if (problem) return setError(problem);
     const note = cleanNote(draft);
     setBusy(true);
-    const res = await saveTopicNote(data.topicId, note);
+    const res = await reach(saveTopicNote(data.topicId, note));
     setBusy(false);
     if (!res.ok) return toaster.show({ tone: "danger", title: res.error });
     setSaved(note);
@@ -64,7 +65,7 @@ export function NoteEditor({ data }: { data: TopicNoteData }) {
   const remove = async () => {
     setAsking(null);
     setBusy(true);
-    const res = await deleteTopicNote(data.topicId);
+    const res = await reach(deleteTopicNote(data.topicId));
     setBusy(false);
     if (!res.ok) return toaster.show({ tone: "danger", title: res.error });
     setSaved(EMPTY);

@@ -171,12 +171,12 @@
   .sy-card { border-radius: var(--radius-lg); }
   .sy-head { gap: 12px; }
   .sy-head-l { width: 100%; }
-  .sy-pill { height: 32px; padding: 0 14px; font-size: 13px; }
+  .sy-pill { height: 28px; padding: 0 14px; font-size: 12px; }
   .sy-head-r { flex-wrap: nowrap; width: 100%; gap: 8px; }
   .sy-search { flex: 1; min-width: 0; }
-  .sy-search input { width: 100%; height: 48px; padding: 0 14px 0 42px; border-radius: 14px; font-size: 16px; }
+  .sy-search input { width: 100%; height: 42px; padding: 0 14px 0 42px; border-radius: 14px; font-size: 16px; }
   .sy-search svg { width: 18px; height: 18px; }
-  .sy-btn-lg { height: 48px; padding: 0 16px 0 12px; gap: 6px; border-radius: 14px; font-size: 15px; }
+  .sy-btn-lg { height: 42px; padding: 0 16px 0 12px; gap: 6px; border-radius: 14px; font-size: 14px; }
   .sy-btn-lg svg { width: 20px; height: 20px; }
   .sy-add-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .sy-btn { transition: transform 120ms ease-out, background-color .15s; }
@@ -194,55 +194,70 @@
   .sy-subject:hover { background: var(--surface-100); }
   .sy-subject[aria-current="true"] { background: var(--primary-tint); box-shadow: inset 0 0 0 1px var(--primary); }
   .sy-subject:not([aria-current="true"]) .sy-track { background: var(--surface-200); }
-  .sy-subject-name { font-size: 15px; }
+  .sy-subject-name { font-size: 14px; }
   .sy-subject-pct, .sy-subject-foot { font-size: 12px; }
 
   .sy-active { padding: 16px; gap: 14px; }
   .sy-active-top { gap: 12px; }
   .sy-active-id { flex: 1 1 100%; }
-  .sy-active-name { font-size: 20px; overflow-wrap: anywhere; }
-  .sy-meta, .sy-progress-labels { font-size: 13px; line-height: 18px; }
+  .sy-active-name { font-size: 17px; overflow-wrap: anywhere; }
+  .sy-meta, .sy-progress-labels { font-size: 12px; line-height: 16px; }
   .sy-active-actions { width: 100%; gap: 8px; order: 4; }
-  .sy-active-actions .sy-btn { height: 44px; font-size: 14px; border-radius: 12px; }
+  .sy-active-actions .sy-btn { height: 38px; font-size: 13px; border-radius: 12px; }
   .sy-active-actions .sy-btn-tint { flex: 1; }
   .sy-edit { display: inline-flex; order: 2; min-width: 72px; color: var(--ink); }
   .sy-edit[aria-pressed="true"] { background: var(--ink); color: var(--surface-100); }
   .sy-filterbar { padding-top: 14px; }
   .sy-filters { flex-wrap: nowrap; gap: 8px; margin: 0 -16px; padding: 0 16px; max-width: none; overflow-x: auto; scrollbar-width: none; }
   .sy-filters::-webkit-scrollbar { display: none; }
-  .sy-filter { flex: none; height: 40px; padding: 0 16px; font-size: 14px; }
-  .sy-hint { font-size: 13px; line-height: 18px; }
+  .sy-filter { flex: none; height: 34px; padding: 0 16px; font-size: 13px; }
+  .sy-hint { font-size: 12px; line-height: 16px; }
 
   .sy-chapters { gap: 10px; }
-  .sy-chapter-head { min-height: 56px; padding: 12px 16px; }
-  .sy-chapter-title { flex: 1; min-height: 32px; text-align: left; }
+  .sy-chapter-head { min-height: 46px; padding: 12px 16px; }
+  .sy-chapter-title { flex: 1; min-height: 28px; text-align: left; }
   .sy-chapter-title svg { width: 20px; height: 20px; }
-  .sy-chapter-name { font-size: 16px; line-height: 22px; white-space: normal; overflow-wrap: anywhere; }
-  .sy-chapter-count { font-size: 13px; }
+  .sy-chapter-name { font-size: 15px; line-height: 20px; white-space: normal; overflow-wrap: anywhere; }
+  .sy-chapter-count { font-size: 12px; }
   .sy-chapter-body { padding: 4px 16px 12px; gap: 0; }
   .sy-topic { gap: 8px; padding: 0; border-radius: 0; }
   .sy-topic:hover { background: none; }
-  .sy-topic-main { gap: 14px; min-height: 52px; padding: 8px 0; }
+  .sy-topic-main { gap: 14px; min-height: 44px; padding: 8px 0; }
   .sy-topic-main:active .sy-circle { transform: scale(.86); }
-  .sy-circle { width: 26px; height: 26px; transition: transform 120ms ease-out; }
+  .sy-circle { width: 22px; height: 22px; transition: transform 120ms ease-out; }
   .sy-circle-progress::after { width: 10px; height: 10px; }
   .sy-circle-done svg { width: 15px; height: 15px; }
-  .sy-topic-name { font-size: 15px; line-height: 21px; white-space: normal; overflow-wrap: anywhere; }
+  .sy-topic-name { font-size: 14px; line-height: 19px; white-space: normal; overflow-wrap: anywhere; }
   .sy-subtopic { margin-left: 28px; }
   .sy-badge { font-size: 12px; }
-  .sy-trash, .sy-topic .sy-trash, .sy-chapter-head .sy-trash, .sy-active-actions .sy-trash { display: none; place-items: center; width: 40px; height: 40px; margin: 0; padding: 0; opacity: 1; color: var(--danger); }
+  .sy-trash, .sy-topic .sy-trash, .sy-chapter-head .sy-trash, .sy-active-actions .sy-trash { display: none; place-items: center; width: 34px; height: 34px; margin: 0; padding: 0; opacity: 1; color: var(--danger); }
   .is-editing .sy-trash { display: grid; }
   .is-editing :is(.sy-topic .sy-trash, .sy-chapter-head .sy-trash, .sy-active-actions .sy-trash) { display: grid; }
   .is-editing .sy-active-actions .sy-btn { white-space: nowrap; padding-inline: 10px; }
   .is-editing .sy-active-actions .sy-btn svg { display: none; }
   .is-editing .sy-chapter-count, .is-editing .sy-badge { display: none; }
-  .sy-active-actions .sy-trash { width: 44px; height: 44px; border-radius: 12px; background: var(--st-danger-tint); }
+  .sy-active-actions .sy-trash { width: 38px; height: 38px; border-radius: 12px; background: var(--st-danger-tint); }
   .sy-rename, .sy-topic .sy-rename, .sy-chapter-head .sy-rename, .sy-active-actions .sy-rename { color: var(--primary); }
   .sy-active-actions .sy-rename { background: var(--primary-tint); }
   .sy-trash svg { width: 18px; height: 18px; }
   .sy-add-topic { margin-top: 8px; padding-top: 12px; }
-  .sy-add-topic input { height: 44px; padding: 0 14px; border-radius: 12px; font-size: 16px; }
-  .sy-add-topic button { height: 44px; padding: 0 16px; border-radius: 12px; font-size: 14px; }
-  .sy-modal-field .sy-field { height: 48px; padding: 0 14px; border-radius: 12px; font-size: 16px; }
-  .sy-new-label { font-size: 13px; }
+  .sy-add-topic input { height: 38px; padding: 0 14px; border-radius: 12px; font-size: 16px; }
+  .sy-add-topic button { height: 38px; padding: 0 16px; border-radius: 12px; font-size: 13px; }
+  .sy-modal-field .sy-field { height: 42px; padding: 0 14px; border-radius: 12px; font-size: 16px; }
+  .sy-new-label { font-size: 12px; }
+  .sy { gap: 10px; }
+  /* Each subject shows its own share just below. */
+  .sy-head-l { display: contents; }
+  .sy-pill { display: none; }
+  .sy-subject { width: 188px; padding: 10px 12px; }
+  .sy-active { padding: 14px; }
+  .sy-filters { margin: 0 -14px; padding: 0 14px; }
+  .sy-active-actions .sy-btn, .sy-active-actions .sy-trash { border-radius: 10px; }
+  .sy-chapter-head { padding: 8px 14px; }
+  .sy-chapter-body { padding: 2px 14px 10px; }
+  .sy-circle { width: 22px; height: 22px; }
+  .sy-circle-progress::after { width: 8px; height: 8px; }
+  .sy-circle-done svg { width: 13px; height: 13px; }
+  .sy-topic-main { gap: 12px; padding: 6px 0; }
+  .sy-badge { padding-inline: 8px; font-size: 11px; }
 }

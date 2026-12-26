@@ -17,7 +17,7 @@ export default function RevisionPage({ searchParams }: PageProps<"/revision">) {
     <>
       <main id="main" className="st-main">
         <Toaster>
-          <Suspense fallback={<Skeleton lines={6} label="Loading your revisions" />}>
+          <Suspense fallback={<Skeleton lines={6} label="Loading" />}>
             <RevisionLoaded searchParams={searchParams} />
           </Suspense>
         </Toaster>

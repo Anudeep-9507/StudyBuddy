@@ -12,6 +12,7 @@ type Kind =
   | "syllabus"
   | "calendar"
   | "goal"
+  | "analysis"
   | "streak"
   | "room"
   | "settings"
@@ -88,14 +89,20 @@ const THOUGHTS: Record<Kind | "any", string[]> = {
     "Almost there? Don\u2019t slack.",
     "Big goal. I like it. Nervously.",
   ],
+  analysis: [
+    "Tall bars, short bars. I like them all.",
+    "Yes, I measured these twice.",
+    "Numbers in my pages? How modern.",
+    "This one leans. Or do I?",
+  ],
   streak: [
-    "Don\u2019t break the streak. No pressure.",
+    "One flame, many good days.",
     "Is it hot in here? Oh, the flame.",
     "Streaks are fragile. Like me.",
   ],
   room: [
     "Everyone\u2019s studying. Are you?",
-    "Cameras on? I\u2019ll fix my hair.",
+    "So many desks. Which one has snacks?",
     "Quiet room. Shh.",
   ],
   settings: [
@@ -125,6 +132,7 @@ const THOUGHTS: Record<Kind | "any", string[]> = {
 };
 
 const TOPICS: [Kind, RegExp][] = [
+  ["analysis", /\ban-focus\b/],
   ["timer", /\b(timer|focus|pomodoro|break|restart)\b/i],
   ["revision", /\b(revision|revise|overdue|due)\b/i],
   ["syllabus", /\b(syllabus|chapter|topic|mastered|subject)\b/i],

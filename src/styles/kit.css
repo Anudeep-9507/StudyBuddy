@@ -100,7 +100,7 @@ body { margin: 0; font-family: var(--font-sans); background: var(--surface-100);
 .sb-scrim { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: var(--space-4); background: rgba(16, 34, 61, .45); }
 .sb-dialog-inline { display: flex; justify-content: center; padding: var(--space-4); background: var(--surface-200); }
 .sb-dialog { width: 100%; max-width: 400px; box-sizing: border-box; background: var(--surface-100); border-radius: var(--radius-lg); box-shadow: var(--shadow-raised); padding: var(--space-6); }
-.sb-dialog-title { margin: 0; font-size: 20px; line-height: 28px; font-weight: 700; color: var(--ink); }
+.sb-dialog-title { margin: 0; overflow-wrap: anywhere; font-size: 20px; line-height: 28px; font-weight: 700; color: var(--ink); }
 .sb-dialog-body { margin: var(--space-2) 0 0; font-size: 15px; line-height: 22px; color: var(--ink-muted); }
 .sb-dialog-actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-6); }
 .sb-toast { display: flex; align-items: flex-start; gap: 12px; max-width: 420px; box-sizing: border-box; padding: 12px var(--space-4); background: var(--surface-100); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-raised); }

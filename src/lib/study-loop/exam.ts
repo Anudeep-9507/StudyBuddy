@@ -1,17 +1,47 @@
 import { daysBetween, type ISODate } from "./dates";
 
-/** The exam a student is preparing for. */
+/** What someone is working towards. Only "exam" needs a date; the rest may have one. */
+export type AimKind = "exam" | "school" | "skill" | "work" | "habit" | "other";
+export const AIM_KINDS: readonly AimKind[] = ["exam", "school", "skill", "work", "habit", "other"];
+
+/**
+ * What the student is working towards: an exam, or a goal of another kind. Kept in exam_plans, which predates the
+ * other kinds, so the names here still say exam.
+ */
 export interface Exam {
+  kind: AimKind;
   name: string;
-  date: ISODate;
+  /** The exam day or the goal's date. Only an exam must have one. */
+  date: ISODate | null;
   /** The day the countdown bar starts from. */
   startsOn: ISODate;
 }
 
 export type ExamPlan =
   | { status: "set"; exam: Exam }
-  /** "unasked": Today still asks. "none": they said they aren't preparing for one. */
-  | { status: "unasked" | "none"; suggestion: ExamSuggestion };
+  /**
+   * "unasked": Today still asks about an exam. "none": nothing to count down to (said "Not now", or skipped naming
+   * their goal). `kind` is what they said they are working towards, when they said.
+   */
+  | { status: "unasked" | "none"; kind: AimKind | null; suggestion: ExamSuggestion };
+
+/** The words each kind uses, so a habit never reads like an exam. */
+export const AIM_WORDS: Record<
+  AimKind,
+  { choice: string; noun: string; name: string; placeholder: string; date: string; end: string; start: string }
+> = {
+  exam: { choice: "An exam or test", noun: "exam", name: "Exam", placeholder: "UPSC Prelims, GATE, finals", date: "Exam date", end: "Exam", start: "Preparing since" },
+  school: { choice: "School or college", noun: "goal", name: "Your win", placeholder: "Top grades in science", date: "By when (optional)", end: "Goal", start: "Started" },
+  skill: { choice: "Learning a new skill", noun: "goal", name: "Your goal", placeholder: "Hold a chat in Spanish", date: "By when (optional)", end: "Goal", start: "Started" },
+  work: { choice: "Work or a project", noun: "project", name: "Your project", placeholder: "Launch my portfolio", date: "Due (optional)", end: "Due", start: "Started" },
+  habit: { choice: "A daily habit", noun: "habit", name: "Your habit", placeholder: "Read every evening", date: "Keep it until (optional)", end: "Until", start: "Started" },
+  other: { choice: "Something else", noun: "goal", name: "Your goal", placeholder: "Finish what I started", date: "By when (optional)", end: "Goal", start: "Started" },
+};
+
+/** "Day 12": which day of the goal today is, counting the day it started as day 1. */
+export function dayOf(startsOn: ISODate, today: ISODate): number {
+  return Math.max(1, daysBetween(startsOn, today) + 1);
+}
 
 /** What Syllabus already says about the exam, to start the form with. */
 export interface ExamSuggestion {
@@ -37,7 +67,7 @@ const CLOSE_DAYS = 7;
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-export function examCountdown(exam: Exam, today: ISODate): ExamCountdown {
+export function examCountdown(exam: { date: ISODate; startsOn: ISODate }, today: ISODate): ExamCountdown {
   const daysLeft = daysBetween(today, exam.date);
   const total = daysBetween(exam.startsOn, exam.date);
   const gone = daysBetween(exam.startsOn, today);
@@ -76,13 +106,19 @@ function isDate(d: string): boolean {
   return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === d;
 }
 
-/** What is wrong with an exam someone typed, or null. */
+/** What is wrong with an exam or goal someone typed, or null. */
 export function examProblem(exam: Exam, today: ISODate): string | null {
+  const isExam = exam.kind === "exam";
   const name = exam.name.trim();
-  if (!name) return "Name the exam.";
+  if (!AIM_KINDS.includes(exam.kind)) return "Pick what you\u2019re working towards.";
+  if (!name) return isExam ? "Name the exam." : `Name your ${AIM_WORDS[exam.kind].noun}.`;
   if (name.length > EXAM_NAME_MAX) return `Keep the name under ${EXAM_NAME_MAX} characters.`;
-  if (!isDate(exam.date)) return "Pick the exam date.";
-  if (exam.date < today) return "Pick an exam date that hasn\u2019t passed.";
+  if (exam.date === null || (!isExam && exam.date === "")) {
+    if (isExam) return "Pick the exam date.";
+  } else {
+    if (!isDate(exam.date)) return isExam ? "Pick the exam date." : "Pick a date, or leave it empty.";
+    if (exam.date < today) return isExam ? "Pick an exam date that hasn\u2019t passed." : "Pick a date that hasn\u2019t passed.";
+  }
   if (!isDate(exam.startsOn)) return "Pick the day you started preparing.";
   if (exam.startsOn > today) return "The day you started can\u2019t be after today.";
   return null;

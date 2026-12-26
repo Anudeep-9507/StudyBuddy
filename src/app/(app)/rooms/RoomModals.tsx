@@ -1,40 +1,55 @@
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
+import { PrivacyModal } from "@/components/rooms/PrivacyModal";
 import { Button, Dialog, Icon, Input, Modal, Select } from "@/components/ui";
 import { cx } from "@/lib/cx";
 import { roomStore } from "@/lib/rooms/store";
-import { inviteCodeFrom, ROOM_LIMITS, roomProblem, type RoomPrivacy, type RoomSettings, type StudyRoom } from "@/lib/rooms/types";
+import { inviteCodeFrom, ROOM_LIMITS, roomProblem, type OpenedInvite, type RoomListing, type RoomPrivacy, type RoomSettings, type StudyRoom } from "@/lib/rooms/types";
+import { HostTools } from "./HostTools";
+import { InviteModal } from "./InviteModal";
 
-export type OpenModal = { kind: "create" | "settings" | "invite" | "close" } | { kind: "code"; code: string } | null;
+export type OpenModal = { kind: "create" | "settings" | "invite" | "close" | "host" | "privacy" } | { kind: "code"; code: string } | { kind: "invited"; invite: OpenedInvite } | null;
 
 /** The rooms screen's forms and questions. */
 export function RoomModals({
   open,
   room,
   busy,
+  viewer,
+  now,
+  lobby,
   onOpen,
   onRun,
   onJoin,
+  onCreated,
 }: {
   open: OpenModal;
   room: StudyRoom | null;
   busy: boolean;
+  viewer: { id: string; name: string; avatarUrl?: string };
+  now: number | null;
+  /** The directory, new each time the lobby is read. */
+  lobby: RoomListing[] | null;
   onOpen: (next: OpenModal) => void;
   onRun: (change: () => Promise<unknown>, done?: string) => Promise<boolean>;
-  onJoin: (to: { code: string }) => Promise<boolean>;
+  onJoin: (to: { code: string }, done?: string) => Promise<boolean>;
+  onCreated: () => void;
 }) {
   const close = () => onOpen(null);
+  /** Only the host's own room is changed or closed from here, also when they lost it while the form was open. */
+  const hosted = room?.ownerId === viewer.id ? room : null;
   return (
     <>
       <Modal open={open?.kind === "create"} title="Create a room" size="sm" onClose={close}>
-        <RoomForm busy={busy} submit="Create room" onCancel={close} onSave={async (s) => (await onRun(() => roomStore.create(s))) && close()} />
+        <RoomForm busy={busy} submit="Create room" onCancel={close} onSave={async (s) => (await onRun(() => roomStore.create(s))) && (close(), onCreated())} />
       </Modal>
 
-      <Modal open={open?.kind === "settings" && room !== null} title="Room settings" size="sm" onClose={close}>
-        {room && (
+      <Modal open={open?.kind === "settings" && hosted !== null} title="Room settings" size="sm" onClose={close}>
+        {hosted && (
           <RoomForm
-            room={room}
+            key={hosted.id}
+            room={hosted}
             busy={busy}
             submit="Save changes"
             onCancel={close}
@@ -45,21 +60,41 @@ export function RoomModals({
       </Modal>
 
       <Modal
-        open={open?.kind === "invite" && room !== null}
+        open={open?.kind === "invite" && !!room?.inviteCode}
         title="Invite someone"
         description={room?.privacy === "private" ? "This room is private. Only people with the code can join." : "Send the link, or let them find the room in the list."}
         size="sm"
         onClose={close}
       >
-        {room && <Invite code={room.inviteCode} />}
+        {room?.inviteCode && <Invite code={room.inviteCode} />}
       </Modal>
+
+      <Modal open={open?.kind === "host" && hosted?.rules !== undefined} title="Host tools" description="Who gets in, and what everyone here can do." size="sm" onClose={close}>
+        {hosted?.rules && <HostTools key={hosted.id} room={hosted} rules={hosted.rules} busy={busy} onRun={onRun} />}
+      </Modal>
+
+      <PrivacyModal open={open?.kind === "privacy"} onClose={close} />
 
       <Modal open={open?.kind === "code"} title="Join with a code" description="Paste the code or the link you were sent." size="sm" onClose={close}>
         {open?.kind === "code" && <CodeForm code={open.code} busy={busy} onCancel={close} onJoin={async (code) => (await onJoin({ code })) && close()} />}
       </Modal>
 
+      {open?.kind === "invited" && (
+        <InviteModal
+          opened={open.invite}
+          viewer={viewer}
+          current={room}
+          now={now}
+          lobby={lobby}
+          busy={busy}
+          onAccept={async (name) => (await onJoin({ code: open.invite.code }, name ? `You\u2019re in. Welcome to ${name}.` : "You\u2019re in.")) && close()}
+          onCode={() => onOpen({ kind: "code", code: "" })}
+          onClose={close}
+        />
+      )}
+
       <Dialog
-        open={open?.kind === "close" && room !== null}
+        open={open?.kind === "close" && hosted !== null}
         title={`Close ${room?.name}?`}
         body={room && room.members.length > 1 ? "Everyone in it loses their seat, and the room is deleted." : "The room is deleted."}
         cancelLabel="Keep room"
@@ -128,7 +163,7 @@ function RoomForm({
             <Icon name="lock" size={14} /> Private
           </Choice>
         </div>
-        <p className="sb-hint">{privacy === "public" ? "Anyone on StudyBuddy can find it and join." : "Hidden from the list. People join with your code."}</p>
+        <p className="sb-hint">{privacy === "public" ? "Anyone on StudyBuddy can find it and join." : "Hidden from the list. People join with your code."} Once it has been empty for a day, it is deleted.</p>
       </fieldset>
       <div className="sb-field">
         <label className="sb-label" htmlFor={`${id}-seats`}>

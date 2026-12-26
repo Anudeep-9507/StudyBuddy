@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { jakarta } from "@/fonts/jakarta";
 import { themeScript } from "@/lib/preferences/store";
+import "@/styles/fonts.css";
 import "@/styles/tokens.css";
 import "@/styles/kit.css";
 import "@/styles/desk.css";
@@ -8,12 +9,6 @@ import "@/styles/buddy.css";
 import "@/styles/app.css";
 import "@/styles/studio.css";
 import "@/styles/mobile.css";
-
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-jakarta",
-});
 
 export const metadata: Metadata = {
   title: { default: "StudyBuddy", template: "%s · StudyBuddy" },

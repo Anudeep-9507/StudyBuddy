@@ -15,7 +15,6 @@ declare
   v_email    text := lower(trim(current_setting('studybuddy.email')));
   v_user     uuid;
   v_tz       text;
-  v_goal     integer;
   v_ladder   integer[];
   v_today    date;
   v_subject  uuid;
@@ -105,8 +104,8 @@ declare
         ["Exchange Rate Regimes", null, null]]}]}
   ]$json$;
 begin
-  select u.id, p.timezone, p.daily_goal_minutes, p.revision_ladder
-    into v_user, v_tz, v_goal, v_ladder
+  select u.id, p.timezone, p.revision_ladder
+    into v_user, v_tz, v_ladder
   from auth.users u join public.profiles p on p.id = u.id
   where lower(u.email) = v_email;
   if v_user is null then
@@ -242,7 +241,7 @@ begin
         returning id into v_plan;
       end if;
 
-      -- Short days break the streak 19, 33, 41 and 52 days ago: only the first block was studied.
+      -- Shorter days 19, 33, 41 and 52 days ago: only the first block was studied.
       continue when v_block.kind <> 'session' or v_status <> 'done'
         or (v_n in (19, 33, 41, 52) and v_block.slot > 1);
       v_minutes := v_block.minutes + case when v_d = 0 then 0 else (v_n * 7 + v_block.slot * 5) % 16 end;
@@ -254,8 +253,6 @@ begin
         v_start, v_start + make_interval(mins => v_minutes), v_minutes * 60, v_day);
     end loop;
   end loop;
-  -- A day goal above what the rhythm covers would show no streak, so say so instead of changing the setting.
-  if v_goal > 155 then
-    raise notice 'The daily goal is % minutes; the seeded days hold about 155 to 190, so the streak may be short.', v_goal;
-  end if;
+  -- The seeded sessions are in the past, so the streak and freezes are worked out from all of them at once.
+  perform private.rebuild_streak(v_user);
 end $$;

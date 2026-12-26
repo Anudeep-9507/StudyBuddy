@@ -2,7 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "./database.types";
 import { supabaseEnv } from "./env";
-import { isAuthPath, isLanding, safeNext } from "@/lib/auth/paths";
+import { GOOGLE_LOGIN, loginError } from "@/lib/auth/google";
+import { isAuthPath, isLanding, isLegalPage, PATH_HEADER, safeNext } from "@/lib/auth/paths";
 
 /**
  * Refreshes the Supabase session on every request and keeps signed-out visitors out of the app.
@@ -11,6 +12,7 @@ import { isAuthPath, isLanding, safeNext } from "@/lib/auth/paths";
  */
 export async function updateSession(request: NextRequest) {
   const { url, key } = supabaseEnv();
+  request.headers.set(PATH_HEADER, request.nextUrl.pathname + request.nextUrl.search);
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient<Database>(url, key, {
@@ -32,12 +34,16 @@ export async function updateSession(request: NextRequest) {
   const signedIn = Boolean(data?.claims?.sub);
   const { pathname, search } = request.nextUrl;
 
+  // A login that failed after its request expired comes back to the site's address, not to /auth/callback.
+  if (GOOGLE_LOGIN && isLanding(pathname) && !signedIn && request.nextUrl.searchParams.has("error")) {
+    return redirectKeepingCookies(request, response, "/login", { error: loginError(request.nextUrl.searchParams) });
+  }
   if (isLanding(pathname)) {
     // Home is Today once you're signed in. "/?landing=1" still shows the landing page, to check it.
     if (!signedIn || request.nextUrl.searchParams.get("landing") === "1") return response;
     return redirectKeepingCookies(request, response, "/today");
   }
-  if (!signedIn && !isAuthPath(pathname)) {
+  if (!signedIn && !isAuthPath(pathname) && !isLegalPage(pathname)) {
     return redirectKeepingCookies(request, response, "/login", { next: safeNext(pathname + search) });
   }
   // A login screen showing an error (such as an unreadable profile) must not bounce a signed-in visitor back

@@ -1,32 +1,27 @@
 "use client";
 
+import { useAimWords } from "@/components/shell/useAimWords";
+import { cap } from "@/lib/aim-words";
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AddSubjectModal } from "@/components/syllabus/AddSubjectModal";
 import { Button, Dialog, Icon, Select } from "@/components/ui";
-import { cx } from "@/lib/cx";
 import { formatMinutes } from "@/lib/format";
-import { serverClock } from "@/lib/study-loop/clock";
-import { localTime, shortTime, timeToMinutes, weekdayShort, type ISODate } from "@/lib/study-loop/dates";
+import { serverClock, useServerClock } from "@/lib/study-loop/clock";
+import { localTime, shortTime, timeToMinutes, type ISODate } from "@/lib/study-loop/dates";
+import { dayLabel } from "@/lib/study-loop/plan-days";
 import type { SlotInput } from "@/lib/study-loop/server/plan-actions";
 import type { FocusChoice } from "@/lib/study-loop/server/queries";
 import { DEFAULT_SLOT_MINUTES } from "@/lib/study-loop/timer";
-import { nextFreeStart, type PlanItem } from "@/lib/study-loop/today";
+import { makeRoom, nextFreeStart, overlapping, type PlanItem } from "@/lib/study-loop/today";
 import { topicOptions } from "./FocusSetup";
 import { StartTime } from "./StartTime";
-
-/** "Today", "Tomorrow" or "Tue 22", for the day picker. */
-export function dayLabel(date: ISODate, index: number): string {
-  if (index === 0) return "Today";
-  if (index === 1) return "Tomorrow";
-  return `${weekdayShort(date)} ${Number(date.slice(8))}`;
-}
 
 /** The subject list's last choices: a slot without a subject, and the form for a new one. */
 const OTHER = "other";
 const NEW_SUBJECT = "new";
 /** Lengths offered as one tap. Anything else is typed. */
-const LENGTHS = [25, 50, 90];
+const LENGTHS = { study: [25, 50, 90], break: [5, 10, 15, 30] };
 
 /** The time `minutes` after "HH:MM", as "5:50 PM". */
 function endTime(start: string, minutes: number): string {
@@ -36,8 +31,8 @@ function endTime(start: string, minutes: number): string {
 
 /**
  * Adds a plan slot, or edits `item`. Picking a subject is all a new slot needs: the length starts at 50 minutes and
- * the time at the day's next free one, both a tap away from changing. Without a name of its own a slot is called
- * after its topic or subject.
+ * the time at the day's next free one, both a tap away from changing. A slot is called after its topic or subject;
+ * only one without a subject is given a name. New breaks come from AddBreak; this form edits them.
  */
 export function SlotForm({
   item,
@@ -52,6 +47,7 @@ export function SlotForm({
   onSave,
   onStartNow,
   onDelete,
+  onRepeat,
   onCancel,
 }: {
   item?: PlanItem;
@@ -70,21 +66,28 @@ export function SlotForm({
   /** Saves the slot with the current time as its start and runs the timer. Not given while a timer is running. */
   onStartNow?: (input: Omit<SlotInput, "startTime">) => void;
   onDelete?: () => void;
+  /** Opens the Repeat sheet for the slot being edited, with the slot as the form has it now. A new slot only ticks Repeat daily. */
+  onRepeat?: (draft: SlotInput) => void;
   onCancel: () => void;
 }) {
+  const w = useAimWords();
   const id = useId();
   const form = useRef<HTMLFormElement>(null);
   // New slots are study slots; one saved earlier as a task or a break stays what it was.
   const kind: SlotInput["kind"] = !item || item.kind === "revision" ? "session" : item.kind;
+  const isBreak = kind === "break";
+  const lengths = isBreak ? LENGTHS.break : LENGTHS.study;
   const [subjectId, setSubjectId] = useState(item?.subjectId ?? "");
   const [topicId, setTopicId] = useState(item?.topicId ?? "");
   const [planDate, setPlanDate] = useState(date);
   /** The time as the student set it. Until then a new slot follows the day's next free time. */
   const [ownTime, setOwnTime] = useState<string | null>(item?.startTime?.slice(0, 5) ?? null);
-  const [now] = useState(() => localTime(new Date(serverClock.now()), timeZone));
+  // Kept up to date, so a form left open for a while doesn't suggest a time that has passed.
+  const [openedAt] = useState(() => serverClock.now());
+  const now = localTime(new Date(useServerClock() ?? openedAt), timeZone);
   const [timeOpen, setTimeOpen] = useState(false);
   const [minutes, setMinutes] = useState(item ? (item.durationMinutes ? String(item.durationMinutes) : "") : "50");
-  const [customLength, setCustomLength] = useState(!LENGTHS.includes(Number(minutes)));
+  const [customLength, setCustomLength] = useState(!lengths.includes(Number(minutes)));
   const [mandatory, setMandatory] = useState(item?.mandatory ?? false);
   /** Asking whether to make the slot mandatory. */
   const [asking, setAsking] = useState(false);
@@ -92,38 +95,44 @@ export function SlotForm({
   const locked = !!item?.mandatory && date <= days[0];
   /** The shortest a locked slot can be: what it was saved as. */
   const shortest = locked ? (item?.durationMinutes ?? DEFAULT_SLOT_MINUTES) : 1;
-  const repeats = item?.repeatsDaily ?? false;
-  const [repeatDaily, setRepeatDaily] = useState(repeats);
-  /** Asking whether to stop repeating a slot that does. */
-  const [askingStop, setAskingStop] = useState(false);
+  /** A new slot's own tick. A saved one repeats or not, which only its Repeat sheet changes. */
+  const [repeatNew, setRepeatNew] = useState(false);
+  const repeatDaily = item ? !!item.repeatsDaily : repeatNew;
   const [addingSubject, setAddingSubject] = useState(false);
   const subject = choices.find((c) => c.id === subjectId);
   const topic = subject?.topics.find((t) => t.id === topicId);
-  const fallbackTitle = kind === "break" ? "Break" : (topic?.name.split(" \u00b7 ").pop() ?? subject?.name ?? "");
+  const fallbackTitle = isBreak ? "Break" : (topic?.name.split(" \u00b7 ").pop() ?? subject?.name ?? "");
   /** Something without a subject, which is known by its name alone. */
-  const [other, setOther] = useState(item ? !item.subjectId : !choices.length);
-  /** The slot has a name of its own instead of its topic's or subject's. */
-  const [named, setNamed] = useState(!!item && item.title !== fallbackTitle);
-  const [title, setTitle] = useState(named ? (item?.title ?? "") : "");
+  const [other, setOther] = useState(!isBreak && (item ? !item.subjectId : !choices.length));
+  const [title, setTitle] = useState(other ? (item?.title ?? "") : "");
+  /** The saved name still fits while the slot is about the same thing, so one given earlier stays. */
+  const sameAbout = !!item && (isBreak || (!other && subjectId === (item.subjectId ?? "") && topicId === (item.topicId ?? "")));
   /** Add was pressed with nothing to study picked. */
   const [nothingPicked, setNothingPicked] = useState(false);
-  const showName = other || named;
 
   const length = Math.round(Number(minutes)) || 0;
-  const startTime = ownTime ?? nextFreeStart(slotsOn(planDate, now), length || DEFAULT_SLOT_MINUTES, planDate === days[0] ? timeToMinutes(now) : null) ?? "";
+  const daySlots = slotsOn(planDate, now);
+  const startTime = ownTime ?? nextFreeStart(daySlots, length || DEFAULT_SLOT_MINUTES, planDate === days[0] ? timeToMinutes(now) : null) ?? "";
+  /** The later slots that move on to fit a break in. */
+  const placed = item?.startTime?.slice(0, 5) === startTime && item.durationMinutes === length && planDate === date;
+  const moves = isBreak && !placed && item?.status !== "done" && item?.status !== "skipped" && startTime && length ? (makeRoom(daySlots, startTime, length) ?? []) : [];
+  const firstMoved = moves.length ? daySlots.find((s) => s.id === moves[0].id) : undefined;
+  /** Another slot on at the same time, which only a time picked by hand can cause. */
+  const clash = startTime && length ? overlapping(daySlots.filter((s) => !moves.some((m) => m.id === s.id)), startTime, length) : undefined;
   // With no time to suggest there is nothing to fold away.
   const showTime = timeOpen || !startTime;
 
   const details = {
     kind,
-    title: (showName && title.trim()) || fallbackTitle,
+    title: other ? title.trim() : sameAbout ? item.title : fallbackTitle,
     note: item?.note ?? undefined,
     planDate,
     durationMinutes: minutes ? Math.round(Number(minutes)) : null,
-    subjectId: kind === "break" ? null : subjectId || null,
-    topicId: kind === "break" ? null : topicId || null,
-    mandatory: kind !== "break" && mandatory,
-    repeatDaily,
+    subjectId: isBreak ? null : subjectId || null,
+    topicId: isBreak ? null : topicId || null,
+    mandatory: !isBreak && mandatory,
+    // Left out when it doesn't repeat: "false" would stop a repeat that couldn't be loaded.
+    repeatDaily: repeatDaily || undefined,
   };
   /** Whether there is something to study; if not, says so by the subjects. */
   const hasWhat = () => {
@@ -162,23 +171,23 @@ export function SlotForm({
 
   return (
     <>
-      <form ref={form} className="st-plan-form" onSubmit={submit} aria-label={item ? "Edit slot" : "Add a slot"}>
-        {kind !== "break" && (
-          <Question label="What will you study?">
+      <form ref={form} className="st-plan-form" onSubmit={submit} aria-label={isBreak ? "Edit break" : item ? "Edit slot" : "Add a slot"}>
+        {!isBreak && (
+          <Question label={`What will you ${w.doing}?`}>
             <div className="st-plan-row">
               <Select
-                aria-label="Subject"
-                placeholder="Choose a subject"
+                aria-label={cap(w.subject.one)}
+                placeholder={`Choose ${w.subject.a} ${w.subject.one}`}
                 value={other ? OTHER : subjectId}
                 options={[
                   ...choices.map((c) => ({ value: c.id, label: c.name })),
                   { value: OTHER, label: "Something else" },
-                  { value: NEW_SUBJECT, label: "Add subject", icon: "plus" },
+                  { value: NEW_SUBJECT, label: `Add ${w.subject.one}`, icon: "plus" },
                 ]}
                 onChange={(v) => (v === NEW_SUBJECT ? setAddingSubject(true) : v === OTHER ? pickOther() : pickSubject(v))}
               />
               {!!subject?.topics.length && (
-                <Select aria-label="Topic" value={topicId} options={topicOptions(subject, "Any topic")} onChange={setTopicId} />
+                <Select aria-label={cap(w.topic.one)} value={topicId} options={topicOptions(subject, `Any ${w.topic.one}`)} onChange={setTopicId} />
               )}
             </div>
             {nothingPicked && (
@@ -189,7 +198,7 @@ export function SlotForm({
           </Question>
         )}
 
-        {showName || kind === "break" ? (
+        {other && (
           <div className="sb-field">
             <label className="sb-label" htmlFor={`${id}-title`}>
               Name
@@ -199,16 +208,16 @@ export function SlotForm({
               className="sb-input"
               value={title}
               maxLength={200}
-              required={!fallbackTitle}
-              placeholder={fallbackTitle || "Like Mock test or Reading"}
+              required
+              placeholder="Like Mock test or Reading"
               onChange={(e) => setTitle(e.target.value)}
             />
           </div>
-        ) : null}
+        )}
 
         <Question label="For how long?">
           <div className="st-picks">
-            {LENGTHS.map((m) => (
+            {lengths.map((m) => (
               <Pick
                 key={m}
                 on={!customLength && length === m}
@@ -261,7 +270,7 @@ export function SlotForm({
           <Icon name="clock" size={20} />
           <span className="st-when-text">
             <strong>
-              {dayLabel(planDate, days.indexOf(planDate))}
+              {dayLabel(planDate, days[0])}
               {startTime && `, ${shortTime(startTime)}${length ? ` to ${endTime(startTime, length)}` : ""}`}
             </strong>
             {ownTime === null && <span>{startTime ? "Your next free time" : "Pick a start time"}</span>}
@@ -272,6 +281,16 @@ export function SlotForm({
             </Button>
           )}
         </div>
+        {firstMoved && (
+          <p className="sb-hint" role="status">
+            {`${firstMoved.title}${moves.length > 1 ? ` and ${moves.length - 1} more` : ""} will start later to make room, from ${shortTime(moves[0].startTime)}.`}
+          </p>
+        )}
+        {clash && (
+          <p className="sb-hint" role="status">
+            {`This overlaps ${clash.title}, ${shortTime(clash.startTime!)} to ${endTime(clash.startTime!, clash.durationMinutes ?? 0)}. You can still save it.`}
+          </p>
+        )}
         {showTime && (
           <div className="st-plan-row">
             <div className="sb-field">
@@ -281,8 +300,8 @@ export function SlotForm({
               <Select
                 id={`${id}-day`}
                 value={planDate}
-                disabled={running || locked}
-                options={days.map((d, i) => ({ value: d, label: dayLabel(d, i) }))}
+                disabled={running || locked || item?.status === "done"}
+                options={days.map((d) => ({ value: d, label: dayLabel(d, days[0]) }))}
                 onChange={setPlanDate}
               />
             </div>
@@ -295,7 +314,7 @@ export function SlotForm({
 
         <div className="st-extras">
           <div className="st-picks" role="group" aria-label="Options">
-            {kind !== "break" && (
+            {!isBreak && (
               <Pick
                 on={mandatory}
                 disabled={locked}
@@ -305,25 +324,27 @@ export function SlotForm({
                 Mandatory
               </Pick>
             )}
-            <Pick on={repeatDaily} onPick={() => (repeats && repeatDaily ? setAskingStop(true) : setRepeatDaily(!repeatDaily))}>
+            <Pick
+              on={repeatDaily}
+              popup={!!onRepeat}
+              onPick={() => {
+                if (!onRepeat) setRepeatNew(!repeatNew);
+                else if (hasWhat()) onRepeat({ ...details, startTime });
+              }}
+            >
               <Icon name="repeat" size={16} />
-              Repeat daily
+              {onRepeat ? "Repeat" : "Repeat daily"}
             </Pick>
-            {kind !== "break" && subject && !named && (
-              <Pick quiet on={null} onPick={() => setNamed(true)}>
-                Rename
-              </Pick>
-            )}
           </div>
           {mandatory && (
             <p className="st-extras-note">
-              Your streak counts {onToday ? "today" : "this day"} only if you finish this slot&rsquo;s full time.
+              This slot is done only after its full time.
               {locked ? " It\u2019s locked for today, so it can\u2019t be deleted or moved to another day." : !onToday && " It locks when its day comes."}
             </p>
           )}
           {repeatDaily && (
             <p className="st-extras-note">
-              {repeats ? "It\u2019s on every day after this one, and changes you save here apply to those days, too." : `It will be on every day after ${onToday ? "today" : "this one"}, too.`}
+              {item ? "It\u2019s on every day after this one, and changes you save here apply to those days, too." : `It will be on every day after ${onToday ? "today" : "this one"}, too.`}
             </p>
           )}
         </div>
@@ -369,7 +390,7 @@ export function SlotForm({
           <Dialog
             open
             title="Make this slot mandatory?"
-            body={`Your streak will count this day only if you finish this slot\u2019s full time, even if you reach your goal. ${onToday ? "Once saved, it\u2019s locked for today" : "When that day comes, it\u2019s locked"}: you can\u2019t undo this, delete the slot or move it to another day.`}
+            body={`It will be done only after its full time, so ending early leaves it open. ${onToday ? "Once saved, it\u2019s locked for today" : "When that day comes, it\u2019s locked"}: you can\u2019t undo this, delete the slot or move it to another day.`}
             cancelLabel="Keep it optional"
             confirmLabel="Make mandatory"
             onCancel={() => setAsking(false)}
@@ -380,29 +401,12 @@ export function SlotForm({
           />,
           document.body,
         )}
-      {askingStop &&
-        createPortal(
-          <Dialog
-            open
-            title="Stop repeating this slot?"
-            body={`Once you save, the ones you haven\u2019t done after ${planDate === days[0] ? "today" : "this day"} are deleted${mandatory ? ", mandatory or not" : ""}. This one stays.`}
-            cancelLabel="Keep repeating"
-            confirmLabel="Stop repeating"
-            tone="danger"
-            onCancel={() => setAskingStop(false)}
-            onConfirm={() => {
-              setRepeatDaily(false);
-              setAskingStop(false);
-            }}
-          />,
-          document.body,
-        )}
     </>
   );
 }
 
-/** One question of the form, with its answers under it. */
-function Question({ label, children }: { label: string; children: ReactNode }) {
+/** One question of a form, with its answers under it. */
+export function Question({ label, children }: { label: string; children: ReactNode }) {
   const id = useId();
   return (
     <div className="st-question" role="group" aria-labelledby={id}>
@@ -414,16 +418,17 @@ function Question({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** An answer to tap. `on` is null for one that does something instead of being chosen. */
+/** An answer to tap. */
 function Pick({
   on,
-  quiet,
+  popup,
   disabled,
   onPick,
   children,
 }: {
-  on: boolean | null;
-  quiet?: boolean;
+  on: boolean;
+  /** It opens a sheet to choose in. */
+  popup?: boolean;
   disabled?: boolean;
   onPick: () => void;
   children: ReactNode;
@@ -431,8 +436,9 @@ function Pick({
   return (
     <button
       type="button"
-      className={cx("st-pick", quiet && "is-quiet")}
-      aria-pressed={on ?? undefined}
+      className="st-pick"
+      aria-pressed={on}
+      aria-haspopup={popup ? "dialog" : undefined}
       disabled={disabled}
       onClick={onPick}
     >

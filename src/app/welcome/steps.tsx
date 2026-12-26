@@ -2,7 +2,9 @@
 
 import type { InputHTMLAttributes } from "react";
 import { Icon, type IconName } from "@/components/ui";
-import { GOAL_MINUTES, hoursText, suggestedGoal, type AimKind } from "@/lib/onboarding/plan";
+import { GOAL_MINUTES, HABIT_DAYS, hoursText, suggestedGoal, type AimKind } from "@/lib/onboarding/plan";
+import { addDays, daysBetween } from "@/lib/study-loop/dates";
+import { AIM_WORDS, examDay } from "@/lib/study-loop/exam";
 
 interface Choice<T> {
   value: T;
@@ -44,14 +46,8 @@ function Choices<T extends string | number>({ name, label, options, value, onPic
   );
 }
 
-const AIMS: Choice<AimKind>[] = [
-  { value: "exam", title: "An exam or test", icon: "trophy" },
-  { value: "school", title: "School or college", icon: "book" },
-  { value: "skill", title: "Learning a new skill", icon: "sparkle" },
-  { value: "work", title: "Work or a project", icon: "chart-column" },
-  { value: "habit", title: "A daily habit", icon: "repeat" },
-  { value: "other", title: "Something else", icon: "globe" },
-];
+const AIM_ICON: Record<AimKind, IconName> = { exam: "trophy", school: "book", skill: "sparkle", work: "chart-column", habit: "repeat", other: "globe" };
+const AIMS: Choice<AimKind>[] = (Object.keys(AIM_ICON) as AimKind[]).map((k) => ({ value: k, title: AIM_WORDS[k].choice, icon: AIM_ICON[k] }));
 
 export function AimStep({ value, onPick }: { value: AimKind | undefined; onPick: (v: AimKind) => void }) {
   return (
@@ -65,13 +61,14 @@ export function AimStep({ value, onPick }: { value: AimKind | undefined; onPick:
   );
 }
 
-const TARGETS: Record<AimKind, { title: string; label: string; placeholder: string; when: string }> = {
-  exam: { title: "Which exam is it?", label: "Exam", placeholder: "UPSC CSE, GATE, finals", when: "When is it? (optional)" },
-  school: { title: "What would make this year a win?", label: "Your win", placeholder: "Top grades in science", when: "By when? (optional)" },
-  skill: { title: "What do you want to be able to do?", label: "Your goal", placeholder: "Hold a chat in Spanish", when: "By when? (optional)" },
-  work: { title: "What do you want to finish?", label: "Your project", placeholder: "Launch my portfolio", when: "By when? (optional)" },
-  habit: { title: "Which habit do you want to keep?", label: "Your habit", placeholder: "Read every evening", when: "By when? (optional)" },
-  other: { title: "What does winning look like?", label: "Your goal", placeholder: "Finish what I started", when: "By when? (optional)" },
+/** The question for each aim. The box's label and example are the ones Settings uses later, so both read the same. */
+const TARGETS: Record<AimKind, { title: string; lead: string; when: string }> = {
+  exam: { title: "Which exam is it?", lead: "Add the date if you know it. Buddy counts down the days and shows how far you\u2019ve come as you work.", when: "When is it? (optional)" },
+  school: { title: "What would make this year a win?", lead: "A few words are enough. Today keeps it in sight.", when: "By when? (optional)" },
+  skill: { title: "What do you want to be able to do?", lead: "A few words are enough. Today keeps it in sight.", when: "By when? (optional)" },
+  work: { title: "What do you want to finish?", lead: "Add a due date and Today counts down to it.", when: "Due date (optional)" },
+  habit: { title: "Which habit do you want to keep?", lead: "Pick how long to keep it up. Today counts the days.", when: "For how long?" },
+  other: { title: "What does winning look like?", lead: "A few words are enough. Today keeps it in sight.", when: "By when? (optional)" },
 };
 
 export function TargetStep({ aim, target, by, today, max, onTarget, targetDone, onBy }: {
@@ -86,42 +83,77 @@ export function TargetStep({ aim, target, by, today, max, onTarget, targetDone, 
   onBy: (v: string) => void;
 }) {
   const t = TARGETS[aim];
+  const words = AIM_WORDS[aim];
   return (
     <>
       <h1 className="ob-title" tabIndex={-1}>
         {t.title}
       </h1>
-      <p className="ob-lead">{aim === "exam" ? "With a date, Today counts down the days for you." : "A few words are enough."}</p>
+      <p className="ob-lead">{t.lead}</p>
       <div className="ob-fields">
         <label className="sb-field">
-          <span className="sb-label">{t.label}</span>
+          <span className="sb-label">{words.name}</span>
           <input
             className="sb-input ob-input"
             data-first
             value={target}
             maxLength={max}
-            placeholder={t.placeholder}
+            placeholder={words.placeholder}
             autoComplete="off"
             onChange={(e) => onTarget(e.target.value)}
             {...targetDone}
           />
         </label>
-        <label className="sb-field">
-          <span className="sb-label">{t.when}</span>
-          <input className="sb-input ob-input" type="date" min={today} value={by} onChange={(e) => onBy(e.target.value)} />
-        </label>
+        {aim === "habit" ? (
+          <HabitLength today={today} by={by} label={t.when} onBy={onBy} />
+        ) : (
+          <label className="sb-field">
+            <span className="sb-label">{t.when}</span>
+            <input className="sb-input ob-input" type="date" min={today} value={by} onChange={(e) => onBy(e.target.value)} />
+          </label>
+        )}
       </div>
     </>
+  );
+}
+
+/** A habit is kept for a stretch of days, not until a date, so it picks a length; "No end" leaves the date empty. */
+function HabitLength({ today, by, label, onBy }: { today: string; by: string; label: string; onBy: (v: string) => void }) {
+  const left = by ? daysBetween(today, by) : 0;
+  return (
+    <div className="sb-field">
+      <span className="sb-label">{label}</span>
+      <Choices
+        name="habit-days"
+        label={label}
+        options={[
+          ...HABIT_DAYS.map((d) => ({ value: d, title: `${d} days`, detail: `Until ${examDay(addDays(today, d), today)}` })),
+          { value: 0, title: "No end", detail: "Just keep going" },
+        ]}
+        value={left}
+        onPick={(d) => onBy(d ? addDays(today, d) : "")}
+      />
+    </div>
   );
 }
 
 const IDEAS: Record<AimKind, string[]> = {
   exam: ["Maths", "Science", "History", "Current affairs"],
   school: ["Maths", "Science", "English", "History"],
-  skill: ["Coding", "A language", "Design", "Music"],
-  work: ["Research", "Writing", "Planning", "Practice"],
-  habit: ["Reading", "Writing", "A language", "Practice"],
+  skill: ["Basics", "Practice drills", "A small project", "Theory"],
+  work: ["Research", "Planning", "Building", "Writing"],
+  habit: ["Reading", "Writing", "Exercise", "A language"],
   other: ["Reading", "Writing", "Research", "Practice"],
+};
+
+/** The "first up" question in each aim's own words. Whatever they add becomes a subject in Syllabus. */
+const FIRST_UP: Record<AimKind, { title: string; lead: string; label: string; placeholder: string }> = {
+  exam: { title: "What will you start with?", lead: "Add a subject or two. They\u2019ll be waiting in your Syllabus.", label: "Subject", placeholder: "Type a subject" },
+  school: { title: "Which subjects are you taking?", lead: "Add a subject or two. They\u2019ll be waiting in your Syllabus.", label: "Subject", placeholder: "Type a subject" },
+  skill: { title: "What will you practise first?", lead: "Add an area of the skill or two. They\u2019ll be waiting in your Learning plan.", label: "Area", placeholder: "Type an area" },
+  work: { title: "What are the first parts of it?", lead: "Add a part or two. They\u2019ll be waiting in your Project plan.", label: "Part", placeholder: "Type a part" },
+  habit: { title: "What will you do each day?", lead: "Add what the habit is made of. You can track each one in your Habit plan.", label: "Activity", placeholder: "Type an activity" },
+  other: { title: "Where will you start?", lead: "Add an area or two. They\u2019ll be waiting in your Plan.", label: "Area", placeholder: "Type an area" },
 };
 
 export function SubjectsStep({ aim, subjects, draft, full, max, onDraft, onAdd, onRemove }: {
@@ -140,21 +172,22 @@ export function SubjectsStep({ aim, subjects, draft, full, max, onDraft, onAdd, 
     onDraft("");
   };
   const ideas = IDEAS[aim].filter((i) => !subjects.some((s) => s.toLowerCase() === i.toLowerCase()));
+  const w = FIRST_UP[aim];
   return (
     <>
       <h1 className="ob-title" tabIndex={-1}>
-        What will you start with?
+        {w.title}
       </h1>
-      <p className="ob-lead">Add a subject or two. They&rsquo;ll be waiting in your Syllabus.</p>
+      <p className="ob-lead">{w.lead}</p>
       <div className="ob-add">
         <input
           className="sb-input ob-input"
           data-first
-          aria-label="Subject"
+          aria-label={w.label}
           value={draft}
           maxLength={max}
           disabled={full}
-          placeholder={full ? "That\u2019s plenty to begin with" : "Type a subject"}
+          placeholder={full ? "That\u2019s plenty to begin with" : w.placeholder}
           autoComplete="off"
           onChange={(e) => onDraft(e.target.value)}
           onKeyDown={(e) => {
@@ -170,7 +203,7 @@ export function SubjectsStep({ aim, subjects, draft, full, max, onDraft, onAdd, 
         </button>
       </div>
       {subjects.length > 0 && (
-        <ul className="ob-tags" aria-label="Your subjects">
+        <ul className="ob-tags" aria-label={`Your ${w.label.toLowerCase()}s`}>
           {subjects.map((s) => (
             <li key={s} className="ob-tag is-mine">
               <span>{s}</span>
@@ -203,11 +236,13 @@ const NOWS: Choice<number>[] = [
   { value: 300, title: "5 hours or more" },
 ];
 
-export function NowStep({ value, onPick }: { value: number | undefined; onPick: (v: number) => void }) {
+const STUDY_AIMS: readonly AimKind[] = ["exam", "school"];
+
+export function NowStep({ aim, value, onPick }: { aim: AimKind; value: number | undefined; onPick: (v: number) => void }) {
   return (
     <>
       <h1 className="ob-title" tabIndex={-1}>
-        How much do you do now?
+        {STUDY_AIMS.includes(aim) ? "How much do you study now?" : aim === "habit" ? "How much time does it get now?" : "How much time do you give it now?"}
       </h1>
       <p className="ob-lead">On a normal day. It helps Buddy suggest a goal you can keep.</p>
       <Choices name="now" label="How much you do now" options={NOWS} value={value} onPick={onPick} />
@@ -226,7 +261,7 @@ export function GoalStep({ now, value, onPick }: { now: number; value: number | 
       <h1 className="ob-title" tabIndex={-1}>
         Pick your daily goal
       </h1>
-      <p className="ob-lead">You can set a different one on any day.</p>
+      <p className="ob-lead">You can change it later in Settings.</p>
       <Choices
         name="goal"
         label="Your daily goal"
@@ -239,7 +274,8 @@ export function GoalStep({ now, value, onPick }: { now: number; value: number | 
         value={value}
         onPick={onPick}
       />
-      {value !== undefined && (
+      {/* The week side by side only when the goal is more than they do now; a smaller goal is no race to show. */}
+      {value !== undefined && value > now && (
         <dl className="ob-compare">
           {[
             { label: "Now", minutes: now, goal: false },

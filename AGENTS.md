@@ -22,9 +22,13 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
   do not add Tailwind, a component library or generic dashboard templates.
 - The kit in `src/components/ui` mirrors the design system one for one (names, props, markup). Change it only to match
   an updated design system.
+- When you build or change something a student sees or does, follow `.agents/skills/buddy-mascot/SKILL.md`, so Buddy reacts
+  with a fitting emotion, action, message and animation (Anudeep, 25 Dec 2026).
 - `cacheComponents` is on: keep navigation hooks, `Date.now()` and `Math.random()` out of render in client components
   (use effects, event handlers or a Suspense boundary).
 - Supabase clients belong in `src/lib/supabase` (see its README). Never deploy to production without the owner's approval.
+- Google login is built but switched off (`GOOGLE_LOGIN` in `src/lib/auth/google.ts`) until Anudeep buys a domain. Don't
+  delete it, rebuild it or turn it on before then; the steps to resume are in `handoff.md`, "Google login".
 - Agent skills are pinned in `skills-lock.json` and not committed, except Caveman (terse replies,
   `/caveman`), which is committed in `.claude/skills/` and `.agents/skills/`. If the others are missing, run
   `npx skills install` (about 30 s). Design skills (ui-ux-pro-max, web-design-guidelines, impeccable,

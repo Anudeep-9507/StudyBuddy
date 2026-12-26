@@ -36,7 +36,7 @@ export function Directory({
           <h2 className="rm-h2">Explore study rooms</h2>
           {rooms.length > 0 && (
             <span className="rm-count">
-              {people} studying across {rooms.length} {rooms.length === 1 ? "room" : "rooms"}
+              {people} {people === 1 ? "person" : "people"} in {rooms.length} {rooms.length === 1 ? "room" : "rooms"}
             </span>
           )}
         </div>
@@ -92,14 +92,21 @@ function RoomCard({ room, now, active, busy, onJoin }: { room: RoomListing; now:
             <h3>{room.name}</h3>
           </div>
           <p>
-            {room.privacy === "private" ? "Private" : "Public"} {"\u00b7"} {room.timer.focusMinutes} / {room.timer.breakMinutes}
+            {room.privacy === "private" ? "Private" : "Public"} {"\u00b7"} {room.hall ? "Your own timer" : `${room.timer.focusMinutes} / ${room.timer.breakMinutes}`}
             {phase && ` \u00b7 ${phase}`}
+            {room.hall && !!room.focusing && ` \u00b7 ${room.focusing} focusing`}
           </p>
+          {room.hall && <p>For everyone, whatever your goal. You join when you start focusing.</p>}
         </div>
         {active ? (
           <span className="rm-badge is-joined">
             <Icon name="check" size={12} />
             Joined
+          </span>
+        ) : room.locked ? (
+          <span className="rm-badge is-soon">
+            <Icon name="lock" size={12} />
+            Locked
           </span>
         ) : full ? (
           <span className="rm-badge is-soon">Full</span>
@@ -127,8 +134,10 @@ function RoomCard({ room, now, active, busy, onJoin }: { room: RoomListing; now:
         </div>
         {active ? (
           <span className="rm-active">Active room</span>
+        ) : room.hall ? (
+          <span className="rm-meta">Focus to join</span>
         ) : (
-          <button type="button" className="rm-join" disabled={busy || full} aria-label={`${room.known ? "Rejoin" : "Join"} ${room.name}`} onClick={onJoin}>
+          <button type="button" className="rm-join" disabled={busy || full || room.locked} aria-label={`${room.known ? "Rejoin" : "Join"} ${room.name}`} onClick={onJoin}>
             {room.known ? "Rejoin" : "Join room"}
           </button>
         )}

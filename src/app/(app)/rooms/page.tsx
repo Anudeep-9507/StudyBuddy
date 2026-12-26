@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { RoamingBuddy } from "@/components/shell/RoamingBuddy";
 import { Toaster } from "@/components/study-loop/Toaster";
 import { Skeleton } from "@/components/ui";
-import { loadRooms } from "@/lib/rooms/server/queries";
+import { loadInvite, loadRooms } from "@/lib/rooms/server/queries";
 import { RoomsStudio } from "./RoomsStudio";
 
 export const metadata: Metadata = { title: "Rooms" };
@@ -24,8 +24,11 @@ export default function RoomsPage({ searchParams }: PageProps<"/rooms">) {
 }
 
 async function RoomsLoaded({ searchParams }: Pick<PageProps<"/rooms">, "searchParams">) {
-  const [data, { invite }] = await Promise.all([loadRooms(), searchParams]);
-  return <RoomsStudio data={data} invite={typeof invite === "string" ? invite : null} />;
+  const [data, invite] = await Promise.all([
+    loadRooms(),
+    searchParams.then(({ invite }) => (typeof invite === "string" && invite.trim() ? loadInvite(invite) : null)),
+  ]);
+  return <RoomsStudio data={data} invite={invite} />;
 }
 
 function RoomsLoading() {

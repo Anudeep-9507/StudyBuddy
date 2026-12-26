@@ -5,8 +5,23 @@ export function isAuthPath(pathname: string): boolean {
   return PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(p.endsWith("/") ? p : `${p}/`));
 }
 
+/** The proxy puts the address that was asked for in this request header, for layouts, which can't read it themselves. */
+export const PATH_HEADER = "x-sb-path";
+
 /** The signed-out home page. Not an auth screen, but open to everyone. */
 export const isLanding = (pathname: string): boolean => pathname === "/";
+
+/** The legal pages: open to everyone, signed in or not. */
+export const isLegalPage = (pathname: string): boolean => pathname === "/privacy" || pathname === "/terms";
+
+/** Adds where to go afterwards to the address of a screen that comes first. */
+export function withNext(path: string, next: string | null | undefined): string {
+  const to = safeNext(next);
+  return to === "/today" ? path : `${path}?next=${encodeURIComponent(to)}`;
+}
+
+/** Whether they are on their way to a study room they were invited to. */
+export const isRoomInvite = (next: string | null | undefined): boolean => safeNext(next).startsWith("/rooms?invite=");
 
 /** Where to go after logging in: only same-site paths, never back to an auth screen. Defaults to Today. */
 export function safeNext(next: string | null | undefined): string {

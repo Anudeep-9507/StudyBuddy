@@ -92,6 +92,11 @@ export function slotTimer(slot: { kind: string; durationMinutes?: number | null 
   return slot.kind === "break" ? [{ kind: "break", minutes }] : customPlan(minutes);
 }
 
+/** A break slot: there is no focus in the plan, before or after the break. */
+export function isBreakSlot(timer: Pick<TimerSession, "technique" | "segments">): boolean {
+  return timer.technique !== "stopwatch" && timer.segments.length > 0 && !timer.segments.some((s) => s.kind === "focus");
+}
+
 export function techniqueLabel(technique: Technique, segments: readonly PlannedSegment[]): string {
   if (technique === "stopwatch") return "Stopwatch";
   const focus = segments.find((s) => s.kind === "focus");

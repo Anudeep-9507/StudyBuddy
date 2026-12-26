@@ -1,6 +1,6 @@
 -- StudyBuddy: empty one account, as if the student had just signed up.
 --
--- PERMANENT. Deletes the account's syllabus, revisions, plan, focus sessions, day goals, friendships, groups and
+-- PERMANENT. Deletes the account's syllabus, revisions, plan, focus sessions, day goals, streak and freezes, friendships, groups and
 -- shared status. Keeps the login and the profile (name, time zone, daily goal, revision ladder, theme).
 --
 -- To use it: put the account's email on the first line, then run the whole file as the database owner
@@ -19,6 +19,9 @@ begin
   end if;
 
   delete from public.study_sessions where user_id = v_user;
+  delete from public.study_spans    where user_id = v_user;
+  delete from public.study_days     where user_id = v_user;
+  delete from public.user_streaks   where user_id = v_user; -- starts again with one freeze
   delete from public.plan_items     where user_id = v_user;
   delete from public.daily_targets  where user_id = v_user;
   delete from public.subjects       where user_id = v_user; -- chapters, topics and revisions go with them

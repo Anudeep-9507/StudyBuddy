@@ -1,9 +1,8 @@
 import { formatMinutes } from "@/lib/format";
-import { addDays, localDate, localMinutes, shortTime, timeToMinutes, type ISODate } from "./dates";
+import { shortTime, timeToMinutes } from "./dates";
 
 export type AgendaKind = "session" | "revision" | "task" | "break";
 export type AgendaStatus = "done" | "now" | "next" | "planned" | "skipped";
-export type DayStatus = "on-track" | "behind" | "done" | "not-started";
 
 /** A plan item for today with its subject and topic names, as the Today loader reads it. */
 export interface PlanItem {
@@ -19,7 +18,7 @@ export interface PlanItem {
   topicId?: string | null;
   topic?: string | null;
   position?: number;
-  /** The day counts towards the streak only if this slot is done. Locked on its day. */
+  /** Done only after its full time. Locked on its day. */
   mandatory?: boolean;
   /** It is on every day after, too. */
   repeatsDaily?: boolean;
@@ -31,19 +30,9 @@ export interface SessionSummary {
   planItemId?: string | null;
 }
 
-export interface DayProgress {
-  day: ISODate;
-  focusMinutes: number;
-  goalMinutes: number;
-  /** Mandatory slots of the day that are not done. */
-  mandatoryLeft?: number;
-}
-
 export interface DaySummary {
   goalMinutes: number;
   doneMinutes: number;
-  status: DayStatus;
-  streak: number;
 }
 
 export interface AgendaEntry {
@@ -58,53 +47,14 @@ export interface AgendaEntry {
   note?: string;
 }
 
-/** The study day used to judge pace: 08:00 to 22:00 local time. */
-const DAY_START = 8 * 60;
-const DAY_END = 22 * 60;
-/** How far behind the steady pace counts as "Behind plan". */
-const BEHIND_SLACK = 30;
-
-export function dayStatus(doneMinutes: number, goalMinutes: number, minutesOfDay: number): DayStatus {
-  if (goalMinutes <= 0 || doneMinutes >= goalMinutes) return "done";
-  if (doneMinutes <= 0) return "not-started";
-  const share = Math.min(1, Math.max(0, (minutesOfDay - DAY_START) / (DAY_END - DAY_START)));
-  return doneMinutes < goalMinutes * share - BEHIND_SLACK ? "behind" : "on-track";
-}
-
-/**
- * Consecutive days on which the daily goal was met and every mandatory slot was done, ending today if today
- * already counts, otherwise ending yesterday (so the streak doesn't read as broken while today is still in progress).
- */
-export function streakLength(days: readonly DayProgress[], today: ISODate): number {
-  const met = new Set(days.filter((d) => d.goalMinutes > 0 && d.focusMinutes >= d.goalMinutes && !d.mandatoryLeft).map((d) => d.day));
-  let day = met.has(today) ? today : addDays(today, -1);
-  let n = 0;
-  while (met.has(day)) {
-    n += 1;
-    day = addDays(day, -1);
-  }
-  return n;
-}
-
 export function buildDaySummary(input: {
-  now: Date;
-  timeZone: string;
   goalMinutes: number;
   sessions: readonly SessionSummary[];
-  history: readonly DayProgress[];
-  /** Today's mandatory slots that are not done. */
-  mandatoryLeft?: number;
 }): DaySummary {
-  const today = localDate(input.now, input.timeZone);
-  const minutes = localMinutes(input.now, input.timeZone);
   const doneMinutes = Math.floor(input.sessions.reduce((s, x) => s + x.focusSeconds, 0) / 60);
-  const history = input.history.filter((d) => d.day !== today);
-  history.push({ day: today, focusMinutes: doneMinutes, goalMinutes: input.goalMinutes, mandatoryLeft: input.mandatoryLeft });
   return {
     goalMinutes: input.goalMinutes,
     doneMinutes,
-    status: dayStatus(doneMinutes, input.goalMinutes, minutes),
-    streak: streakLength(history, today),
   };
 }
 
@@ -174,6 +124,78 @@ export function nextFreeStart(slots: readonly Omit<OrderedSlot, "id">[], minutes
     at = Math.max(at, round(t.end));
   }
   return at < 24 * 60 ? `${String(Math.floor(at / 60)).padStart(2, "0")}:${String(at % 60).padStart(2, "0")}` : null;
+}
+
+/** The first of `slots` that is on at the same time as one from `start` ("HH:MM") for `minutes`. Back to back is fine. */
+export function overlapping<T extends Omit<OrderedSlot, "id">>(slots: readonly T[], start: string, minutes: number): T | undefined {
+  const from = timeToMinutes(start);
+  return slots
+    .filter((s) => s.startTime && timeToMinutes(s.startTime) < from + minutes && from < timeToMinutes(s.startTime) + (s.durationMinutes ?? 0))
+    .sort(sortItems)[0];
+}
+
+/**
+ * New start times for the slots after a break that starts at `start` ("HH:MM") for `minutes`, so it fits between them:
+ * each one it runs into moves to where the one before it ends, and a gap further on takes up the rest. Slots that
+ * started before the break stay. Null when the last one would be pushed past midnight.
+ */
+export function makeRoom(slots: readonly OrderedSlot[], start: string, minutes: number): { id: string; startTime: string }[] | null {
+  const from = timeToMinutes(start);
+  let at = from + minutes;
+  const moves: { id: string; startTime: string }[] = [];
+  for (const s of slots.filter((s) => s.startTime && timeToMinutes(s.startTime) >= from).sort(sortItems)) {
+    if (timeToMinutes(s.startTime!) >= at) break;
+    if (at >= 24 * 60) return null;
+    moves.push({ id: s.id, startTime: `${String(Math.floor(at / 60)).padStart(2, "0")}:${String(at % 60).padStart(2, "0")}` });
+    at += s.durationMinutes ?? 0;
+  }
+  return moves;
+}
+
+/** Where a new break goes, and the slot it follows or comes before, by name. */
+export interface BreakPlace {
+  startTime: string;
+  after?: string;
+  before?: string;
+}
+
+/**
+ * Where a break of `minutes` goes by itself, so adding one needs no choices. Between two slots, with the last one just
+ * finished, it is next. Otherwise it follows the slot that is on or up next, or the first after that without a break
+ * yet. With nothing to study it takes the next free time. `running` is the slot on the timer and when it ends, in
+ * minutes since midnight; `now` is null on other days. Null when the day has no room left.
+ */
+export function breakPlace(slots: readonly PlanItem[], running: { id: string; endsAt: number } | null, minutes: number, now: number | null): BreakPlace | null {
+  const day = slots.filter((s) => s.startTime).sort(sortItems);
+  const isOpen = (s: PlanItem) => s.status === "planned" || s.id === running?.id;
+  const next = day.find(isOpen);
+  const last = day.findLast((s) => !isOpen(s));
+  if (!running && next && next.kind !== "break" && last?.status === "done" && last.kind !== "break") {
+    return { startTime: next.startTime!.slice(0, 5), before: next.title };
+  }
+  const study = day.filter((s) => isOpen(s) && s.kind !== "break");
+  const after = study.find((s) => day[day.indexOf(s) + 1]?.kind !== "break") ?? study.at(-1);
+  if (after) {
+    const end = after.id === running?.id ? running.endsAt : timeToMinutes(after.startTime!) + (after.durationMinutes ?? 0);
+    if (end < 24 * 60) return { startTime: `${String(Math.floor(end / 60)).padStart(2, "0")}:${String(end % 60).padStart(2, "0")}`, after: after.title };
+  }
+  const startTime = nextFreeStart(day.filter(isOpen), minutes, now);
+  return startTime ? { startTime } : null;
+}
+
+/**
+ * The breaks that starting slot `id` leaves behind: the ones waiting at the head of the day when the study slot right
+ * after them is started instead.
+ */
+export function passedBreaks(slots: readonly (SortKey & Pick<PlanItem, "id" | "kind" | "status">)[], id: string): string[] {
+  const waiting = slots.filter((s) => s.status === "planned").sort(sortItems);
+  const first = waiting.findIndex((s) => s.kind !== "break");
+  return waiting[first]?.id === id ? waiting.slice(0, first).map((s) => s.id) : [];
+}
+
+/** The study slot waiting right after the break that is up next, which can be started instead of it. */
+export function afterBreak(agenda: readonly AgendaEntry[]): AgendaEntry | undefined {
+  return agenda.find((a) => a.status === "next")?.kind === "break" ? agenda.find((a) => a.status === "planned" && a.kind !== "break") : undefined;
 }
 
 /** The agenda as it will look once `ids` is saved: slots in that order with their new times, and `next` moved along. */

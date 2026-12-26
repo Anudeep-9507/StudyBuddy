@@ -5,6 +5,7 @@ import { useToaster } from "@/components/study-loop/Toaster";
 import { Button, Dialog, Modal } from "@/components/ui";
 import { cx } from "@/lib/cx";
 import { addDays, relativeDay, weekdayShort, type ISODate } from "@/lib/study-loop/dates";
+import { reach } from "@/lib/study-loop/reach";
 import type { Routine } from "@/lib/study-loop/server/queries";
 import { repeatEveryDay, repeatNextDay, stopRepeating, type Repeated } from "@/lib/study-loop/server/routine-actions";
 import "./repeat-schedule.css";
@@ -82,7 +83,7 @@ export function RepeatSchedule({
     setBusy(true);
     setError(null);
     if (choice === "next") {
-      const res = await repeatNextDay(date, replace);
+      const res = await reach(repeatNextDay(date, replace));
       setBusy(false);
       if (!res.ok) {
         setError(res.error);
@@ -92,7 +93,7 @@ export function RepeatSchedule({
       onRepeated(next);
       toaster.show(repeatedToast(res, nextName));
     } else {
-      const res = await repeatEveryDay(date);
+      const res = await reach(repeatEveryDay(date));
       setBusy(false);
       if (!res.ok) {
         setError(res.error);
@@ -112,7 +113,7 @@ export function RepeatSchedule({
     setConfirmStop(false);
     setBusy(true);
     setError(null);
-    const res = await stopRepeating();
+    const res = await reach(stopRepeating());
     setBusy(false);
     if (!res.ok) {
       setError(res.error);

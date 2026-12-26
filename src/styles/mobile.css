@@ -1,13 +1,13 @@
 /* Phones: the app shell and the shared controls at the widths where the bottom tab bar shows (up to 767px).
    Each screen's own phone rules are at the end of its own style sheet. Desktop and tablet are untouched by both.
-   Sizes: 48px for main buttons and fields, 40px or more for anything tapped, 16px text in fields (Safari zooms into
-   smaller ones), 16px from the screen's edge. */
+   Sizes, as in a phone's own apps: 42px main buttons and fields, 34px small ones (hit area grown to 44px where they
+   stand alone), 26px badges, text 15/14/12, 16px in fields (Safari zooms into smaller ones), 16px from the edge. */
 
 /* Pieces that only phones show. */
-.sb-mobile-title, .sb-for-touch, .sb-notice-scrim, .sb-select-heading { display: none; }
+.sb-mobile-title, .sb-tab-badge, .sb-for-touch, .sb-notice-scrim, .sb-select-heading { display: none; }
 .sb-select-pop { display: contents; }
 .sb-flip { transform: scaleX(-1); }
-.sb-streak-words { margin-left: -6px; white-space: pre; }
+.sb-streak-words { white-space: pre; }
 .sb-modal:focus { outline: none; }
 /* A phone on its side keeps the page clear of the camera cut-out. */
 body { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
@@ -17,7 +17,7 @@ body { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right,
 }
 
 @media (max-width: 767px) {
-  :root { --sb-bar: 56px; --sb-gutter: 16px; --sb-top: env(safe-area-inset-top, 0px); --sb-bottom: env(safe-area-inset-bottom, 0px); }
+  :root { --sb-bar: 50px; --sb-gutter: 16px; --sb-top: env(safe-area-inset-top, 0px); --sb-bottom: env(safe-area-inset-bottom, 0px); }
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; scroll-padding-top: calc(var(--sb-bar) + var(--sb-top) + 12px); }
   /* No double-tap zoom, so a quick second tap counts. Pinch zoom still works. */
   a, button, label, summary, input, select, textarea, [role="button"], [role="option"], [role="tab"] { touch-action: manipulation; }
@@ -39,28 +39,32 @@ body { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right,
   .sb-header .sb-topbar { height: var(--sb-bar); padding: 0 var(--sb-gutter); gap: 8px; }
   .sb-header .sb-brand, .sb-header .sb-theme-toggle { display: none; }
   .sb-mobile-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
-  .sb-mobile-title img { flex: none; width: 30px; height: 30px; border-radius: 9px; }
-  .sb-mobile-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 22px; line-height: 28px; font-weight: 800; letter-spacing: -.025em; color: var(--ink); }
-  .sb-mobile-back { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: 0 -8px 0 -12px; border-radius: var(--radius-pill); color: var(--ink); }
+  .sb-mobile-title img { flex: none; width: 26px; height: 26px; border-radius: 9px; }
+  .sb-mobile-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; line-height: 23px; font-weight: 800; letter-spacing: -.025em; color: var(--ink); }
+  .sb-mobile-back { flex: none; display: grid; place-items: center; width: 38px; height: 38px; margin: 0 -8px 0 -12px; border-radius: var(--radius-pill); color: var(--ink); }
   .sb-mobile-back:active { background: var(--primary-tint); }
   .sb-mobile-back:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
   .sb-header .sb-topbar-end { flex: none; gap: 4px; }
-  .sb-header .sb-streak-pill { display: inline-flex; gap: 4px; height: 32px; padding: 0 12px 0 8px; margin: 0; font-size: 14px; line-height: 20px; font-weight: 800; }
+  .sb-header .sb-streak-pill { display: inline-flex; gap: 4px; height: 28px; padding: 0 12px 0 8px; margin: 0; font-size: 13px; line-height: 18px; font-weight: 800; }
   .sb-streak-words { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
   .sb-streak-pill { position: relative; }
-  .sb-header .sb-round-btn { width: 44px; height: 44px; background: transparent; }
+  /* The freezes are in the panel; the bar needs the room for the title. */
+  .sb-streak-freezes { display: none; }
+  .sb-streak-panel { overflow-y: auto; }
+  .sb-streak-how, .sb-streak-stock p span, .sb-streak-stats { font-size: 13px !important; line-height: 18px !important; }
+  .sb-header .sb-round-btn { width: 38px; height: 38px; background: transparent; }
   .sb-header .sb-bell-dot { top: 10px; right: 11px; box-shadow: 0 0 0 2px var(--st-canvas); }
   .sb-topbar-avatar { margin-left: 0; padding: 4px; }
-  .sb-topbar-avatar .sb-avatar { width: 36px; height: 36px; font-size: 13px; box-shadow: none; background: var(--surface-100); }
+  .sb-topbar-avatar .sb-avatar { width: 32px; height: 32px; font-size: 12px; box-shadow: none; background: var(--surface-100); }
 
   /* The app bar names the screen, so its own heading is only for screen readers. */
   .sb-app :is(.rv-h1, .sy-title, .stc-h1, .rm-title.is-plain, .sb-screen-head .sb-screen-title) { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
   /* ---------- Tab bar ---------- */
   .sb-tabbar { justify-content: stretch; gap: 0; padding: 6px 4px calc(6px + var(--sb-bottom)); }
-  .sb-tabbar .sb-tab { flex: 1 1 0; gap: 2px; min-width: 0; min-height: 50px; box-sizing: border-box; padding: 2px 0; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-muted); background: none; border-radius: var(--radius-md); }
+  .sb-tabbar .sb-tab { flex: 1 1 0; gap: 2px; min-width: 0; min-height: 44px; box-sizing: border-box; padding: 2px 0; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-muted); background: none; border-radius: var(--radius-md); }
   .sb-tabbar .sb-tab:hover { background: none; }
-  .sb-tab-icon { display: grid; place-items: center; width: 56px; height: 30px; border-radius: var(--radius-pill); transition: background-color 200ms, transform 200ms cubic-bezier(.3, 1.6, .5, 1); }
+  .sb-tab-icon { display: grid; place-items: center; width: 46px; height: 26px; border-radius: var(--radius-pill); transition: background-color 200ms, transform 200ms cubic-bezier(.3, 1.6, .5, 1); }
   .sb-tab-icon .sb-icon { width: 22px; height: 22px; }
   .sb-tabbar .sb-tab:active .sb-tab-icon { transform: scale(.9); }
   .sb-tabbar .sb-tab[aria-current="page"] { color: var(--primary); font-weight: 800; background: none; }
@@ -75,73 +79,78 @@ body { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right,
   .st-card { padding: 16px; border-radius: var(--radius-lg); }
 
   /* ---------- Controls ---------- */
-  .sb-btn-md { height: 48px; padding: 0 20px; font-size: 16px; }
-  .sb-btn-sm { height: 40px; padding: 0 16px; font-size: 14px; border-radius: var(--radius-md); }
-  .sb-label { font-size: 14px; line-height: 20px; }
-  .sb-input, .sb-select-field { height: 48px; padding-inline: 14px; border-radius: var(--radius-md); font-size: 16px; }
+  .sb-btn-md { height: 42px; padding: 0 20px; font-size: 15px; }
+  .sb-btn-sm { height: 34px; padding: 0 16px; font-size: 13px; border-radius: var(--radius-md); }
+  .sb-label { font-size: 13px; line-height: 18px; }
+  .sb-input, .sb-select-field { height: 42px; padding-inline: 14px; border-radius: var(--radius-md); font-size: 16px; }
   textarea.sb-input { height: auto; }
-  .sb-select.is-sm .sb-select-field { height: 44px; font-size: 15px; }
+  .sb-select.is-sm .sb-select-field { height: 38px; font-size: 14px; }
   .sb-check { width: 24px; height: 24px; border-radius: 8px; }
   .sb-check:checked::after { width: 11px; height: 6px; }
 
-  .sb-empty .st-btn { height: 44px; padding: 0 20px; font-size: 14px; }
+  .sb-empty .st-btn { height: 38px; padding: 0 20px; font-size: 13px; }
 
   /* ---------- Settings ---------- */
   .sl-tabs { gap: 12px; }
-  .sl-tab-list { gap: 8px; margin: 0 -16px; padding: 2px 16px; border: 0; border-radius: 0; background: none; }
-  .sl-tab { height: 44px; scroll-margin-inline: 48px; padding: 0 16px 0 6px; border: 1px solid var(--border); background: var(--surface-100); }
+  .sl-tab-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0; border: 0; border-radius: 0; background: none; }
+  .sl-tab { height: 38px; padding: 0 10px 0 6px; border: 1px solid var(--border); background: var(--surface-100); }
   .sl-tab:hover { background: var(--surface-100); }
   .sl-tab.is-on { border-color: var(--primary); background: var(--primary-tint); }
-  .sl-tab-icon { width: 32px; height: 32px; }
-  .sl-tab-label { font-size: 15px; }
+  .sl-tab-icon { width: 28px; height: 28px; }
+  .sl-tab-label { font-size: 14px; }
+  @media (max-width: 359px) {
+    .sl-tab { gap: 6px; }
+    .sl-tab-icon { width: 24px; height: 24px; }
+    .sl-tab-label { font-size: 13px; }
+  }
   .sl-tab-panel { gap: 12px; }
   .sl-setting { gap: 12px; }
   .sl-setting-control { width: 100%; }
-  .sl-range { max-width: none; min-height: 40px; }
-  .sl-range input { height: 40px; }
+  .sl-range { max-width: none; min-height: 34px; }
+  .sl-range input { height: 34px; }
 
   /* ---------- Bottom sheets: forms, option lists, notifications ---------- */
   .sb-modal-scrim { place-items: end stretch; padding: 0 0 var(--sb-keyboard, 0px); overflow: hidden; }
   .sb-modal, .sb-modal.is-sm, .sb-modal.is-md, .sb-modal.is-lg { max-width: none; max-height: calc(100dvh - var(--sb-top) - 32px - var(--sb-keyboard, 0px)); border-radius: 24px 24px 0 0; transition: transform 200ms ease-out; animation: sb-sheet-up 260ms cubic-bezier(.2, .9, .3, 1); }
   .sb-modal-head { position: relative; padding: 24px var(--sb-gutter) 12px 20px; touch-action: none; }
-  .sb-modal-head::before, .sb-select-heading::before, .sb-notice-heading::before { content: ""; position: absolute; top: 8px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--ink-muted) 40%, var(--surface-100)); }
-  .sb-modal-title { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
-  .sb-modal-close { width: 40px; height: 40px; margin: -6px 0 0; background: var(--surface-200); }
+  .sb-modal-head::before, .sb-select-heading::before, .sb-notice-heading::before { content: ""; position: absolute; top: 8px; left: 50%; width: 32px; height: 5px; margin-left: -18px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--ink-muted) 40%, var(--surface-100)); }
+  .sb-modal-title { font-size: 18px; font-weight: 800; letter-spacing: -.02em; }
+  .sb-modal-close { width: 34px; height: 34px; margin: -6px 0 0; background: var(--surface-200); }
   .sb-modal-body { padding: 4px 20px calc(20px + var(--sb-bottom)); overscroll-behavior: contain; }
 
   /* A form's buttons stay in reach at the bottom of the sheet. The close button and the pull already cancel. */
   .sb-modal-body:has(.sb-sheet-actions) { padding-bottom: 0; }
   .sb-modal .sb-modal-body .sb-sheet-actions { position: sticky; bottom: 0; z-index: 2; display: flex; flex-flow: row wrap; align-items: center; justify-content: stretch; gap: 10px; margin: 4px -20px 0; padding: 12px 20px calc(12px + var(--sb-bottom)); border-top: 1px solid var(--border); background: var(--surface-100); }
-  .sb-modal .sb-sheet-actions > button { order: 2; flex: 0 1 auto; height: 48px; margin: 0; padding: 0 18px !important; border-radius: var(--radius-md); font-size: 16px; font-weight: 700; }
+  .sb-modal .sb-sheet-actions > button { order: 2; flex: 0 1 auto; height: 42px; margin: 0; padding: 0 18px !important; border-radius: var(--radius-md); font-size: 15px; font-weight: 700; }
   .sb-modal .sb-sheet-actions > :is(.sb-btn-danger, .st-plan-delete) { order: 1; margin: 0; }
   .st-plan-delete > .sb-btn { padding: 0 16px; }
   .sb-modal .sb-sheet-actions > .sb-sheet-main { flex: 1 1 0; }
   .sb-modal .sb-sheet-actions > .sb-sheet-cancel { display: none; }
 
   .sb-select-pop { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(16, 34, 61, .45); font-family: var(--font-sans); animation: sb-modal-fade 160ms ease-out; touch-action: none; }
-  .sb-select-heading { position: relative; display: block; margin: 0; padding: 24px 20px 8px; border-radius: 24px 24px 0 0; background: var(--surface-100); font-size: 18px; line-height: 24px; font-weight: 800; color: var(--ink); animation: sb-sheet-up 260ms cubic-bezier(.2, .9, .3, 1); }
-  .sb-select-list, .sb-select-list.is-sm { position: static; max-width: none; max-height: 60dvh; padding: 0 12px calc(12px + var(--sb-bottom)); border: 0; border-radius: 0; box-shadow: none; font-size: 16px; line-height: 24px; touch-action: pan-y; animation: sb-sheet-up 260ms cubic-bezier(.2, .9, .3, 1); }
-  .sb-select-option { min-height: 48px; padding: 10px 12px; border-radius: var(--radius-md); }
+  .sb-select-heading { position: relative; display: block; margin: 0; padding: 24px 20px 8px; border-radius: 24px 24px 0 0; background: var(--surface-100); font-size: 16px; line-height: 20px; font-weight: 800; color: var(--ink); animation: sb-sheet-up 260ms cubic-bezier(.2, .9, .3, 1); }
+  .sb-select-list, .sb-select-list.is-sm { position: static; max-width: none; max-height: 60dvh; padding: 0 12px calc(12px + var(--sb-bottom)); border: 0; border-radius: 0; box-shadow: none; font-size: 15px; line-height: 20px; touch-action: pan-y; animation: sb-sheet-up 260ms cubic-bezier(.2, .9, .3, 1); }
+  .sb-select-option { min-height: 42px; padding: 10px 12px; border-radius: var(--radius-md); }
   .sb-select-option.is-active { background: none; }
   .sb-select-option:active { background: var(--surface-200); }
   .sb-select-option[aria-selected="true"], .sb-select-option[aria-selected="true"].is-active { background: var(--primary-tint); }
   .sb-select-option .sb-icon { width: 20px; height: 20px; }
   .sb-select-option.is-action { bottom: calc(-12px - var(--sb-bottom)); }
-  .sb-select-group { padding: 14px 12px 6px; font-size: 13px; }
+  .sb-select-group { padding: 14px 12px 6px; font-size: 12px; }
 
   .sb-header:has(.sb-notice-panel) { z-index: 45; }
-  .sb-notices:has(.sb-notice-panel) { z-index: 2; }
+  .sb-notices:has(.sb-notice-panel), .sb-streak:has(.sb-notice-panel) { z-index: 2; }
   .sb-notice-scrim { position: fixed; inset: 0; display: block; background: rgba(16, 34, 61, .45); animation: sb-modal-fade 160ms ease-out; touch-action: none; }
   .sb-notice-panel { position: fixed; inset: auto 0 0; width: auto; max-height: 80dvh; display: flex; flex-direction: column; padding: 0 20px calc(16px + var(--sb-bottom)); border: 0; border-radius: 24px 24px 0 0; animation: sb-sheet-up 260ms cubic-bezier(.2, .9, .3, 1); transition: transform 200ms ease-out; }
-  .sb-notice-heading { position: relative; margin: 0 -20px; padding: 24px 20px 12px; font-size: 22px; line-height: 28px; letter-spacing: -.02em; touch-action: none; }
+  .sb-notice-heading { position: relative; margin: 0 -20px; padding: 24px 20px 12px; font-size: 18px; line-height: 23px; letter-spacing: -.02em; touch-action: none; }
   .sb-notice-list { flex: 1 1 auto; max-height: none; overscroll-behavior: contain; }
   .sb-notice { padding: 12px 8px; }
   .sb-notice:hover { background: none; }
   .sb-notice:active { background: var(--surface-200); }
-  .sb-notice-icon { width: 40px; height: 40px; }
-  .sb-notice-title { font-size: 15px; line-height: 22px; }
-  .sb-notice-body { font-size: 14px; line-height: 20px; }
-  .sb-notice-foot { min-height: 40px; font-size: 14px; }
+  .sb-notice-icon { width: 34px; height: 34px; }
+  .sb-notice-title { font-size: 14px; line-height: 20px; }
+  .sb-notice-body { font-size: 13px; line-height: 18px; }
+  .sb-notice-foot { min-height: 34px; font-size: 13px; }
   .sb-notice-foot .st-link { padding: 10px 0; }
 
   /* ---------- Questions: a card at the thumb, with full-size answers ---------- */
@@ -156,12 +165,34 @@ body { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right,
   .sl-toasts { bottom: calc(74px + var(--sb-bottom)); padding: 0 12px; }
   .sl-toasts > * { width: 100%; max-width: 480px; }
   .sb-toast { border-radius: 16px; }
-  .sb-toast-close { width: 40px; height: 40px; margin: -8px -10px -8px 0; }
+  .sb-toast-close { width: 34px; height: 34px; margin: -8px -10px -8px 0; }
 
   @media (prefers-reduced-motion: reduce) {
     .sb-modal, .sb-select-pop, .sb-select-heading, .sb-select-list, .sb-notice-panel, .sb-notice-scrim, .sb-scrim, .sb-scrim .sb-dialog { animation: none; }
     .sb-modal, .sb-notice-panel, .sb-tab-icon { transition: none; }
   }
+  /* ---------- The count on a tab ---------- */
+  .sb-tab-icon { position: relative; }
+  .sb-tab-badge { position: absolute; top: -2px; left: calc(50% + 4px); display: grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: var(--radius-pill); background: var(--danger); box-shadow: 0 0 0 2px var(--surface-100); color: var(--surface-100); font-size: 10px; line-height: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+  /* Small controls that stand alone catch a finger just outside their edge. */
+  .sb-mobile-back, .sb-modal-close, .sb-streak-pill { position: relative; }
+  :is(.sb-mobile-back, .sb-modal-close, .sb-streak-pill, .sb-header .sb-round-btn)::before { content: ""; position: absolute; inset: -6px -3px; }
+
+  .sb-card { padding: 14px; border-radius: var(--radius-lg); }
+  .sl-tab-panel .sb-btn { height: 34px; padding: 0 14px; border-radius: 10px; font-size: 13px; }
+  :is(.sy-search input, .rv-search-input)::placeholder { font-size: 14px; }
+  .sb-card-body:empty { display: none; }
+  .sb-card-head { gap: 12px; }
+  .sb-card-head + .sb-card-body { margin-top: 10px; }
+  .sb-card-subtitle { font-size: 12px; line-height: 17px; }
+  .sb-card-title { font-size: 15px; line-height: 20px; }
+  .st-card-title { font-size: 16px; line-height: 22px; }
+  .sb-modal-lead, .sb-dialog-body { font-size: 13px; line-height: 18px; }
+  .sb-dialog-title { font-size: 17px; line-height: 22px; }
+  .sb-field { gap: 6px; }
+  .sb-empty { gap: 6px; padding: 16px 12px; }
+  .sb-toast { padding: 12px 14px; }
 }
 /* The smallest phones: the name of the screen matters more than the logo. */
 @media (max-width: 359px) {
@@ -169,7 +200,7 @@ body { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right,
   .sb-mobile-name { font-size: 20px; }
   .sb-header .sb-streak-pill { padding: 0 10px 0 6px; }
   .sl-tab-panel .sb-card-head { flex-wrap: wrap; gap: 12px; }
-  .st-tbtn, .rm-dbtn { gap: 4px; padding: 0 4px !important; font-size: 13px !important; }
+  .st-tbtn { gap: 4px; padding: 0 4px !important; font-size: 13px !important; }
 }
 @keyframes sb-sheet-up { from { transform: translateY(100%); } }
 @keyframes sb-bar-line { from { opacity: 0; } to { opacity: 1; } }

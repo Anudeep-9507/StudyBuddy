@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { Button, Toast } from "@/components/ui";
 import { everySecond, notify, stopAlarm } from "@/lib/study-loop/alarm";
@@ -8,7 +9,7 @@ import { serverClock } from "@/lib/study-loop/clock";
 import { useSharedFocus, type SharedFocus } from "@/lib/study-loop/focus-store";
 import { timerCue, type TimerCue } from "@/lib/study-loop/notices";
 import { playSlotDone } from "@/lib/study-loop/slot-done";
-import { pressTimer } from "@/lib/study-loop/timer-control";
+import { pressTimer, useNextUp } from "@/lib/study-loop/timer-control";
 import { BREAK_MINUTES } from "@/lib/study-loop/timer";
 import "@/components/study-loop/study-loop.css";
 
@@ -52,6 +53,7 @@ export function TimerAlarm() {
   const shared = useSharedFocus();
   const ringing = useRingingBreak();
   const buddyHere = useSyncExternalStore(subscribeBuddy, () => buddies > 0, () => true);
+  const line = useBreakOverLine(ringing);
   const [error, setError] = useState<string | null>(null);
   const last = useRef<{ focus: SharedFocus; key: string; at: number } | null>(null);
 
@@ -116,7 +118,7 @@ export function TimerAlarm() {
     <div className="sl-toasts">
       <Toast
         tone="reminder"
-        title={breakOverLine(ringing)}
+        title={line}
         action={<BreakOverActions alarm={ringing} onError={setError} />}
         onClose={answerBreakAlarm}
         className="sl-toast-enter"
@@ -126,7 +128,14 @@ export function TimerAlarm() {
 }
 
 /** What Buddy says while the alarm rings. */
-export function breakOverLine({ after, topic }: BreakAlarm): string {
+export function useBreakOverLine(alarm: BreakAlarm | null): string {
+  const next = useNextUp();
+  if (!alarm) return "";
+  if (alarm.slot) return !next ? "Break\u2019s over! Hope that felt good." : next.isBreak ? "Break\u2019s over! There\u2019s another one next." : `Break\u2019s over! Ready for ${next.title}?`;
+  return breakOverLine(alarm);
+}
+
+function breakOverLine({ after, topic }: BreakAlarm): string {
   if (after === "waiting") return `Break\u2019s over! Ready to get back to ${topic ?? "it"}?`;
   if (after === "focus") return `Break\u2019s over! Focus mode is back on${topic ? ` for ${topic}` : ""}.`;
   return "Break\u2019s over, and that was the last one. Nice work!";
@@ -135,13 +144,31 @@ export function breakOverLine({ after, topic }: BreakAlarm): string {
 /** The alarm's buttons. Every one of them stops the sound. */
 export function BreakOverActions({ alarm, onError }: { alarm: BreakAlarm; onError?: (message: string) => void }) {
   const focus = useSharedFocus();
+  const next = useNextUp();
+  const router = useRouter();
+  const onToday = usePathname() === "/today";
   const press = async (change: "resume" | "extend") => {
     answerBreakAlarm();
     const error = focus && (await pressTimer(focus, change));
     if (error) onError?.(error);
   };
+  /** A break slot is followed by another slot, which Today starts. */
+  const onward = alarm.slot && (next || !onToday);
   return (
     <span className="sl-toast-actions">
+      {onward && (
+        <Button
+          size="sm"
+          icon={next?.isBreak ? "coffee" : next ? "play" : undefined}
+          onClick={() => {
+            answerBreakAlarm();
+            if (next) next.start();
+            else router.push("/today");
+          }}
+        >
+          {next ? (next.isBreak ? "Start break" : "Start next slot") : "Open Today"}
+        </Button>
+      )}
       {alarm.after === "waiting" && focus && (
         <>
           <Button size="sm" icon="play" onClick={() => void press("resume")}>
@@ -152,7 +179,7 @@ export function BreakOverActions({ alarm, onError }: { alarm: BreakAlarm; onErro
           </Button>
         </>
       )}
-      <Button size="sm" variant={alarm.after === "waiting" ? "ghost" : "primary"} icon="stop" onClick={answerBreakAlarm}>
+      <Button size="sm" variant={alarm.after === "waiting" || onward ? "ghost" : "primary"} icon="stop" onClick={answerBreakAlarm}>
         Stop alarm
       </Button>
     </span>

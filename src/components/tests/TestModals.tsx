@@ -2,6 +2,7 @@
 
 import { useToaster } from "@/components/study-loop/Toaster";
 import { Dialog, Modal } from "@/components/ui";
+import { reach } from "@/lib/study-loop/reach";
 import { deleteTest, markTest } from "@/lib/study-loop/server/test-actions";
 import type { TestTrackerData } from "@/lib/study-loop/server/test-tracker";
 import type { TestRow } from "@/lib/study-loop/test-tracker";
@@ -23,7 +24,7 @@ export function TestModals({ data, open, onOpen }: { data: TestTrackerData; open
 
   const run = async (action: ReturnType<typeof markTest>, done: string) => {
     close();
-    const res = await action;
+    const res = await reach(action);
     toaster.show(res.ok ? { tone: "success", title: done } : { tone: "danger", title: res.error });
   };
 

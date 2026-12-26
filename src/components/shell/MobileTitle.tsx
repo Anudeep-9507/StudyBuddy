@@ -7,11 +7,13 @@ import { useEffect } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { DESTINATIONS, isCurrent } from "@/lib/navigation";
 import { useTheme } from "@/lib/preferences/store";
+import { Named } from "./MainNav";
 
 /** Screens opened from a tab. They get a way back instead of the logo. The deepest path comes first. */
 const INNER = [
   { href: "/revision/notes", label: "Note", back: "/revision", from: "Revision" },
   { href: "/tests", label: "Tests", back: "/syllabus", from: "Syllabus" },
+  { href: "/analysis", label: "Analysis", back: "/today", from: "Today" },
   { href: "/settings", label: "Settings", back: "/today", from: "Today" },
 ];
 
@@ -22,7 +24,8 @@ const INNER = [
 export function MobileTitle() {
   const pathname = usePathname();
   const inner = INNER.find((s) => isCurrent(pathname, s.href));
-  const label = inner?.label ?? DESTINATIONS.find((d) => isCurrent(pathname, d.href))?.label ?? "StudyBuddy";
+  const tab = inner ? undefined : DESTINATIONS.find((d) => isCurrent(pathname, d.href));
+  const label = inner?.label ?? tab?.label ?? "StudyBuddy";
   return (
     <div className="sb-mobile-title">
       {inner ? (
@@ -39,7 +42,7 @@ export function MobileTitle() {
       ) : (
         <Image src="/brand/studybuddy-icon.png" alt="" width={30} height={30} priority />
       )}
-      <span className="sb-mobile-name">{label}</span>
+      <span className="sb-mobile-name">{tab ? <Named href={tab.href} label={label} /> : label}</span>
       <ThemeColor />
     </div>
   );

@@ -1,31 +1,50 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { OutsideNote } from "@/components/rooms/OutsideNote";
 import { useToaster } from "@/components/study-loop/Toaster";
-import { Button, EmptyState, Icon } from "@/components/ui";
+import { Dialog, Icon } from "@/components/ui";
 import { cx } from "@/lib/cx";
 import { useLobby } from "@/lib/rooms/lobby";
 import type { RoomsData } from "@/lib/rooms/server/queries";
 import { roomStore, useRoom } from "@/lib/rooms/store";
 import { roomClock } from "@/lib/rooms/timer";
+import { roomsApi } from "@/lib/rooms/api";
+import { CHEERS, commonPeople, commonRoom, peopleLine } from "@/lib/rooms/lively";
+import { seatStatuses } from "@/lib/rooms/seats";
+import type { Cheer, OpenedInvite } from "@/lib/rooms/types";
 import { useServerClock } from "@/lib/study-loop/clock";
+import { focusState, useSharedFocus } from "@/lib/study-loop/focus-store";
+import { useStreak } from "@/lib/study-loop/streak-store";
 import { Directory } from "./Directory";
 import { MatesCard } from "./MatesCard";
 import { RoomModals, type OpenModal } from "./RoomModals";
-import { RoomStage } from "./RoomStage";
-import { DeskCard, TimerCard } from "./RoomRail";
+import { PairCard } from "./PairCard";
+import { PersonModal } from "./PersonModal";
+import { RoomNews } from "./RoomNews";
+import { FaceModal } from "./FaceModal";
+import { CommonStage, RoomStage, StageLoading } from "./RoomStage";
+import { Together } from "./Together";
+import { DeskCard, HallCard, RoomActions, TimerCard } from "./RoomRail";
 import "./rooms.css";
 
 /** How many rooms the switcher in the header offers, the one you're in included. */
 const SWITCHER = 4;
 
-export function RoomsStudio({ data, invite }: { data: RoomsData; invite: string | null }) {
+export function RoomsStudio({ data, invite }: { data: RoomsData; invite: OpenedInvite | null }) {
   const toaster = useToaster();
-  const { room, link, online, mine, notice } = useRoom();
+  const { room, known, link, online, mine, notice } = useRoom();
   const lobby = useLobby(data);
   const now = useServerClock();
-  const [modal, setModal] = useState<OpenModal>(invite ? { kind: "code", code: invite } : null);
+  const [modal, setModal] = useState<OpenModal>(invite && !invite.room?.seated ? { kind: "invited", invite } : null);
   const [busy, setBusy] = useState(false);
+  /** The room they are asked about leaving. */
+  const [leaving, setLeaving] = useState<string | null>(null);
+  const focus = useSharedFocus();
+  const streak = useStreak()?.streak;
+  const phase = focus && now !== null ? focusState(focus, now).phase : null;
+  /** While their timer runs, leaving their room moves them to the common room. Once a break or the timer is over, it keeps no seat. */
+  const movesOn = (phase === "focus" || phase === "break") && streak?.autoRoom === true;
 
   /** Runs a change and says what went wrong, if anything. True when it worked. */
   async function run(change: () => Promise<unknown>, done?: string): Promise<boolean> {
@@ -44,16 +63,33 @@ export function RoomsStudio({ data, invite }: { data: RoomsData; invite: string 
     }
   }
 
-  async function join(to: { id: string } | { code: string }): Promise<boolean> {
-    const ok = await run(() => roomStore.join(to));
-    if (ok) window.scrollTo({ top: 0, behavior: "smooth" });
+  /** Rooms are picked and made at the bottom of the page; the room itself is at the top. */
+  const [top, setTop] = useState(0);
+  const toTop = () => setTop((n) => n + 1);
+  const went = useRef(0);
+  const closed = modal === null;
+  useEffect(() => {
+    // A form that closes gives the focus back to its button, which scrolls there. So this comes after.
+    if (!closed || went.current === top) return;
+    went.current = top;
+    window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [top, closed]);
+
+  async function join(to: { id: string } | { code: string }, done?: string): Promise<boolean> {
+    const ok = await run(() => roomStore.join(to), done);
+    if (ok) toTop();
     return ok;
   }
 
-  // The invite is in the form now; without this a refresh would ask again.
+  // An invite stays in the address until it is answered, so a refresh asks again until then.
+  const inviteOpen = modal?.kind === "invited";
   useEffect(() => {
-    if (invite) window.history.replaceState(null, "", "/rooms");
-  }, [invite]);
+    if (invite && !inviteOpen) window.history.replaceState(null, "", "/rooms");
+  }, [invite, inviteOpen]);
+  const alreadyIn = invite?.room?.seated ? invite.room.name : null;
+  useEffect(() => {
+    if (alreadyIn) toaster.show({ tone: "info", title: `You\u2019re already in ${alreadyIn}.` });
+  }, [alreadyIn, toaster]);
 
   useEffect(() => {
     if (!notice) return;
@@ -61,23 +97,48 @@ export function RoomsStudio({ data, invite }: { data: RoomsData; invite: string 
     roomStore.dismissNotice();
   }, [notice, toaster]);
 
-  // Say when the room moves between focus and break.
-  const clock = room && now !== null ? roomClock(room.timer, now) : null;
-  const at = room && clock ? `${room.id} ${clock.key}` : null;
-  const phase = clock?.phase;
-  const last = useRef(at);
-  useEffect(() => {
-    const [before, after] = [last.current?.split(" "), at?.split(" ")];
-    last.current = at;
-    if (!before || !after || before[0] !== after[0] || before[1] === after[1] || after[1] === "idle") return;
-    toaster.show(phase === "break" ? { tone: "info", title: "Break time. Rest your eyes for a bit." } : { tone: "info", title: "Focus time. Everyone is on it together." });
-  }, [at, phase, toaster]);
+  /** Whose desk is open. */
+  const [personId, setPerson] = useState<string | null>(null);
+  const person = room?.members.find((m) => m.id === personId) ?? null;
+  const act = (change: () => Promise<unknown>, done?: string) => run(() => roomStore.act(change), done);
+  const cheer = (kind: Cheer | "nudge", to?: string) => {
+    const name = room?.members.find((m) => m.id === to)?.name;
+    // A cheer shows on their desk; a nudge shows nowhere here.
+    // One for everyone shows on your own desk, which can be out of sight on a phone.
+    const desk = document.querySelector(".rm-stage .rm-tile.is-you")?.getBoundingClientRect();
+    const seen = desk !== undefined && desk.bottom > 0 && desk.top < window.innerHeight;
+    void act(
+      () => roomsApi.signal(kind, to),
+      kind === "nudge" ? `You nudged ${name}.` : personId ? `${CHEERS[kind].label}: sent to ${name}.` : !to && !seen ? `${CHEERS[kind].label}: sent to everyone.` : undefined,
+    );
+  };
 
+  const clock = room && now !== null ? roomClock(room.timer, now) : null;
+  const statuses = seatStatuses({ room, clock, now, link, online, mine, viewerId: data.viewer.id });
+  const focusing = new Set([...statuses].flatMap(([id, s]) => (s === "focus" ? [id] : [])));
   const rooms = lobby.rooms ?? [];
-  const others = rooms.filter((r) => r.known && r.id !== room?.id).slice(0, SWITCHER - 1);
+  const common = commonRoom(rooms);
+  const commonName = common?.name ?? "The Common Room";
+  const everyone = commonPeople(common, 0);
+  /** Someone at a tile who isn't in the room you're in. */
+  const face = person ? null : [...(common?.faces ?? []), ...(common?.moved?.faces ?? [])].find((f) => f.id === personId);
+  // Whoever left while their card was open: it doesn't come back by itself when they do.
+  if (personId !== null && !person && !face) setPerson(null);
+  const seat = !focus
+    ? { name: "Start focusing", note: "This seat is yours, you join by yourself" }
+    : streak?.autoRoom === false
+      ? { name: "Your seat", note: "\u201cFocus in a study room\u201d is off" }
+      : phase === "break"
+        ? { name: "Your seat", note: "You\u2019re on a break. You join when you focus again" }
+        : phase === "break-over"
+          ? { name: "Go on focusing", note: "Your break is over. You join when you focus again" }
+          : phase === "done"
+            ? { name: "Start focusing", note: "Your timer is done. You join with the next one" }
+            : { name: "Your seat", note: "Your timer is on. Taking your seat\u2026" };
+  const others = rooms.filter((r) => r.known && !r.hall && r.id !== room?.id).slice(0, SWITCHER - 1);
 
   return (
-    <main id="main" className="rm-main">
+    <main id="main" className={cx("rm-main", !room && "is-out")}>
       <section aria-label={room ? "Your study room" : "Study rooms"} className="rm-head">
         <div className="rm-head-title">
           {room && (
@@ -86,21 +147,42 @@ export function RoomsStudio({ data, invite }: { data: RoomsData; invite: string 
               {link === "live" ? "Live" : link === "connecting" ? "Connecting" : "Reconnecting"}
             </span>
           )}
-          <h1 className={cx("rm-title", !room && "is-plain")}>{room ? room.name : "Study rooms"}</h1>
+          <h1 className="rm-title">{room ? room.name : commonName}</h1>
           {room && (
             <span className="rm-meta-pill">
-              <Icon name={room.privacy === "private" ? "lock" : "globe"} size={14} className="rm-brand" />
+              <Icon name={room.privacy === "private" || room.rules?.locked ? "lock" : "globe"} size={14} className="rm-brand" />
               <span>
+                {room.rules?.locked ? "Locked \u00b7 " : ""}
                 {link === "live" ? `${room.members.filter((m) => online.has(m.id)).length} online \u00b7 ` : ""}
                 {room.members.length} of {room.capacity} seats taken
               </span>
             </span>
           )}
-          {room && room.ownerId === data.viewer.id && (
-            <button type="button" className="rm-create" onClick={() => setModal({ kind: "settings" })}>
-              <Icon name="settings" size={14} />
-              <span>Room settings</span>
+          {!room && (
+            <span className="rm-meta-pill">
+              <Icon name="globe" size={14} className="rm-brand" />
+              <span>{peopleLine(everyone.count, everyone.focusing)}</span>
+            </span>
+          )}
+          {room?.events && (
+            <button type="button" className="rm-create" onClick={() => setModal({ kind: "privacy" })}>
+              <Icon name="eye" size={14} />
+              <span>What others see</span>
             </button>
+          )}
+          {room && room.ownerId === data.viewer.id && (
+            <>
+              <button type="button" className="rm-create" onClick={() => setModal({ kind: "settings" })}>
+                <Icon name="settings" size={14} />
+                <span>Room settings</span>
+              </button>
+              {room.rules && (
+                <button type="button" className="rm-create" onClick={() => setModal({ kind: "host" })}>
+                  <Icon name="shield" size={14} />
+                  <span>Host tools</span>
+                </button>
+              )}
+            </>
           )}
         </div>
         {others.length > 0 && (
@@ -122,42 +204,71 @@ export function RoomsStudio({ data, invite }: { data: RoomsData; invite: string 
       </section>
 
       <div className="rm-work">
-        <section aria-label={room ? "People in this room" : "Take a seat"} className="rm-stage">
+        <section aria-label={`People in ${room ? "this room" : commonName}`} className="rm-stage">
+          {!room && <OutsideNote />}
           {room ? (
             <RoomStage
               room={room}
-              clock={clock}
-              link={link}
-              online={online}
-              mine={mine}
+              listing={rooms.find((r) => r.id === room.id)}
+              now={now}
+              statuses={statuses}
               viewerId={data.viewer.id}
-              busy={busy}
-              onInvite={() => setModal({ kind: "invite" })}
-              onLeave={() => void run(roomStore.leave)}
+              onInvite={room.inviteCode ? () => setModal({ kind: "invite" }) : undefined}
+              onPerson={setPerson}
             />
+          ) : !known ? (
+            <StageLoading />
           ) : (
-            <EmptyState
-              icon="users"
-              className="rm-no-seat"
-              title="Take a seat"
-              body="Study next to others with one shared timer. Pick a room below or open your own."
-              action={
-                <div className="rm-no-seat-actions">
-                  <Button variant="soft" icon="plus" onClick={() => setModal({ kind: "create" })}>
-                    Create room
-                  </Button>
-                  <Button variant="ghost" onClick={() => setModal({ kind: "code", code: "" })}>
-                    Join with a code
-                  </Button>
-                </div>
-              }
-            />
+            <CommonStage room={common} now={now} viewerId={data.viewer.id} seat={seat} onPerson={setPerson} />
+          )}
+          {room?.today !== undefined && <Together room={room} viewerId={data.viewer.id} focusing={focusing} now={now} />}
+          {room && room.ownerId !== null && everyone.count > 0 && (
+            <section className="rm-common" aria-label={`People in ${commonName}`}>
+              <div className="rm-common-head">
+                <h2 className="rm-h2">{commonName}</h2>
+                <span className="rm-meta">{peopleLine(everyone.count, everyone.focusing)}</span>
+              </div>
+              <CommonStage room={common} now={now} viewerId={data.viewer.id} seat={null} onPerson={setPerson} />
+            </section>
           )}
         </section>
 
-        <aside aria-label="Timer, desk note and study mates" className="rm-rail">
-          {room && <TimerCard room={room} clock={clock} viewerId={data.viewer.id} busy={busy} onAction={(a) => void run(() => roomStore.timer(a))} />}
+        <aside aria-label="Timer, room buttons, desk note and study mates" className="rm-rail">
           {room && (
+            <PairCard
+              room={room}
+              viewerId={data.viewer.id}
+              statuses={statuses}
+              now={now}
+              busy={busy}
+              onAnswer={(id, accept, name) => void act(() => roomsApi.answerPair(id, accept), accept ? `You and ${name} are side by side now.` : undefined)}
+              onEnd={() => void act(roomsApi.endPair)}
+            />
+          )}
+          {room?.ownerId === null && (
+            <HallCard
+              room={room}
+              viewerId={data.viewer.id}
+              now={now}
+              busy={busy}
+              onStart={(minutes) => void act(() => roomsApi.startSprint(minutes))}
+              onJoin={(id) => void act(() => roomsApi.joinSprint(id))}
+            />
+          )}
+          {room && room.ownerId !== null && <TimerCard room={room} clock={clock} viewerId={data.viewer.id} busy={busy} onAction={(a) => void run(() => roomStore.timer(a))} />}
+          <div className="rm-rail-actions">
+            <button type="button" className="rm-create" onClick={() => setModal({ kind: "code", code: "" })}>
+              <Icon name="lock" size={14} />
+              <span>Join with a code</span>
+            </button>
+            <button type="button" className="rm-create" onClick={() => setModal({ kind: "create" })}>
+              <Icon name="plus" size={14} />
+              <span>Create room</span>
+            </button>
+          </div>
+          {room && <RoomActions room={room} busy={busy} onCheer={(kind) => cheer(kind)} onLeave={() => (movesOn ? setLeaving(room.id) : void run(roomStore.leave))} />}
+          {room?.events && <RoomNews room={room} viewerId={data.viewer.id} now={now} busy={busy} onCheer={cheer} />}
+          {room && room.ownerId !== null && (
             <DeskCard
               key={room.id}
               me={room.members.find((m) => m.id === data.viewer.id) ?? null}
@@ -171,6 +282,7 @@ export function RoomsStudio({ data, invite }: { data: RoomsData; invite: string 
             mates={lobby.mates ?? []}
             firstRequests={data.requests}
             myRoomId={room?.id ?? null}
+            commonRooms={rooms.filter((r) => r.hall).map((r) => r.id)}
             busy={busy}
             onJoin={(id) => void join({ id })}
             onChanged={lobby.refresh}
@@ -190,7 +302,54 @@ export function RoomsStudio({ data, invite }: { data: RoomsData; invite: string 
         onCode={() => setModal({ kind: "code", code: "" })}
       />
 
-      <RoomModals open={modal} room={room} busy={busy} onOpen={setModal} onRun={run} onJoin={join} />
+      {room && person && (
+        <PersonModal
+          key={person.id}
+          room={room}
+          person={person}
+          status={statuses.get(person.id) ?? null}
+          viewerId={data.viewer.id}
+          now={now}
+          busy={busy}
+          onRun={run}
+          onCheer={cheer}
+          onPrivacy={() => {
+            setPerson(null);
+            setModal({ kind: "privacy" });
+          }}
+          onClose={() => setPerson(null)}
+        />
+      )}
+      {face && (
+        <FaceModal
+          key={face.id}
+          face={face}
+          here={common?.name ?? commonName}
+          mate={lobby.mates?.some((m) => m.id === face.id) ?? false}
+          viewerId={data.viewer.id}
+          now={now}
+          busy={busy}
+          onRun={run}
+          onPrivacy={() => {
+            setPerson(null);
+            setModal({ kind: "privacy" });
+          }}
+          onClose={() => setPerson(null)}
+        />
+      )}
+      <Dialog
+        open={leaving !== null && leaving === room?.id}
+        title={`Leave ${room?.name}?`}
+        body={`Your focus timer keeps running. You\u2019ll move to ${commonName}, so it still counts for your streak.`}
+        cancelLabel="Stay"
+        confirmLabel="Leave room"
+        onCancel={() => setLeaving(null)}
+        onConfirm={() => {
+          setLeaving(null);
+          void run(roomStore.leave);
+        }}
+      />
+      <RoomModals open={modal} room={room} busy={busy} onOpen={setModal} onRun={run} onJoin={join} onCreated={toTop} viewer={data.viewer} now={now} lobby={lobby.rooms} />
     </main>
   );
 }

@@ -47,15 +47,16 @@
   .rv-table:has(.tt-subject) td:nth-child(5) { grid-area: result; }
   .rv-table:has(.tt-subject) td:nth-child(6) { grid-area: edit; width: auto; }
   .tt-subject .rv-subject { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-  .tt-none { font-size: 13px; line-height: 18px; }
-  .tt-edit { width: 44px; height: 44px; }
+  .tt-none { font-size: 12px; line-height: 16px; }
+  .tt-edit { width: 38px; height: 38px; }
   .tt-edit svg { width: 18px; height: 18px; }
-  .tt-result { gap: 6px; padding: 8px 0; margin: -8px 0; font-size: 15px; }
-  .rv-table .st-btn, .tt-card-row .st-btn { height: 36px; padding: 0 14px; font-size: 13px; }
-  .tt-ask-actions .st-btn, .sy-subjects > .st-btn { height: 48px; font-size: 15px; }
-  .tt-card-add { min-height: 40px; padding: 4px 8px; margin: -6px -8px -6px 0; font-size: 14px; }
+  .tt-result { gap: 6px; padding: 8px 0; margin: -8px 0; font-size: 14px; }
+  .rv-table .st-btn, .tt-card-row .st-btn { height: 32px; padding: 0 14px; font-size: 12px; }
+  .tt-ask-actions .st-btn, .sy-subjects > .st-btn { height: 42px; font-size: 14px; }
+  .tt-card-add { min-height: 34px; padding: 4px 8px; margin: -6px -8px -6px 0; font-size: 13px; }
   .tt-card-row { padding: 12px 0; }
-  .tt-card-name { font-size: 15px; }
+  .tt-card-name { font-size: 14px; }
+  .rv-table:has(.tt-subject) tbody tr { padding: 10px 6px 10px 14px; }
 }
 @media (max-width: 359px) {
   .rv-table:has(.tt-subject) tbody tr { grid-template-columns: 40px auto minmax(0, 1fr) 40px; grid-template-areas: "tick topic topic edit" "tick subject subject edit" "tick date result edit"; }

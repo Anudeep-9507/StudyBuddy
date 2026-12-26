@@ -2,7 +2,8 @@
 .st-repeat-now { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--primary-tint); }
 .st-repeat-now p { display: flex; flex-direction: column; gap: 2px; margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
 .st-repeat-now strong { font-size: 14px; line-height: 20px; color: var(--ink); }
-.st-repeat-options { display: grid; grid-template-columns: 1fr; gap: 10px; }
+/* Room for the picked option's ring, which the modal's scroll box would otherwise cut off at the top. */
+.st-repeat-options { display: grid; grid-template-columns: 1fr; gap: 10px; padding: 3px; margin: 0 -3px; }
 @media (min-width: 560px) { .st-repeat-options { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .st-repeat-option { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; box-sizing: border-box; width: 100%; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-100); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color 150ms, background-color 150ms; }
 .st-repeat-option:hover { border-color: var(--primary); }

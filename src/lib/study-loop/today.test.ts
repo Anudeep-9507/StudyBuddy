@@ -1,53 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { buildAgenda, buildDaySummary, dayStatus, nextFreeStart, reorderSlots, stepWindow, streakLength, type PlanItem } from "./today";
+import { afterBreak, breakPlace, buildAgenda, buildDaySummary, makeRoom, nextFreeStart, overlapping, passedBreaks, reorderSlots, stepWindow, type PlanItem } from "./today";
 
 describe("day summary", () => {
-  it("judges pace through the study day", () => {
-    expect(dayStatus(0, 240, 9 * 60)).toBe("not-started");
-    expect(dayStatus(240, 240, 9 * 60)).toBe("done");
-    expect(dayStatus(60, 240, 12 * 60)).toBe("on-track"); // expected ~69, within 30
-    expect(dayStatus(30, 240, 18 * 60)).toBe("behind");
-  });
-
-  it("counts the streak up to yesterday until today's goal is met", () => {
-    const days = [
-      { day: "2026-12-16", focusMinutes: 200, goalMinutes: 120 },
-      { day: "2026-12-17", focusMinutes: 130, goalMinutes: 120 },
-      { day: "2026-12-18", focusMinutes: 120, goalMinutes: 120 },
-    ];
-    expect(streakLength(days, "2026-12-19")).toBe(3);
-    expect(streakLength([...days, { day: "2026-12-19", focusMinutes: 121, goalMinutes: 120 }], "2026-12-19")).toBe(4);
-    expect(streakLength([{ day: "2026-12-17", focusMinutes: 500, goalMinutes: 120 }], "2026-12-19")).toBe(0);
-  });
-
-  it("leaves out days with a mandatory slot that isn't done", () => {
-    const met = { focusMinutes: 130, goalMinutes: 120 };
-    const days = [
-      { day: "2026-12-16", ...met },
-      { day: "2026-12-17", ...met, mandatoryLeft: 1 },
-      { day: "2026-12-18", ...met, mandatoryLeft: 0 },
-    ];
-    expect(streakLength(days, "2026-12-19")).toBe(1);
-    // Today still open: the streak up to yesterday stands, and today joins once the slot is done.
-    expect(streakLength([...days, { day: "2026-12-19", ...met, mandatoryLeft: 1 }], "2026-12-19")).toBe(1);
-    expect(streakLength([...days, { day: "2026-12-19", ...met, mandatoryLeft: 0 }], "2026-12-19")).toBe(2);
-  });
-
-  it("uses the student's time zone and sums today's sessions", () => {
-    // 19:00 UTC on the 19th is 00:30 on the 20th in Kolkata.
+  it("sums today's sessions", () => {
     const s = buildDaySummary({
-      now: new Date("2026-12-19T19:00:00Z"),
-      timeZone: "Asia/Kolkata",
       goalMinutes: 120,
       sessions: [
         { focusSeconds: 1500, ended: true },
         { focusSeconds: 659, ended: false },
       ],
-      history: [],
     });
-    expect(s.doneMinutes).toBe(35);
-    // 30 minutes past midnight there: early in the day, so not behind. By 19:00 UTC's own clock it would be.
-    expect(s.status).toBe("on-track");
+    expect(s).toEqual({ goalMinutes: 120, doneMinutes: 35 });
   });
 });
 
@@ -120,6 +83,20 @@ describe("nextFreeStart", () => {
   });
 });
 
+describe("overlapping", () => {
+  const slots = [
+    { startTime: "11:00:00", durationMinutes: 30 },
+    { startTime: "10:00:00", durationMinutes: 50 },
+    { startTime: null, durationMinutes: 50 },
+  ];
+  it("finds the first slot on at the same time, and lets slots touch", () => {
+    expect(overlapping(slots, "09:30", 120)).toBe(slots[1]);
+    expect(overlapping(slots, "10:49", 5)).toBe(slots[1]);
+    expect(overlapping(slots, "10:50", 10)).toBeUndefined();
+    expect(overlapping(slots, "11:30", 60)).toBeUndefined();
+  });
+});
+
 describe("stepWindow", () => {
   it("shows everything that fits, else the slot in turn with the one before it", () => {
     expect(stepWindow(4, 6, 1)).toEqual({ from: 0, to: 4 });
@@ -127,5 +104,56 @@ describe("stepWindow", () => {
     expect(stepWindow(9, 5, 3)).toEqual({ from: 2, to: 7 });
     expect(stepWindow(9, 5, 8)).toEqual({ from: 4, to: 9 });
     expect(stepWindow(9, 0, 3)).toEqual({ from: 3, to: 4 });
+  });
+});
+
+describe("break slots", () => {
+  const slot = (id: string, startTime: string | null, durationMinutes = 50) => ({ id, startTime, durationMinutes });
+
+  it("moves back to back slots on and lets a gap take up the rest", () => {
+    const day = [slot("a", "09:00"), slot("b", "09:50"), slot("c", "10:40", 20), slot("d", "12:00")];
+    expect(makeRoom(day, "09:50", 10)).toEqual([
+      { id: "b", startTime: "10:00" },
+      { id: "c", startTime: "10:50" },
+    ]);
+  });
+
+  it("moves nothing when the break fits, and leaves slots that started before it", () => {
+    expect(makeRoom([slot("a", "09:00"), slot("b", "10:00")], "09:50", 10)).toEqual([]);
+    expect(makeRoom([slot("a", "09:00")], "09:20", 10)).toEqual([]);
+  });
+
+  it("gives up when the day has no room left", () => {
+    expect(makeRoom([slot("a", "23:40", 10), slot("b", "23:50", 10)], "23:40", 20)).toBeNull();
+  });
+
+  const entry = (id: string, startTime: string, kind: PlanItem["kind"], status: PlanItem["status"] = "planned"): PlanItem => ({ id, kind, title: id, startTime, status });
+  const day = [entry("a", "09:00", "session", "done"), entry("rest", "09:50", "break"), entry("b", "10:00", "session"), entry("late rest", "10:50", "break"), entry("c", "11:00", "session")];
+
+  it("finds a break its place without asking", () => {
+    const min = (list: PlanItem[]) => list.map((s) => ({ ...s, durationMinutes: s.kind === "break" ? 10 : 50 }));
+    const plan = min([entry("a", "09:00", "session"), entry("b", "09:50", "session"), entry("c", "10:40", "session")]);
+    // Nothing started: after the first slot, and the next break after the one following.
+    expect(breakPlace(plan, null, 10, 540)).toEqual({ startTime: "09:50", after: "a" });
+    expect(breakPlace(min([plan[0], entry("rest", "09:50", "break"), { ...plan[1], startTime: "10:00" }]), null, 10, 540)).toEqual({ startTime: "10:50", after: "b" });
+    // One running: when it ends. One just finished: right now, before the next.
+    expect(breakPlace(plan, { id: "a", endsAt: 605 }, 10, 560)).toEqual({ startTime: "10:05", after: "a" });
+    const [a, ...rest] = plan;
+    expect(breakPlace([{ ...a, status: "done" }, ...rest], null, 10, 590)).toEqual({ startTime: "09:50", before: "b" });
+    // Nothing left to study: the next free time.
+    expect(breakPlace([{ ...a, status: "done" }], null, 10, 590)).toEqual({ startTime: "09:50" });
+    expect(breakPlace([], null, 10, 23 * 60 + 58)).toBeNull();
+  });
+
+  it("skips the break at the head of the day when the slot after it starts", () => {
+    expect(passedBreaks(day, "b")).toEqual(["rest"]);
+    expect(passedBreaks(day, "c")).toEqual([]);
+    expect(passedBreaks(day, "rest")).toEqual([]);
+  });
+
+  it("offers the slot after a break only while the break is up next", () => {
+    expect(afterBreak(buildAgenda(day))?.id).toBe("b");
+    expect(afterBreak(buildAgenda(day.filter((s) => s.id !== "rest")))).toBeUndefined();
+    expect(afterBreak(buildAgenda(day.slice(0, 2)))).toBeUndefined();
   });
 });

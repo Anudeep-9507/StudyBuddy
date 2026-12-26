@@ -1,5 +1,8 @@
 "use client";
 
+import { useAimWords } from "@/components/shell/useAimWords";
+import { cx } from "@/lib/cx";
+import { cap } from "@/lib/aim-words";
 import { Check, ChevronLeft, ChevronRight, CircleAlert, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
@@ -19,6 +22,7 @@ import {
   shortDay,
   type CalendarEntry,
 } from "@/lib/study-loop/calendar";
+import { reach } from "@/lib/study-loop/reach";
 import { nextAfterToday } from "@/lib/study-loop/revision-table";
 import { completeRevision } from "@/lib/study-loop/server/actions";
 import { removeRevision, scheduleRevisions } from "@/lib/study-loop/server/calendar-actions";
@@ -40,6 +44,7 @@ const SWIPE_PX = 48;
 export function CalendarStudio({ data }: { data: CalendarData }) {
   const { today, subjects } = data;
   const toaster = useToaster();
+  const w = useAimWords();
 
   const ladderOf = useMemo(() => {
     const map = new Map(subjects.map((s) => [s.id, s.ladder]));
@@ -96,7 +101,7 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
     if (e.done || busy) return;
     setBusy(true);
     setEntries((all) => all.map((x) => (x.id === e.id ? { ...x, done: true, date: today } : x)));
-    const res = await completeRevision(e.id, "got_it");
+    const res = await reach(completeRevision(e.id, "got_it"));
     setBusy(false);
     if (!res.ok) {
       setEntries((all) => all.map((x) => (x.id === e.id ? e : x)));
@@ -105,8 +110,8 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
     }
     toaster.show({
       tone: "success",
-      title: `${e.topic} revised`,
-      body: res.nextDueOn ? `Rep ${res.nextRound} is on ${shortDay(res.nextDueOn)}.` : "That was the last rep for this topic.",
+      title: `${e.topic} ${w.review.done}`,
+      body: res.nextDueOn ? `Rep ${res.nextRound} is on ${shortDay(res.nextDueOn)}.` : `That was the last rep for this ${w.topic.one}.`,
     });
   };
 
@@ -114,7 +119,7 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
     if (busy) return;
     setBusy(true);
     setEntries((all) => all.filter((x) => x.id !== e.id));
-    const res = await removeRevision(e.id);
+    const res = await reach(removeRevision(e.id));
     setBusy(false);
     if (!res.ok) {
       setEntries((all) => (all.some((x) => x.id === e.id) ? all : [...all, e]));
@@ -123,7 +128,7 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
     }
     const undo = async () => {
       toaster.dismiss();
-      const back = await scheduleRevisions({ subjectId: e.subjectId, topicIds: [e.topicId], round: e.round, date: e.date });
+      const back = await reach(scheduleRevisions({ subjectId: e.subjectId, topicIds: [e.topicId], round: e.round, date: e.date }));
       if (!back.ok) toaster.show({ tone: "danger", title: back.error });
     };
     toaster.show({
@@ -144,7 +149,7 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
 
   const addButton = (
     <Button size="sm" variant="soft" icon="plus" className="stc-add-open" aria-haspopup="dialog" onClick={() => setAdding(true)}>
-      Add revision
+      Add {w.review.one}
     </Button>
   );
 
@@ -154,7 +159,7 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
         <div className="stc-item-meta">
           <span className={`st-dot ${dotOf(e.subjectId)}`} aria-hidden="true" />
           <span>
-            {e.subject ?? "Topic"} &middot; {repLabel(e.round, ladderOf(e.subjectId))}
+            {e.subject ?? cap(w.topic.one)} &middot; {repLabel(e.round, ladderOf(e.subjectId))}
           </span>
         </div>
         <span className="stc-item-topic">{e.topic}</span>
@@ -174,7 +179,7 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
         <button
           type="button"
           className={`stc-check${e.done ? " is-done" : ""}`}
-          aria-label={e.done ? "Revised" : "Mark as revised"}
+          aria-label={e.done ? cap(w.review.done) : `Mark as ${w.review.done}`}
           aria-disabled={e.done || undefined}
           onClick={() => !e.done && setAsking({ kind: "mark", entry: e })}
         >
@@ -189,7 +194,7 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
       <main id="main" className="st-main st-calendar">
         <div className="stc-head">
           <div className="stc-head-title">
-            <h1 className="stc-h1">Revision Calendar</h1>
+            <h1 className="stc-h1">{w.review.page} Calendar</h1>
             <span className="stc-due-pill">
               <span className="st-dot st-dot-streak" aria-hidden="true" />
               <span>
@@ -207,12 +212,12 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
           <div className="stc-head-tools">
             <Select
               className="stc-filter"
-              aria-label="Filter by subject"
+              aria-label={`Filter by ${w.subject.one}`}
               value={subjectFilter}
-              options={[{ value: "all", label: "All Subjects" }, ...subjects.map((s) => ({ value: s.id, label: s.name }))]}
+              options={[{ value: "all", label: `All ${cap(w.subject.many)}` }, ...subjects.map((s) => ({ value: s.id, label: s.name }))]}
               onChange={setSubjectFilter}
             />
-            <button type="button" className="stc-today-btn" onClick={jumpToday}>
+            <button type="button" className={cx("stc-today-btn", selected === today && month === monthOf(today) && "is-here")} onClick={jumpToday}>
               Today ({shortDay(today)})
             </button>
           </div>
@@ -287,7 +292,7 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
                     type="button"
                     className={`stc-day${isSelected ? " is-selected" : isToday ? " is-today" : ""}`}
                     aria-pressed={isSelected}
-                    aria-label={`${dayTitle(d)}${isToday ? ", today" : ""}, ${list.length} ${list.length === 1 ? "revision" : "revisions"}${late ? `, ${late} overdue` : ""}`}
+                    aria-label={`${dayTitle(d)}${isToday ? ", today" : ""}, ${list.length} ${list.length === 1 ? w.review.one : w.review.many}${late ? `, ${late} overdue` : ""}`}
                     onClick={() => setSelected(d)}
                   >
                     <span className="stc-day-head">
@@ -315,7 +320,7 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
                 <h2 className="stc-aside-title">{dayTitle(selected)}</h2>
               </div>
               <span className="stc-count-pill">
-                {dayEntries.length} {dayEntries.length === 1 ? "revision" : "revisions"}
+                {dayEntries.length} {dayEntries.length === 1 ? w.review.one : w.review.many}
               </span>
             </div>
 
@@ -323,8 +328,8 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
               {dayEntries.length === 0 ? (
                 subjects.length === 0 ? (
                   <EmptyState
-                    title="No subjects yet"
-                    body="Add a subject and its topics in Syllabus, then schedule them here."
+                    title={`No ${w.subject.many} yet`}
+                    body={`Add ${w.subject.a} ${w.subject.one} and its ${w.topic.many} in ${w.plan}, then schedule them here.`}
                     action={
                       <Link href="/syllabus" className="st-btn st-btn-tint st-btn-h9">
                         Open Syllabus
@@ -334,8 +339,8 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
                 ) : (
                   <EmptyState
                     icon="calendar"
-                    title={`Nothing to revise on ${shortDay(selected)}`}
-                    body="Add topics to bring them back on this day."
+                    title={`Nothing to ${w.review.verb} on ${shortDay(selected)}`}
+                    body={`Add ${w.topic.many} to bring them back on this day.`}
                     action={addButton}
                   />
                 )
@@ -353,7 +358,7 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
                     Overdue
                   </h3>
                   <span className="stc-count-pill">
-                    {overdue.length} {overdue.length === 1 ? "revision" : "revisions"}
+                    {overdue.length} {overdue.length === 1 ? w.review.one : w.review.many}
                   </span>
                 </div>
                 <div className="stc-items">{(allOverdue ? overdue : overdue.slice(0, OVERDUE_SHOWN)).map(item)}</div>
@@ -369,8 +374,8 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
 
         <Modal
           open={adding}
-          title="Add revision"
-          description={`Pick the topics to revise on ${dayTitle(selected)}.`}
+          title={`Add ${w.review.one}`}
+          description={`Pick the ${w.topic.many} to ${w.review.verb} on ${dayTitle(selected)}.`}
           onClose={() => setAdding(false)}
         >
           <AddRevision
@@ -401,9 +406,9 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
       <Dialog
         open={asking?.kind === "remove"}
         title={`Remove ${asking?.entry.topic} from ${asking ? shortDay(asking.entry.date) : "this day"}?`}
-        body="Only this revision goes. The topic and its other revisions stay."
-        cancelLabel="Keep revision"
-        confirmLabel="Remove revision"
+        body={`Only this ${w.review.one} goes. The ${w.topic.one} and its other ${w.review.many} stay.`}
+        cancelLabel={`Keep ${w.review.one}`}
+        confirmLabel={`Remove ${w.review.one}`}
         tone="danger"
         onCancel={() => setAsking(null)}
         onConfirm={() => {

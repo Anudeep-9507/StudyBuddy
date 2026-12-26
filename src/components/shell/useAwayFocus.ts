@@ -6,6 +6,7 @@ import type { BuddyEvent } from "@/components/buddy/BuddyCompanion";
 import { AWAY_LINES } from "@/components/buddy/away-lines";
 import { useServerClock } from "@/lib/study-loop/clock";
 import { focusState, useSharedFocus, type FocusPhase } from "@/lib/study-loop/focus-store";
+import { isBreakSlot } from "@/lib/study-loop/timer";
 
 const NUDGE_MS = 3 * 60_000;
 const pick = <T,>(list: T[]): T => list[Math.floor(Math.random() * list.length)];
@@ -42,6 +43,7 @@ export function useAwayFocus(enabled: boolean): { mood?: BuddyMood; event: Buddy
       if (state.phase === "focus") say("away-focus", AWAY_LINES.arriveFocus(m, shared.topic));
       else if (state.phase === "break") say("away-break", AWAY_LINES.arriveBreak(m));
       else if (state.phase === "break-over") say("away-focus", AWAY_LINES.breakOver());
+      else if (isBreakSlot(shared.timer)) say("away-break", AWAY_LINES.breakSlotOver());
       else say("away-done", AWAY_LINES.done());
       return;
     }
@@ -52,6 +54,8 @@ export function useAwayFocus(enabled: boolean): { mood?: BuddyMood; event: Buddy
       say("away-focus", AWAY_LINES.focusResumes(m));
     } else if (state.phase === "break-over") {
       say("away-focus", AWAY_LINES.breakOver());
+    } else if (isBreakSlot(shared.timer)) {
+      say("away-break", AWAY_LINES.breakSlotOver());
     } else {
       say("away-done", AWAY_LINES.done());
     }

@@ -252,7 +252,7 @@ Build only these seven capabilities:
 6. **Live study rooms:** public or private co-study rooms with avatars, desk notes and one shared focus timer. No audio or video.
 7. **Progress and streaks:** consistency, daily goals, weekly summaries and revision performance.
 
-**Out of scope for the MVP:** AI tutors, note-taking beyond a one-line task note, badges, XP, levels, coins or any virtual currency, leaderboards and rankings, streak freezes and multipliers, likes, comments, reactions, public profiles and activity feeds.
+**Out of scope for the MVP:** AI tutors, note-taking beyond a one-line task note, badges, XP, levels, coins or any virtual currency, leaderboards and rankings, streak multipliers, likes, comments, reactions, public profiles and activity feeds.
 
 ### UX principles
 
@@ -322,11 +322,13 @@ Breakpoints: **desktop** 1100px and up, **tablet** 720 to 1099px, **mobile** und
 
 **Phones (under 768px, where the tab bar shows; Anudeep, 23 Dec 2026).** A phone gets its own layout, not a squeezed desktop. Desktop and tablet stay as drawn.
 
-- The top bar is the page title, streak, bell and avatar. A page without a tab (Tests, Settings, a note) shows a back arrow instead of the logo.
+- The top bar is the page title, streak, bell and avatar. The freezes are in the streak's panel. A page without a tab (Tests, Settings, a note) shows a back arrow instead of the logo.
 - Forms, dropdowns and notifications are bottom sheets with a grab handle. Pull the head down, tap outside or press the close button to shut one. The main button stays at the bottom, above the keyboard and the home bar.
-- Everything tappable is at least 40px, text fields are 16px (smaller makes iPhones zoom in), and nothing scrolls the page sideways. Only rows meant to swipe do: subjects, filters, settings tabs.
+- Sizes are a native app's, one step under desktop's (Anudeep, 25 Dec 2026): main buttons and fields 42px, small buttons and filters 34px, badges 24 to 28px, cards 14px of padding, text 15, 14 and 12px. Small controls that stand alone catch a finger a few pixels outside their edge. Typed text stays 16px (smaller makes iPhones zoom in), and nothing scrolls the page sideways. Only rows meant to swipe do: subjects, filters, settings tabs.
 - Tables become rows. A calendar day shows up to three dots, and its revisions are listed below the month. Swipe the month to change it.
 - While a slot or break runs, the timer comes first on Today.
+- Nothing says or does the same thing twice on one screen. Today has one Start button, the timer's; counts live in the badge on the Revision tab; links to a screen that has its own tab are left out; an empty study rooms card is not shown.
+- A planned slot shows its length and a three-dot sign. Tapping that opens the length, repeat and delete buttons under it.
 - Rename and delete buttons on Syllabus wait behind Edit. Every delete still asks first.
 
 ### The dashboard: the Desk spread
@@ -484,6 +486,22 @@ Buddy is the open book from the logo, alive. He lives in the app like a pet on a
 | `giggle` | tickled: mittens on his cheeks and a quick wriggle |
 | `highfive` | held: leans in with one big open palm until it is slapped |
 | `shake` | held: one hand out to shake on a deal |
+| `plant` | held: lifts a flagpole, drives it into the ground and stands proudly beside it; the `flag` prop is the number on it |
+| `hoist` | held: crouches, jumps up with a gold cup, then bounces with it overhead |
+| `torch` | shows a burning torch, swings it back and brings it down on the flame beside him |
+| `climb` | crouches with a hiking stick, jumps up one step and digs the stick in |
+| `snap` | held: lifts a camera to one eye, takes the picture with a flash, then lowers it |
+| `cape` | held: a red cape swishes out, he jumps and hovers with his fists on his hips |
+| `umbrella` | held: brings up a red umbrella, snaps it open over his neighbour and leans in to keep the rain off |
+| `jot` | held: specs on, a notepad in one hand, ticking lines off with a pencil |
+| `wobble` | the copter is loose: he swings under it like a bell, wider each time |
+| `whirl` | the blades jam and he goes round instead, in the air and on the way down |
+| `chute` | one of his pages pops open as a parachute and he swings down under it |
+| `bonk` | the copter drops out of the sky onto his head and sits there crooked |
+| `bounce` | lands on his spine like a rubber ball: three bounces, each smaller |
+| `dive` | tipped over, flying head first towards the floor |
+| `stuck` | upside down on his head, feet kicking, until he pops back up |
+| `crank` | turns the copter's blades by hand on the way down |
 | `spin` | two full turns showing his back cover, then a dizzy wobble |
 | `wave` | tips towards you, beams and waves |
 | `scratch` | head on one side, one brow up, scratches his pages |
@@ -514,15 +532,33 @@ While the timer runs only `adjust`, `look`, `nod` and `read` play, because his h
 | `missed-day` | sad | "We missed yesterday. Today's a fresh page." |
 | `revision-due` | curious | "Psst. Thermodynamics is due for revision." |
 | `streak` | cheer | "12 days! Keep it going." |
+| day gained (pop-up) | curious, startle, celebrate, dance | "Day one! Look, it's lit!" |
+| freeze earned (pop-up) | curious, love, dance | "A freeze! I'll keep it cold." |
+| streak goal picked | nod, hop, flap or startle by size, then `plant`: a flag with the number | "I'm writing that on my flag!" |
+| streak goal reached (pop-up) | curious, then `hoist`: a jump with a gold cup | "You said a week. You did it!" |
+| `plan-copied` (a day's schedule copied) | `flap` or `nod` | "Copied, page for page." |
+| daily goal reached (pop-up) | `snap`, then celebrate | "Hold still…", then "This one's for the album!" |
+| daily goal passed by a quarter or more (pop-up) | `snap`, then `cape` | "You flew right past it!", then "Now rest. You earned it." |
+| daily goal missed (pop-up, next day) | `jot` | "Let me check my notes…" |
+| freeze used (pop-up) | worry, startle, cheer, giggle | "Brrr! The flame…", then "Phew! It's still burning!" |
+| day granted (pop-up, next day) | worry, `umbrella`, love, nod | "Oh no, not the rain!", then "Your hard work won't wash away!" |
 | no input for `idleTimeout` | sleepy | wakes curious: "Oh! You're back." |
 | petted (click or tap) | love | "Hehe, that tickles." |
 | petted 5 times in 2s | angry, playful | "Hey! My pages are getting crumpled." (ignores petting for 2.2s) |
 
 Wire `distracted` and `back` to the page's `visibilitychange` event while a focus timer runs, and `missed-day` to the first visit after a broken streak. Real numbers come from the app via `say`, never invented.
 
+**Streak pop-ups** (Anudeep, 25 Dec 2026): Buddy and one large flame share the stage of a modal, warm rays for a day gained and snow for a freeze. The words, the week and the buttons are there from the start, so nobody waits for the scene. Once per event, never over the tour, an open form or someone typing. A day gained shows the moment it is, over a running timer too; the rest waits for the end of the focus. A day gained is the biggest celebration in the app: dusk, a torch, one flash and shockwave as the flame goes up, the number rolling over, then a second scene with a step up towards a flag that carries the student’s own exam or goal. It ends in a high five. Only their own numbers, never a made-up percentage. Under reduced motion the rays, snow and confetti are off.
+
+**Day snapshot** (Anudeep, 25 Dec 2026): Buddy and an instant photo of the day's goal ring share the stage. Warm rays and confetti only when the goal was reached; a missed day gets a plain stage and plain facts, never a scolding. Below it, only what helps to plan: focus per subject, what is left or what comes next, and one main button. It follows the streak pop-up in the same card and waits for a break and its alarm. Under reduced motion the photo is already developed and there is no confetti.
+
+**Goodbye** (Anudeep, 25 Dec 2026): Delete account opens Buddy's only plea. He is startled, sobs into a puddle under a small rain cloud, then holds up a sign with the student's name. He names their real goal, streak and work, never a made-up one. Both answers work from the first moment, and staying makes him happy again. This is the one exception to "never guilt-trips" below.
+
 **Speech bubbles:** `surface-100` with a `border`, 16px radius, `shadow-raised`, 14/20 600 text, max 220px wide, a tail pointing at Buddy, positioned above him and kept inside the stage. Shown for 2.6s plus 45ms per character, one at a time, and mirrored to a polite live region for screen readers.
 
 **Voice:** on the welcome screens and the tour he talks in a soft babble, one short blip per syllable or so, pitched to his mood (high when he cheers, low and slow when sleepy, falling when sad). Never words, never louder than the alarm setting, and always beside a mute button.
+
+**Analysis page** (Anudeep, 26 Dec 2026): `/analysis` is the one screen with charts. One total, one bar chart in `primary` (days below the goal in `sky`, with a legend), then subjects as bars and parts of the day as circles that grow with the time. Only the tallest bar wears its number; the others show theirs when pointed at. A gain over the period before is said as a gain, a loss only as the earlier number. Buddy stands in the corner of his own note, which says one true thing.
 
 **Placement:** perched on the top edge of the focus slab on Today (72px, focused and silent while the timer runs); beside the timer in a full-screen focus session; roaming along the bottom edge on other screens (a stage no taller than 160px that never covers controls); still, at 96px, in empty states and on the sign-in screens; at 240px (104px on phones) on the welcome screens, where he stands behind a sketchpad, writes the answers down and reacts to each one (`src/app/welcome`; Anudeep, 22 Dec 2026); at 84px (112px at its start and end) on the tour, where he flies to each part of the app and stands on the card that explains it (`src/components/tour`; Anudeep, 22 Dec 2026).
 
@@ -545,7 +581,7 @@ Wire `distracted` and `back` to the page's `visibilitychange` event while a focu
 - Do use beads with words for progress; don't add pie charts, donut rings, gauges or grids of stat tiles.
 - Do make dashboard zones open sections under eyebrow labels; don't wrap every section in a card or add a sidebar.
 - Do collapse overdue and secondary information one tap away; don't show everything at once.
-- Do keep the streak subtle on Today; don't make it the headline or add streak freezes, XP, coins, badges or leaderboards.
+- Do keep the streak subtle on Today; don't make it the headline or add XP, coins, badges or leaderboards. Streak freezes are in (Anudeep, 24 Dec 2026): a snowflake and a count beside the flame, the rest in the panel the pill opens.
 - Do keep copy short, factual and kind; don't use exclamation marks for deadlines, guilt, or emoji in UI.
 - Do let Buddy react and encourage; don't let him talk during focus, cover controls or scold the student.
 - Do honour `prefers-reduced-motion` everywhere, including script-driven motion.

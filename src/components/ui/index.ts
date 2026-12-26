@@ -8,6 +8,7 @@ export * from "./Button";
 export * from "./Input";
 export * from "./Select";
 export * from "./Card";
+export * from "./SettingRow";
 export * from "./Avatar";
 export * from "./RoomPreview";
 export * from "./EmptyState";

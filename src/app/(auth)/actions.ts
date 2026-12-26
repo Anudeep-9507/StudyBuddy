@@ -2,8 +2,9 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { GOOGLE_LOGIN } from "@/lib/auth/google";
 import { ACCOUNT_EXISTS, authErrorMessage } from "@/lib/auth/messages";
-import { safeNext } from "@/lib/auth/paths";
+import { safeNext, withNext } from "@/lib/auth/paths";
 import { landingPath } from "@/lib/onboarding/server/landing";
 import { createClient } from "@/lib/supabase/server";
 
@@ -64,11 +65,32 @@ export async function logIn(_prev: AuthFormState, form: FormData): Promise<AuthF
   redirect(await landingPath(supabase, safeNext(text(form, "next"))));
 }
 
+/** Sends the browser to Google by way of Supabase; /auth/callback finishes the login. The same for new and existing accounts. */
+export async function continueWithGoogle(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
+  if (!GOOGLE_LOGIN) return { error: authErrorMessage(null) };
+
+  const back = new URL("/auth/callback", await origin());
+  const next = safeNext(text(form, "next"));
+  const timezone = text(form, "timezone");
+  if (next !== "/today") back.searchParams.set("next", next);
+  if (timezone) back.searchParams.set("tz", timezone);
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    // Always ask which account: on a shared computer the last one isn't always the right one.
+    options: { redirectTo: back.toString(), queryParams: { prompt: "select_account" } },
+  });
+  if (error) return { error: authErrorMessage(error) };
+  redirect(data.url);
+}
+
 export async function signUp(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   const name = text(form, "name");
   const email = text(form, "email").toLowerCase();
   const password = typeof form.get("password") === "string" ? (form.get("password") as string) : "";
   const timezone = text(form, "timezone") || "UTC";
+  const next = safeNext(text(form, "next"));
 
   const fieldErrors: AuthFormState["fieldErrors"] = {
     name: !name ? "Tell us what to call you." : name.length > 60 ? "Keep it under 60 characters." : undefined,
@@ -90,7 +112,7 @@ export async function signUp(_prev: AuthFormState, form: FormData): Promise<Auth
     password,
     options: {
       data: { display_name: name, timezone },
-      emailRedirectTo: confirmUrl(await origin(), "/today"),
+      emailRedirectTo: confirmUrl(await origin(), next),
     },
   });
   // With confirmation emails on, Supabase doesn't report a taken address: it answers with a user that has no identities.
@@ -99,7 +121,7 @@ export async function signUp(_prev: AuthFormState, form: FormData): Promise<Auth
   if (error) return { email, name, error: authErrorMessage(error) };
 
   // With email confirmation off, Supabase signs the user in straight away.
-  if (data.session) redirect("/welcome");
+  if (data.session) redirect(withNext("/welcome", next));
   return { sentTo: email };
 }
 
@@ -131,6 +153,22 @@ export async function updatePassword(_prev: AuthFormState, form: FormData): Prom
 
 export async function logOut(): Promise<void> {
   const supabase = await createClient();
+  // Before the login is gone. If it fails, the seat runs out by itself.
+  const { error } = await supabase.rpc("exit_study_room");
+  if (error) console.warn("exit_study_room failed:", error.message);
   await supabase.auth.signOut();
   redirect("/login");
+}
+
+/** Deletes the account and everything in it, then goes to the home page. Returns only when it didn't work. */
+export async function deleteAccount(): Promise<{ error: string }> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("delete_my_account");
+  if (error) {
+    console.error("delete_my_account failed:", error.message);
+    return { error: "Your account wasn\u2019t deleted. Check your connection and try again." };
+  }
+  // The login no longer exists; this clears its cookies here.
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/");
 }

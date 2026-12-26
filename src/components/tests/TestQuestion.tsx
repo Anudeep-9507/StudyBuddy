@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useToaster } from "@/components/study-loop/Toaster";
+import { reach } from "@/lib/study-loop/reach";
 import { saveTakesTests } from "@/lib/study-loop/server/test-actions";
 import "./tests.css";
 
@@ -15,7 +16,7 @@ export function TestQuestion() {
 
   const reply = async (yes: boolean) => {
     setBusy(true);
-    const res = await saveTakesTests(yes);
+    const res = await reach(saveTakesTests(yes));
     setBusy(false);
     if (!res.ok) toaster.show({ tone: "danger", title: res.error });
     else if (!yes) toaster.show({ tone: "success", title: "Okay. You can turn on the test tracker in Settings any time." });

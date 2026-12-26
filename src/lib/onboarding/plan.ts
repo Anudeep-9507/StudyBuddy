@@ -1,8 +1,9 @@
 import { daysBetween, type ISODate } from "@/lib/study-loop/dates";
-import { EXAM_NAME_MAX, examDay, examProblem } from "@/lib/study-loop/exam";
+import { AIM_KINDS, EXAM_NAME_MAX, examDay, examProblem, type AimKind } from "@/lib/study-loop/exam";
+import { goalChoices } from "@/lib/study-loop/streak-goal";
 
 /** What someone is here for. Only "exam" leads to exam questions, so the flow fits people who aren't students too. */
-export type AimKind = "exam" | "school" | "skill" | "work" | "habit" | "other";
+export { AIM_KINDS, type AimKind };
 
 export interface OnboardingAnswers {
   name: string;
@@ -15,6 +16,8 @@ export interface OnboardingAnswers {
   /** Minutes on a typical day before StudyBuddy. */
   nowMinutes: number;
   goalMinutes: number;
+  /** Days in a row to aim for first. */
+  streakGoal: number;
 }
 
 export const NAME_MAX = 60;
@@ -24,9 +27,12 @@ export const SUBJECTS_MAX = 6;
 /** How far ahead the last screen looks when there is no date. */
 export const OPEN_ENDED_DAYS = 90;
 
-export const AIM_KINDS: readonly AimKind[] = ["exam", "school", "skill", "work", "habit", "other"];
 export const NOW_MINUTES = [0, 30, 90, 210, 300] as const;
 export const GOAL_MINUTES = [30, 60, 120, 240, 360] as const;
+/** The first streak goals to choose from. */
+export const STREAK_GOALS = goalChoices(0);
+/** How long a new habit is kept up for, in days, when someone picks a length instead of a date. */
+export const HABIT_DAYS = [21, 30, 66, 100] as const;
 
 /** The goal one step up from what someone does now: enough to grow, small enough to keep. */
 export function suggestedGoal(nowMinutes: number): number {
@@ -79,7 +85,7 @@ export function cleanSubjects(raw: string[]): string[] {
 export function dateProblem(by: string | null, today: ISODate): string | null {
   if (!by) return null;
   // The exam form's own check, so both accept the same dates.
-  const problem = examProblem({ name: "x", date: by, startsOn: today }, today);
+  const problem = examProblem({ kind: "exam", name: "x", date: by, startsOn: today }, today);
   return problem && "Pick a date that hasn\u2019t passed.";
 }
 
@@ -93,11 +99,12 @@ export function answersProblem(a: OnboardingAnswers, today: ISODate): string | n
   if (!Array.isArray(a.subjects) || a.subjects.some((s) => typeof s !== "string")) return "Check your subjects and try again.";
   if (!(NOW_MINUTES as readonly number[]).includes(a.nowMinutes)) return "Pick how much you study now.";
   if (!(GOAL_MINUTES as readonly number[]).includes(a.goalMinutes)) return "Pick a daily goal.";
+  if (!STREAK_GOALS.includes(a.streakGoal)) return "Pick a streak goal.";
   return dateProblem(a.by, today);
 }
 
 /** The lines on Buddy's sketchpad, in the order they are asked. */
-export const NOTE_IDS = ["name", "target", "by", "subjects", "now", "goal"] as const;
+export const NOTE_IDS = ["name", "target", "by", "subjects", "now", "goal", "streak"] as const;
 export type NoteId = (typeof NOTE_IDS)[number];
 export type Notes = Partial<Record<NoteId, string>>;
 
@@ -108,6 +115,7 @@ export const NOTE_LABEL: Record<NoteId, string> = {
   subjects: "First up",
   now: "Now",
   goal: "Goal",
+  streak: "Streak",
 };
 
 const AIM_NOTE: Record<AimKind, string> = {
@@ -137,6 +145,7 @@ export function padNotes(a: Partial<OnboardingAnswers>, today: ISODate): Notes {
   }
   if (a.nowMinutes !== undefined) notes.now = a.nowMinutes === 0 ? "just starting" : `${NOW_NOTE[a.nowMinutes] ?? hoursText(a.nowMinutes)} a day`;
   if (a.goalMinutes !== undefined) notes.goal = `${hoursText(a.goalMinutes)} a day!`;
+  if (a.streakGoal !== undefined) notes.streak = `${a.streakGoal} days!`;
   return notes;
 }
 

@@ -9,32 +9,37 @@ import {
   dateProblem,
   NAME_MAX,
   padNotes,
+  STREAK_GOALS,
   SUBJECT_MAX,
   SUBJECTS_MAX,
   TARGET_MAX,
   type AimKind,
   type OnboardingAnswers,
 } from "@/lib/onboarding/plan";
-import { playFinish, playGiggle, playOops, playPaper, playPop, playStep, playVoice } from "@/lib/buddy-sounds";
+import { playCrack, playFinish, playGiggle, playIgnite, playOops, playPaper, playPlant, playPop, playStep, playVoice } from "@/lib/buddy-sounds";
+import { isRoomInvite } from "@/lib/auth/paths";
 import { cx } from "@/lib/cx";
-import { finishOnboarding, skipOnboarding } from "@/lib/onboarding/server/actions";
+import { finishOnboarding } from "@/lib/onboarding/server/actions";
 import { daysBetween } from "@/lib/study-loop/dates";
 import { offerTour } from "@/lib/tour/state";
 import { BuddyNotes, type KeyedCue } from "./BuddyNotes";
-import { AIM_CUES, dateCue, ERASER, GOAL_CUES, NOW_CUES, NUDGES, OPENERS, subjectCue, type Cue, type StepId } from "./lines";
+import { AIM_CUES, dateCue, ERASER, GOAL_CUES, NOW_CUES, NUDGES, OPENERS, STREAK_CUES, streakGoalCue, subjectCue, type Cue, type StepId } from "./lines";
 import { MeetBuddy } from "./MeetBuddy";
 import { Ready } from "./Ready";
+import { StreakGoalStep } from "./StreakGoalStep";
+import { StreakStep, type StreakTry } from "./StreakStep";
 import { AimStep, GoalStep, NowStep, SubjectsStep, TargetStep } from "./steps";
 import { WelcomeTop } from "./WelcomeTop";
 
-const STEPS: StepId[] = ["name", "aim", "target", "subjects", "now", "goal", "ready"];
-const QUESTIONS = STEPS.length - 1;
+const STEPS: StepId[] = ["name", "aim", "target", "subjects", "now", "goal", "streak", "streakGoal", "ready"];
+/** The steps before the pay-off: the questions, and how streaks work before the one about them. */
+const LAST = STEPS.indexOf("ready");
 /** After this long without a key or click, Buddy offers a word of help, once per step. */
 const NUDGE_MS = 20_000;
 const BLANK = {};
 
 /** The first run: one question at a time on the right, Buddy writing the answers down on the left. */
-export function WelcomeFlow({ name: signUpName, today, replay }: { name: string; today: string; replay: boolean }) {
+export function WelcomeFlow({ name: signUpName, today, replay, next }: { name: string; today: string; replay: boolean; next: string }) {
   const router = useRouter();
   /** Null until they have met Buddy: true after the introduction, false when they skipped it. */
   const [met, setMet] = useState<boolean | null>(null);
@@ -44,6 +49,7 @@ export function WelcomeFlow({ name: signUpName, today, replay }: { name: string;
   const [back, setBack] = useState(false);
   const [answers, setAnswers] = useState<Partial<OnboardingAnswers>>({ name: signUpName });
   const [subjectDraft, setSubjectDraft] = useState("");
+  const [tried, setTried] = useState<StreakTry>(0);
   const [cue, setCue] = useState<KeyedCue>({ ...OPENERS.name(""), key: 0 });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -147,15 +153,21 @@ export function WelcomeFlow({ name: signUpName, today, replay }: { name: string;
     if (step === "target") return dateProblem(answers.by ?? null, today);
     if (step === "now" && answers.nowMinutes === undefined) return "Pick the closest one.";
     if (step === "goal" && !answers.goalMinutes) return "Pick a goal to aim for.";
+    if (step === "streakGoal" && !answers.streakGoal) return "Pick how many days to aim for.";
     return null;
   };
 
-  /** To Today. Buddy keeps them company on the way there, then lands on the offer of a tour. */
+  /**
+   * To Today, or where they were heading. Buddy keeps them company on the way there, then lands on the offer of a tour.
+   * Someone with an invite goes straight to it: their friends are waiting, and the tour is in Settings.
+   */
   const leave = () => {
-    const buddy = padBuddy();
-    if (buddy) liftBuddy(spotOf(buddy), { say: "Opening your desk\u2026" });
-    offerTour();
-    router.replace("/today");
+    if (!isRoomInvite(next)) {
+      const buddy = padBuddy();
+      if (buddy) liftBuddy(spotOf(buddy), { say: "Opening your desk\u2026" });
+      offerTour();
+    }
+    router.replace(next);
     router.refresh();
   };
 
@@ -173,21 +185,12 @@ export function WelcomeFlow({ name: signUpName, today, replay }: { name: string;
           subjects,
           nowMinutes: answers.nowMinutes ?? 0,
           goalMinutes: answers.goalMinutes ?? 60,
+          streakGoal: answers.streakGoal ?? STREAK_GOALS[0],
         }).catch(() => ({ ok: false as const, error: "That didn\u2019t save. Check your connection and try again." }));
     if (res.ok) return leave();
     setBusy(false);
     setError(res.error);
     react({ say: "Hmm, my pencil slipped. Try that again?", mood: "curious" });
-  };
-
-  const skip = async () => {
-    setBusy(true);
-    const res = replay
-      ? { ok: true as const }
-      : await skipOnboarding().catch(() => ({ ok: false as const, error: "That didn\u2019t work. Check your connection and try again." }));
-    if (res.ok) return leave();
-    setBusy(false);
-    setError(res.error);
   };
 
   const submit = (e: FormEvent) => {
@@ -218,20 +221,15 @@ export function WelcomeFlow({ name: signUpName, today, replay }: { name: string;
   const nothingYet = (step === "target" && !answers.target?.trim() && !answers.by) || (step === "subjects" && !subjects.length && !subjectDraft.trim());
 
   /** Until there is an answer the ring is on the question, then it moves to the button. */
-  const asking = step !== "ready" && (nothingYet || problem() !== null);
+  const asking = step !== "ready" && (nothingYet || problem() !== null || (step === "streak" && tried < 2));
 
   if (met === null)
     return <MeetBuddy onDone={setMet} />;
 
   return (
     <>
-      <WelcomeTop>
-        {step !== "ready" && (
-          <Button variant="ghost" size="sm" disabled={busy} onClick={() => void skip()}>
-            Skip for now
-          </Button>
-        )}
-      </WelcomeTop>
+      {/* No skipping the questions: the answers set up their plan. */}
+      <WelcomeTop />
 
       <section ref={leftRef} className="ob-left" aria-label="Buddy">
         <BuddyNotes notes={seated ? padNotes(answers, today) : BLANK} cue={cue} onPet={(say) => {
@@ -246,11 +244,11 @@ export function WelcomeFlow({ name: signUpName, today, replay }: { name: string;
           role="progressbar"
           aria-label="Getting started"
           aria-valuemin={0}
-          aria-valuemax={QUESTIONS}
+          aria-valuemax={LAST}
           aria-valuenow={at}
-          aria-valuetext={step === "ready" ? "All done" : `Question ${at + 1} of ${QUESTIONS}`}
+          aria-valuetext={at >= LAST ? "All done" : `Step ${at + 1} of ${LAST}`}
         >
-          {STEPS.slice(0, QUESTIONS).map((s, i) => (
+          {STEPS.slice(0, LAST).map((s, i) => (
             <span key={s} className={i < at ? "is-done" : i === at ? "is-now" : undefined} />
           ))}
         </div>
@@ -261,7 +259,7 @@ export function WelcomeFlow({ name: signUpName, today, replay }: { name: string;
               <h1 className="ob-title" tabIndex={-1}>
                 What should Buddy call you?
               </h1>
-              <p className="ob-lead">Six quick questions, then your plan is ready.</p>
+              <p className="ob-lead">Seven quick questions, then your plan is ready.</p>
               <input
                 className="sb-input ob-input"
                 data-first
@@ -308,6 +306,7 @@ export function WelcomeFlow({ name: signUpName, today, replay }: { name: string;
           )}
           {step === "now" && (
             <NowStep
+              aim={answers.aim ?? "other"}
               value={answers.nowMinutes}
               onPick={(nowMinutes) => {
                 playPop();
@@ -324,6 +323,29 @@ export function WelcomeFlow({ name: signUpName, today, replay }: { name: string;
                 playPop();
                 patch({ goalMinutes });
                 react(GOAL_CUES[goalMinutes]);
+              }}
+            />
+          )}
+          {step === "streak" && (
+            <StreakStep
+              tried={tried}
+              onTry={(t) => {
+                if (t === 1) playIgnite();
+                else playCrack();
+                setTried(t);
+                if (t) react(STREAK_CUES[t], false);
+              }}
+            />
+          )}
+          {step === "streakGoal" && (
+            <StreakGoalStep
+              value={answers.streakGoal}
+              today={today}
+              onPick={(streakGoal) => {
+                playPop();
+                playPlant();
+                patch({ streakGoal });
+                react(streakGoalCue(streakGoal, STREAK_GOALS.indexOf(streakGoal)));
               }}
             />
           )}

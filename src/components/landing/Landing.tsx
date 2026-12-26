@@ -1,7 +1,7 @@
-import { Caveat } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "@/components/ui";
+import { pencil } from "@/fonts/pencil";
 import { DaysScene } from "./DaysScene";
 import { Dusk } from "./Dusk";
 import { Features } from "./Features";
@@ -17,14 +17,11 @@ import "./landing.css";
 
 const QUESTIONS = [
   { q: "Is it only for exams?", a: "No. Buddy asks what you\u2019re working towards when you start: an exam, school or college, a new skill, a work project or simply a daily habit." },
-  { q: "Do study rooms use my camera?", a: "Never. There is no camera, microphone or recording. People see your name, your picture if you have one, your status and the note on your desk." },
-  { q: "What if I miss a day?", a: "Your streak starts again. Your hours, topics and revisions stay exactly where they were, and missed revisions wait for you." },
+  { q: "Do study rooms use my camera?", a: "Never. There is no camera, microphone or recording. People see your display name, your picture if you have one, whether you\u2019re focusing, your study time and your streak. You choose who sees what." },
+  { q: "What if I miss a day?", a: "A streak freeze covers it, and your streak stays. You start with one, five study days in a row earn another, and you can hold three. With none left your streak starts again, but your hours, topics and revisions stay exactly where they were." },
   { q: "Can I pick my own revision days?", a: "Yes. Choose Balanced (days 1, 3, 7, 14, 30), Intensive (days 1, 2, 4, 7, 14) or type your own." },
   { q: "Can I turn Buddy off?", a: "Yes, though he\u2019ll miss you. Settings lets you quiet him or hide him." },
 ];
-
-/** The handwriting on the note, as on Buddy's sketchpad. */
-const pencil = Caveat({ subsets: ["latin"], weight: ["600"], variable: "--font-pencil" });
 
 /** The signed-out home page: one study day from morning to the next, with every part there to try. */
 export function Landing() {
@@ -93,7 +90,7 @@ export function Landing() {
           <div className="ld-start-in">
             <span className="ld-start-perch" data-perch data-size="168" data-size-phone="128" data-x="0.5" data-x-phone="0" />
             <h2>Tomorrow can be day one. So can today.</h2>
-            <p>Six quick questions, and your plan is ready.</p>
+            <p>Seven quick questions, and your plan is ready.</p>
             <Link className="sb-btn sb-btn-primary ld-btn ld-ask is-blue" href="/signup">
               Start today
             </Link>
@@ -130,9 +127,11 @@ export function Landing() {
           StudyBuddy
         </a>
         <p>&copy; 2026 StudyBuddy. All rights reserved.</p>
-        <nav aria-label="Account">
+        <nav aria-label="Account and legal">
           <Link href="/login">Login</Link>
           <Link href="/signup">Start today</Link>
+          <Link href="/privacy">Privacy</Link>
+          <Link href="/terms">Terms</Link>
         </nav>
       </footer>
       <Guide />

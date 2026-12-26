@@ -1,7 +1,7 @@
 import type { BuddyAction, BuddyMood } from "@/components/buddy/Buddy";
 import type { IconName } from "@/components/ui/Icon";
 
-export type StopId = "syllabus" | "slots" | "timer" | "streak" | "revision" | "calendar" | "rooms" | "bell";
+export type StopId = "syllabus" | "slots" | "timer" | "streak" | "freeze" | "revision" | "calendar" | "rooms" | "bell";
 
 /** One stop of Buddy's tour: the page to open, the part of it to light up, and what he says and does there. */
 export interface TourStop {
@@ -51,11 +51,21 @@ export const STOPS: readonly TourStop[] = [
   {
     id: "streak",
     href: "/today",
-    target: [".st-goal", "#main"],
+    target: [".sb-streak-pill"],
     icon: "flame",
-    title: "Feed the flame",
-    text: "Hit your goal, finish mandatory slots, and your streak grows.",
+    title: "30 minutes lights the flame",
+    text: "Study 30 minutes a day. Press start, and you\u2019re in a room.",
     mood: "cheer",
+  },
+  {
+    id: "freeze",
+    href: "/today",
+    target: [".sb-streak-pill"],
+    icon: "snowflake",
+    title: "Miss a day? You\u2019re covered",
+    text: "A freeze saves your streak. Five days in a row earn another.",
+    mood: "happy",
+    action: "giggle",
   },
   {
     id: "revision",
@@ -83,7 +93,7 @@ export const STOPS: readonly TourStop[] = [
     target: [".rm-stage", "#main"],
     icon: "users",
     title: "Study side by side",
-    text: "Join a room and share one timer. I\u2019ll keep quiet.",
+    text: "Focus next to others and cheer them on. Friends get private rooms.",
     mood: "happy",
     action: "wave",
   },

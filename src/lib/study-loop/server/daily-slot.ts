@@ -4,6 +4,7 @@ import type { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
 import { matchDaily, sameSlot, type DailyBlock } from "../daily";
 import { addDays, type ISODate } from "../dates";
+import { makeRoom } from "../today";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -70,7 +71,7 @@ async function saveRoutine(supabase: Client, blocks: DailyBlock[], startsOn: ISO
 async function daysAfter(supabase: Client, day: ISODate) {
   const { data, error } = await supabase
     .from("plan_items")
-    .select("id, plan_date, kind, title, start_time, subject_id, topic_id, status, position, from_routine")
+    .select("id, plan_date, kind, title, start_time, duration_minutes, subject_id, topic_id, status, position, from_routine")
     .gt("plan_date", day);
   if (error) throw new Error(error.message);
   const byDay = new Map<string, typeof data>();
@@ -95,6 +96,36 @@ export async function renameSlots(supabase: Client, column: "subject_id" | "topi
   if (!routine?.blocks.some((b) => b[column] === id && b.title === from)) return;
   const blocks = routine.blocks.map((b) => (b[column] === id && b.title === from ? { ...b, title: to } : b));
   await saveRoutine(supabase, blocks, routine.startsOn, routine.filledThrough);
+}
+
+/**
+ * Makes room for a break that repeats daily, in the routine and on the days after this one, the way its own day did:
+ * the slots it runs into start later (see makeRoom).
+ */
+export async function makeDailyRoom(supabase: Client, rest: DailyFields, day: ISODate, today: ISODate): Promise<void> {
+  const { start_time: start, duration_minutes: minutes } = rest;
+  if (!start || !minutes) return;
+  const routine = await loadRoutine(supabase);
+  if (!routine) return;
+  const others = routine.blocks.flatMap((b, i) => (sameSlot(b, rest) ? [] : [{ id: String(i), startTime: b.start_time, durationMinutes: b.duration_minutes }]));
+  const later = new Map(makeRoom(others, start, minutes)?.map((m) => [Number(m.id), m.startTime]));
+  // Read before the routine changes: a day's slots are moved with it.
+  const days = await daysAfter(supabase, day > today ? day : today);
+  if (later.size)
+    await saveRoutine(supabase, routine.blocks.map((b, i) => (later.has(i) ? { ...b, start_time: later.get(i) } : b)), routine.startsOn, routine.filledThrough);
+  const moved = [...days].flatMap(([date, slots]) => {
+    const own = slots.find((s) => s.status === "planned" && sameSlot(s, rest));
+    if (!own) return [];
+    const open = slots.filter((s) => s.id !== own.id && s.status === "planned");
+    const moves = makeRoom(open.map((s) => ({ id: s.id, startTime: s.start_time, durationMinutes: s.duration_minutes })), start, minutes) ?? [];
+    return moves.map((m) => {
+      const { kind, title, position } = open.find((s) => s.id === m.id)!;
+      return { id: m.id, kind, title, position, plan_date: date, start_time: m.startTime };
+    });
+  });
+  if (!moved.length) return;
+  const { error } = await supabase.from("plan_items").upsert(moved, { onConflict: "id" });
+  if (error) throw new Error(error.message);
 }
 
 /**
@@ -128,7 +159,9 @@ export async function saveDaily(
   if (index < 0) {
     if (!repeat) return false;
     if (blocks.length >= MAX_BLOCKS) throw new Error("too many repeating slots");
-    const through = routine && routine.filledThrough > today ? routine.filledThrough : addDays(today, PLAN_DAYS - 1);
+    const reached = routine && routine.filledThrough > today ? routine.filledThrough : addDays(today, PLAN_DAYS - 1);
+    // Never from before the slot's own day, which can be weeks ahead.
+    const through = day > reached ? day : reached;
     if (!blocks.some((b) => sameSlot(b, now))) {
       const position = Math.max(0, ...blocks.map((b) => b.position ?? 0)) + 1;
       await saveRoutine(supabase, [...blocks, { ...now, position }], routine?.startsOn ?? addDays(today, 1), through);

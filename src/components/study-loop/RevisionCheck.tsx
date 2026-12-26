@@ -1,6 +1,8 @@
+import { useAimWords } from "@/components/shell/useAimWords";
 import { Dialog, Icon } from "@/components/ui";
 import { cx } from "@/lib/cx";
 import { relativeDay, type ISODate } from "@/lib/study-loop/dates";
+import { playTimerSound } from "@/lib/study-loop/timer-sounds";
 import "./revision-check.css";
 
 /**
@@ -30,22 +32,26 @@ export function RevisionCheck({
   onConfirm: () => void;
 }) {
   // Rounds are done in order, so every one before this is done and every one after is still to come.
+  const w = useAimWords();
   const steps = Array.from({ length: Math.max(rounds, round) }, (_, i) => i + 1);
   const after = undo
     ? "It goes back to being due."
     : nextOn
       ? `Comes back ${relativeDay(nextOn, today)}.`
       : round >= rounds
-        ? "This is the last one. After it, the topic is mastered."
-        : "It counts as revised today.";
+        ? `This is the last one. After it, the ${w.topic.one} is mastered.`
+        : `It counts as ${w.review.done} today.`;
   return (
     <Dialog
       open
-      title={undo ? "Undo this revision?" : "Done revising?"}
+      title={undo ? `Undo this ${w.review.one}?` : "Done with this one?"}
       cancelLabel={undo ? "Keep it done" : "Not yet"}
-      confirmLabel={undo ? "Undo revision" : "Yes, it\u2019s done"}
+      confirmLabel={undo ? "Undo it" : "Yes, it\u2019s done"}
       onCancel={onCancel}
-      onConfirm={onConfirm}
+      onConfirm={() => {
+        if (!undo) playTimerSound("tick");
+        onConfirm();
+      }}
     >
       <div className="rc">
         {subject && <span className="rc-subject">{subject}</span>}

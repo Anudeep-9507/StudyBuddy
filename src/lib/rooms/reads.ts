@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
-import type { FriendRequest, RoomListing, StudyMate, StudyRoom } from "./types";
+import { readPrivacyRow, type RoomPrivacySettings } from "./privacy";
+import { readChoice, type SeatChoice } from "./seats";
+import type { FriendRequest, RoomInvite, RoomPerson, RoomListing, StudyMate, StudyRoom } from "./types";
 
 type Client = SupabaseClient<Database>;
 
@@ -16,7 +18,21 @@ export async function readMyRoom(supabase: Client): Promise<{ room: StudyRoom | 
   const row = data<(StudyRoom & { now: string }) | null>(await supabase.rpc("my_study_room"));
   if (!row) return { room: null, now: null };
   const { now, ...room } = row;
-  return { room, now: Date.parse(now) };
+  const readAt = Date.parse(now);
+  return { room: { ...room, readAt }, now: readAt };
+}
+
+/** What the student last said they are doing, saved with the seat they hold. */
+export async function readMyStatus(supabase: Client, viewerId: string): Promise<SeatChoice> {
+  const row = data<{ desk_status: string } | null>(
+    await supabase.from("study_room_members").select("desk_status").eq("user_id", viewerId).is("left_at", null).order("last_seen_at", { ascending: false }).limit(1).maybeSingle(),
+  );
+  return readChoice(row?.desk_status);
+}
+
+/** The room an invite code opens, or null when it opens none. */
+export async function readInvite(supabase: Client, code: string): Promise<RoomInvite | null> {
+  return data<RoomInvite | null>(await supabase.rpc("study_room_invite", { p_invite_code: code }));
 }
 
 export interface Directory {
@@ -33,7 +49,7 @@ export async function readMates(supabase: Client): Promise<StudyMate[]> {
   return data<StudyMate[]>(await supabase.rpc("list_study_mates"));
 }
 
-type Person = { id: string; display_name: string; username: string | null; avatar_url: string | null };
+type Person = { id: string; display_name: string; username: string; avatar_url: string | null };
 
 /** Friend requests waiting for an answer, both ways. */
 export async function readRequests(supabase: Client, viewerId: string): Promise<FriendRequest[]> {
@@ -46,13 +62,31 @@ export async function readRequests(supabase: Client, viewerId: string): Promise<
       .eq("status", "pending")
       .order("created_at"),
   );
+  // Someone they asked keeps their full name and username to themselves until they accept, so those come apart.
+  const sent = await supabase.rpc("sent_friend_requests");
+  const asked = new Map(((sent.data ?? []) as unknown as Omit<FriendRequest, "incoming">[]).map((r) => [r.id, r.person]));
   return rows.map((r) => {
     const incoming = r.requester_id !== viewerId;
     const other = incoming ? r.requester : r.addressee;
     return {
       id: r.id,
       incoming,
-      person: { id: other?.id ?? r.id, name: other?.display_name ?? "Student", username: other?.username ?? null, avatarUrl: other?.avatar_url ?? null },
+      person: asked.get(r.id) ?? { id: other?.id ?? r.id, name: other?.display_name ?? "Student", username: other?.username ?? "", avatarUrl: other?.avatar_url ?? null },
     };
   });
+}
+
+/** What the student shows others in rooms. */
+export async function readPrivacy(supabase: Client, viewerId: string): Promise<RoomPrivacySettings> {
+  return readPrivacyRow(data(await supabase.from("room_privacy").select("*").eq("user_id", viewerId).maybeSingle()));
+}
+
+export async function readBlocked(supabase: Client): Promise<{ id: string; name: string }[]> {
+  const rows = data<{ blocked_id: string; label: string }[]>(await supabase.from("user_blocks").select("blocked_id, label").order("created_at", { ascending: false }));
+  return rows.map((r) => ({ id: r.blocked_id, name: r.label }));
+}
+
+/** The people the host took out of a room. */
+export async function readRemoved(supabase: Client, roomId: string): Promise<RoomPerson[]> {
+  return data<RoomPerson[]>(await supabase.rpc("list_removed", { p_room_id: roomId }));
 }

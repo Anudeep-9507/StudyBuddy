@@ -46,12 +46,13 @@ export function Modal({ open, title, description, size = "md", className, onClos
     if (!open || !mounted) return;
     const opener = document.activeElement as HTMLElement | null;
     const el = box.current;
-    // The first field, else the first control after the close button.
-    const first = el?.querySelector<HTMLElement>('[data-autofocus], input:not([type=hidden]):not([disabled]):not([tabindex="-1"]), [role=combobox]:not([disabled]), select, textarea')
+    // What the modal asks for, else the first field, else the first control after the close button.
+    const asked = el?.querySelector<HTMLElement>("[data-autofocus]");
+    const first = asked ?? el?.querySelector<HTMLElement>('input:not([type=hidden]):not([disabled]):not([tabindex="-1"]), [role=combobox]:not([disabled]), select, textarea')
       ?? el?.querySelectorAll<HTMLElement>(FOCUSABLE)[1];
     // On a touch screen a focused field brings the keyboard up over the form, so only a form that is one field starts there.
     const typed = el?.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([tabindex="-1"]), textarea, [role=combobox]').length;
-    if (window.matchMedia("(pointer: coarse)").matches && typed !== 1) el?.focus();
+    if (window.matchMedia("(pointer: coarse)").matches && typed !== 1 && !asked) el?.focus();
     else first?.focus();
     const scroll = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";

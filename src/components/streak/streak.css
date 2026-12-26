@@ -1,0 +1,131 @@
+/* The big flame, its ice, and Buddy's streak pop-up (StreakMoment.tsx). The top bar's panel is in styles/studio.css. */
+.sb-flame.is-out path { animation: none; }
+.sb-flame.is-out .sb-flame-outer { fill: color-mix(in srgb, var(--ink-muted) 38%, var(--surface-100)); }
+.sb-flame.is-out .sb-flame-inner { fill: color-mix(in srgb, var(--ink-muted) 16%, var(--surface-100)); }
+.sb-flame.is-out .sb-ember { display: none; }
+
+.sk-flame { position: relative; display: inline-block; flex: none; line-height: 0; }
+.sk-flame.is-lit > .sb-flame { animation: sk-ignite .7s cubic-bezier(.2, 1.6, .4, 1); }
+.sk-flame.is-freed > .sb-flame { animation: sk-ignite .6s cubic-bezier(.2, 1.6, .4, 1); }
+.sk-flame.is-low > .sb-flame { scale: .52; opacity: .8; transform-origin: 50% 92%; animation: sk-gutter .5s ease-in-out infinite alternate; }
+.sk-flame:is(.is-iced, .is-cracking) > .sb-flame { scale: .66; opacity: .85; }
+.sk-ice { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sk-ice-block { fill: color-mix(in srgb, var(--sky) 55%, transparent); stroke: #ffffff; stroke-width: 3; }
+.sk-ice-shine { fill: none; stroke: #ffffff; stroke-width: 5; stroke-linecap: round; opacity: .75; }
+.sk-ice-crack { fill: none; stroke: #ffffff; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.sk-flame.is-iced .sk-ice { animation: sk-drop .5s cubic-bezier(.3, 1.4, .5, 1); }
+.sk-flame.is-cracking { animation: sk-shake .12s linear infinite alternate; }
+.sk-bits { position: absolute; left: 50%; top: 55%; }
+.sk-bits i { position: absolute; width: 10px; height: 10px; margin: -5px; border-radius: 3px; background: var(--streak); opacity: 0; animation: sk-bit .8s ease-out; }
+.sk-bits i:nth-child(odd) { width: 7px; height: 7px; background: var(--buddy-spark); }
+.is-freed .sk-bits i { background: var(--sky); clip-path: polygon(50% 0, 100% 70%, 30% 100%, 0 30%); width: 15px; height: 15px; }
+
+/* ---------- The pop-up. As high as the tour: over dialogs and toasts. ---------- */
+.sk { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 12px; overflow: auto; background: rgba(9, 18, 36, .66); animation: sk-fade .3s ease-out; }
+/* One Buddy at a time. */
+body:has(.sk) .bd-roamer { visibility: hidden; }
+.sk-card { position: relative; box-sizing: border-box; width: min(400px, 100%); padding: 12px 12px 14px; border-radius: 28px; background: var(--surface-100); color: var(--ink); text-align: center; box-shadow: var(--shadow-raised); animation: sk-pop .45s cubic-bezier(.2, 1.4, .4, 1); }
+.sk-card > :is(h2, p) { margin: 0; padding: 0 12px; text-wrap: balance; }
+.sk-card h2 { margin-top: 18px; font-size: 26px; line-height: 32px; font-weight: 800; letter-spacing: -.4px; }
+.sk-card > p { margin-top: 6px; font-size: 15px; line-height: 22px; color: var(--ink-muted); }
+.sk-card .sb-streak-week { margin: 18px 4px 0; }
+.sk-card .sb-streak-slots { justify-content: center; margin-top: 14px; }
+.sk-sound { position: absolute; right: 18px; top: 18px; z-index: 3; }
+.sk .sk-go { height: 52px; margin-top: 20px; border-radius: 16px; font-size: 17px; }
+.sk-later { min-height: 40px; margin-top: 4px; padding: 0 16px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--ink-muted); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.sk-later:hover { color: var(--ink); }
+.sk-later:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+.sk-stage { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 252px; border-radius: 20px; overflow: hidden; background: var(--surface-200); transition: background-color .6s; }
+.is-gained .sk-stage.is-warm { background: color-mix(in srgb, var(--streak) 24%, var(--surface-100)); }
+.sk:is(.is-frozen, .is-earned) .sk-stage { background: color-mix(in srgb, var(--sky) 34%, var(--surface-100)); }
+.sk.is-granted .sk-stage { background: color-mix(in srgb, var(--sky) 40%, var(--surface-200)); }
+.sk.is-granted .sk-stage.is-warm { background: color-mix(in srgb, var(--streak) 22%, var(--surface-100)); }
+/* Room for the umbrella between the bubble and the flame. */
+.is-granted .sk-bubble { position: absolute; left: 14px; top: 14px; max-width: 46%; text-align: left; text-wrap: balance; }
+.is-granted .sk-pair { gap: 26px; padding-right: 10px; }
+.sk-rain { position: absolute; inset: 0; z-index: 1; transition: opacity .8s; }
+.sk-rain.is-over { opacity: 0; }
+.sk-rain i { position: absolute; top: -20px; width: 2.5px; height: 15px; border-radius: 2px; background: color-mix(in srgb, var(--primary) 60%, var(--sky)); opacity: .65; animation: sk-rain .8s linear infinite; }
+.sk-rain.is-kept .is-over-flame { animation-name: sk-rain-kept; }
+.sk-bubble { position: relative; z-index: 3; box-sizing: border-box; max-width: 250px; margin: 0; padding: 8px 14px; border-radius: 16px; background: var(--surface-100); box-shadow: var(--shadow-card); font-size: 15px; line-height: 21px; font-weight: 700; animation: sk-pop .3s cubic-bezier(.2, 1.5, .4, 1); }
+.sk-bubble::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 12px; height: 12px; margin-left: -34px; background: inherit; transform: rotate(45deg); }
+.sk-pair { position: relative; z-index: 2; display: flex; align-items: flex-end; justify-content: center; gap: 14px; padding: 12px 0 14px; line-height: 0; }
+.sk-pair > .bd { overflow: visible; }
+.sk-cold { animation: sk-shiver .14s linear infinite alternate; }
+.sk-prize { position: relative; display: flex; flex-direction: column; align-items: center; }
+.sk-prize b { margin-top: 2px; font-size: 40px; line-height: 40px; font-weight: 800; letter-spacing: -1px; font-variant-numeric: tabular-nums; animation: sk-count .5s cubic-bezier(.2, 1.7, .4, 1); }
+.sk-gift { display: grid; place-items: center; align-self: center; width: 84px; height: 84px; border-radius: 24px; background: var(--sky); color: var(--on-streak); animation: sk-float-in 1.1s cubic-bezier(.4, 0, .4, 1); }
+.sk-gift.is-caught { animation: sk-count .5s cubic-bezier(.2, 1.7, .4, 1); }
+.sk-rays { position: absolute; inset: -60%; background: repeating-conic-gradient(color-mix(in srgb, var(--streak) 30%, transparent) 0 10deg, transparent 10deg 24deg); -webkit-mask: radial-gradient(circle, #000 10%, transparent 48%); mask: radial-gradient(circle, #000 10%, transparent 48%); opacity: 0; transition: opacity .6s; animation: sk-turn 40s linear infinite; }
+.is-warm .sk-rays { opacity: 1; }
+.sk-snow i { position: absolute; top: -10px; width: 8px; height: 8px; border-radius: 50%; background: #ffffff; opacity: .85; animation: sk-snow 5s linear infinite; }
+/* The freeze lands on the day it covered. */
+.is-frozen .sb-streak-week .is-frozen i { animation: sk-count .5s 2.7s cubic-bezier(.2, 1.7, .4, 1) backwards; }
+.is-earned .sb-streak-slots .is-full:nth-last-child(1 of .is-full) { animation: sk-count .5s 1.2s cubic-bezier(.2, 1.7, .4, 1) backwards; }
+
+
+/* ---------- The streak goal: the choices, when it can be reached, and how far along it is. Also on the welcome screens. ---------- */
+.sg-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sg-choice { position: relative; display: flex; flex-direction: column; justify-content: center; min-height: 72px; padding: 8px 14px; box-sizing: border-box; border: 2px solid var(--border); border-radius: 16px; background: var(--surface-100); color: var(--ink); text-align: left; cursor: pointer; transition: border-color 150ms, background-color 150ms, transform 150ms; -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) { .sg-choice:hover { border-color: var(--streak); transform: translateY(-2px); } }
+.sg-choice:active { transform: scale(.97); }
+.sg-choice input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.sg-choice:has(input:checked) { border-color: var(--streak); background: color-mix(in srgb, var(--streak) 14%, var(--surface-100)); }
+.sg-choice:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+.sg-days { font-size: 15px; line-height: 30px; font-weight: 700; }
+.sg-days b { font-size: 26px; font-weight: 800; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+.sg-choice small { font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.sg-check { position: absolute; right: 10px; top: 10px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--streak); color: var(--on-streak); opacity: 0; transform: scale(.4); }
+.sg-choice:has(input:checked) .sg-check { opacity: 1; transform: none; transition: transform 260ms cubic-bezier(.3, 1.8, .5, 1), opacity 100ms; }
+.sg-choices.is-asking .sg-choice:not(:hover, :has(input:focus-visible)) { animation: sg-ask 3.2s ease-in-out infinite; }
+.sg-choices.is-asking .sg-choice:nth-child(2) { animation-delay: .18s; }
+.sg-choices.is-asking .sg-choice:nth-child(3) { animation-delay: .36s; }
+.sg-choices.is-asking .sg-choice:nth-child(4) { animation-delay: .54s; }
+.sg-when { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 20px; margin: 12px 0 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink-muted); }
+.sg-when .sb-icon { flex: none; }
+.sg-error { color: var(--danger-text, var(--danger)) !important; font-size: 14px !important; }
+.sg-track { display: flex; align-items: center; gap: 10px; }
+.sg-track-bar { flex: 1; height: 10px; border-radius: var(--radius-pill); background: var(--surface-200); overflow: hidden; }
+.sg-track-bar i { display: block; height: 100%; min-width: 0; border-radius: inherit; background: var(--streak); transition: width 400ms ease-out; }
+.sg-track-end { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; line-height: 18px; font-weight: 700; color: var(--ink-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sg-track-end.is-done { color: var(--ink); }
+.sk-card .sg-choices { margin: 16px 6px 0; }
+.sk-card .sg-when { margin-top: 10px; padding: 0; font-size: 13px; }
+.sk-card .sg-track { margin: 16px 10px 0; }
+.is-gained .sg-track-bar i { animation: sg-fill .8s 1.9s ease-out backwards; }
+.sk.is-pick .sk-stage { height: 208px; }
+.sk.is-pick .sk-go { margin-top: 12px; }
+.sk:is(.is-pick, .is-set, .is-reached) .sk-stage.is-warm { background: color-mix(in srgb, var(--streak) 24%, var(--surface-100)); }
+/* Room for the cup over his head, and for the flag beside him. */
+.is-reached .sk-pair { padding-top: 48px; }
+.is-set .sk-pair { padding-left: 34px; }
+.sk .sk-go:disabled { opacity: .55; }
+@keyframes sg-ask { 0%, 24%, 100% { box-shadow: none; } 10% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--streak) 26%, transparent); } }
+@keyframes sg-fill { from { width: 0; } }
+@keyframes sk-fade { from { opacity: 0; } }
+@keyframes sk-pop { from { opacity: 0; transform: scale(.8) translateY(16px); } }
+@keyframes sk-count { from { opacity: 0; transform: scale(.2); } }
+@keyframes sk-ignite { from { transform: scale(.3); } 55% { transform: scale(1.22); } }
+@keyframes sk-drop { from { opacity: 0; transform: translateY(-24px); } }
+@keyframes sk-shake { from { transform: translateX(-2px) rotate(-1.5deg); } to { transform: translateX(2px) rotate(1.5deg); } }
+@keyframes sk-shiver { from { transform: translateX(-1px); } to { transform: translateX(1px); } }
+@keyframes sk-bit { 0% { opacity: 1; transform: rotate(var(--a)) translateY(-12px); } 70% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-84px) scale(.4) rotate(160deg); } }
+@keyframes sk-float-in { from { opacity: 0; transform: translateY(-150px) rotate(-120deg); } }
+@keyframes sk-turn { to { transform: rotate(1turn); } }
+@keyframes sk-rain { to { transform: translate(-14px, 290px); } }
+@keyframes sk-rain-kept { 0% { transform: none; } 26%, 100% { transform: translate(-4px, 78px); } 26% { opacity: .65; } 27%, 100% { opacity: 0; } }
+@keyframes sk-gutter { from { transform: skewX(-7deg) scaleY(.92); } to { transform: skewX(8deg) scaleY(1.06); } }
+@keyframes sk-snow { to { transform: translate(18px, 280px); } }
+
+@media (max-height: 640px) {
+  .sk-stage { height: 212px; }
+  .sk.is-pick .sk-stage { height: 176px; }
+  .sk.is-pick .sk-pair { zoom: .82; }
+  .sg-choice { min-height: 62px; padding-block: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk, .sk *, .sk-flame, .sk-flame * { animation: none !important; transition: none !important; }
+  .sk-snow, .sk-rain { display: none; }
+  .sg-choices *, .sg-choice, .sg-track * { animation: none !important; transition: none !important; }
+}

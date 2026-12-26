@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { canRunTimer, readChoice, seatStatus } from "./seats";
+import { cleanUsername, usernameProblem } from "./api";
+import { canRunTimer, choiceOf, ownPhase, readChoice, seatStatus } from "./seats";
 import { newerTimer, roomClock, type RoomTimer } from "./timer";
 import { inviteCodeFrom, roomProblem, type RoomMember } from "./types";
 
@@ -46,6 +47,28 @@ describe("seats", () => {
     expect(seatStatus("away", running)).toBe("away");
     expect(seatStatus(undefined, running)).toBe("offline");
   });
+  it("puts their own timer before the room's, and before a lost connection", () => {
+    const own = { phase: "focus" as const, until: new Date(min(30)).toISOString() };
+    expect(ownPhase(own, min(29))).toBe("focus");
+    expect(ownPhase(own, min(30))).toBeNull();
+    expect(ownPhase(undefined, min(1))).toBeNull();
+    expect(seatStatus(undefined, running, "focus")).toBe("focus");
+    expect(seatStatus("auto", roomClock(timer, min(26)), "focus")).toBe("focus");
+    expect(seatStatus("away", running, "focus")).toBe("away");
+  });
+  it("has no room timer to wait for in a common room", () => {
+    const idle = roomClock({ ...timer, startedAt: null }, min(1));
+    expect(seatStatus("auto", idle, null, true)).toBe("here");
+    expect(seatStatus("auto", idle, "break", true)).toBe("break");
+    expect(seatStatus(undefined, idle, null, true)).toBe("offline");
+  });
+  it("keeps a locked phone with the room until its round is over", () => {
+    const quiet = { id: "a", hereUntil: new Date(min(25)).toISOString() };
+    expect(choiceOf(quiet, new Map(), min(24))).toBe("auto");
+    expect(choiceOf(quiet, new Map(), min(25))).toBeUndefined();
+    expect(choiceOf(quiet, new Map([["a", "away" as const]]), min(24))).toBe("away");
+    expect(choiceOf({ id: "a", hereUntil: null }, new Map(), min(1))).toBeUndefined();
+  });
   it("reads only the statuses it knows", () => {
     expect(readChoice("away")).toBe("away");
     expect(readChoice({ nested: true })).toBe("auto");
@@ -54,6 +77,7 @@ describe("seats", () => {
     const member = (id: string) => ({ id }) as RoomMember;
     expect(canRunTimer({ ownerId: "host", members: [member("host"), member("me")] }, "me")).toBe(false);
     expect(canRunTimer({ ownerId: "host", members: [member("me")] }, "me")).toBe(true);
+    expect(canRunTimer({ ownerId: "host", members: [{ ...member("host"), quiet: true }, member("me")] }, "me")).toBe(true);
     expect(canRunTimer({ ownerId: "me", members: [member("me")] }, "me")).toBe(true);
   });
 });
@@ -70,5 +94,13 @@ describe("room settings", () => {
   it("finds the code in a link", () => {
     expect(inviteCodeFrom(" ABC123 ")).toBe("abc123");
     expect(inviteCodeFrom("https://x.test/rooms?invite=abc123&a=1")).toBe("abc123");
+  });
+});
+
+describe("usernames", () => {
+  it("takes one as people paste it", () => {
+    expect(cleanUsername(" @Maya4821 ")).toBe("maya4821");
+    expect(usernameProblem(cleanUsername("@maya4821"))).toBeNull();
+    expect(usernameProblem("a b")).toMatch(/3 to 24/);
   });
 });

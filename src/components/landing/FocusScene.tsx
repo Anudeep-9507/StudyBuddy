@@ -5,6 +5,7 @@ import { StreakFlame } from "@/components/shell/StreakFlame";
 import { Button, Icon } from "@/components/ui";
 import { cx } from "@/lib/cx";
 import { playFinish, playHello, playStop } from "@/lib/tour/sounds";
+import { STREAK_DAY_MINUTES } from "@/lib/study-loop/streak";
 import { cueBuddy } from "./guide-bus";
 
 const SLOTS = [
@@ -29,16 +30,19 @@ export function FocusScene() {
   const slot = SLOTS[Math.min(done, SLOTS.length - 1)];
   const logged = Math.round(SLOTS.slice(0, done).reduce((n, s) => n + s.minutes, 0) + (running ? slot.minutes * progress : 0));
 
+  /** 30 minutes of study light the flame, as in the app. */
+  const lit = logged >= STREAK_DAY_MINUTES;
+
   const end = useEffectEvent(() => {
     setRunning(false);
     setProgress(0);
     setDone(done + 1);
     if (done + 1 === SLOTS.length) {
       playFinish();
-      cueBuddy({ stop: "focus", hint: null, say: "Goal met. Your flame is lit!", mood: "celebrate", strict: false });
+      cueBuddy({ stop: "focus", hint: null, say: "Goal met. What a day!", mood: "celebrate", strict: false });
     } else {
       playStop(done + 2);
-      cueBuddy({ stop: "focus", hint: `Next up: ${SLOTS[done + 1].topic}. Press *Start*.`, say: `${slot.minutes} minutes, logged!`, mood: "cheer", strict: false });
+      cueBuddy({ stop: "focus", hint: `Next up: ${SLOTS[done + 1].topic}. Press *Start*.`, say: done === 0 ? "30 minutes and more. Your flame is lit!" : `${slot.minutes} minutes, logged!`, mood: "cheer", strict: false });
     }
   });
   useEffect(() => {
@@ -120,9 +124,9 @@ export function FocusScene() {
           <p>
             <strong>{logged}</strong> of {TOTAL} min today
           </p>
-          <p className={cx("ld-flame", finished && "is-lit")}>
+          <p className={cx("ld-flame", lit && "is-lit")}>
             <StreakFlame />
-            {finished ? "1 day streak" : "0 day streak"}
+            {lit ? "1 day" : "0 days"}
           </p>
           <div className="ld-cover" aria-hidden="true">
             <i style={{ transform: `scaleX(${logged / TOTAL})`, transition: running ? "none" : undefined }} />

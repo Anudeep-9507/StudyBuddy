@@ -1,0 +1,47 @@
+/** What Buddy says when his head copter gives out mid-flight, and while he tinkers with it (see BuddyRoamer). */
+export const COPTER_LINES = {
+  sputter: ["Uh oh.", "That\u2019s\u2026 not a good noise.", "Wait, wait, wait!", "Why is it smoking?", "Come on, little copter\u2026"],
+  falling: ["Nooooo!", "Whoaaa!", "Not agaaain!"],
+  crash: ["Oof!", "Ow, ow, ow.", "My spine! I mean, my binding.", "That\u2019s going to leave a crease."],
+  daze: ["Where am I?", "Why are there stars? It\u2019s daytime.", "Everything\u2019s spinning\u2026", "Note to self: floors are hard."],
+  seek: ["Where\u2019s my copter?", "Copter? Copter?!", "Oh no. Oh no no no.", "Is that\u2026 my copter?"],
+  cry: [
+    "Waaah! My copter!",
+    "Why does this always happen to me?",
+    "*sniff* It was a good copter.",
+    "It was only a year old!",
+    "My pages are all bent now\u2026",
+  ],
+  sniffle: ["*sniff* Okay. I\u2019m okay.", "Deep breath, Buddy.", "Nobody saw that. Right?", "Crying won\u2019t fix it. Screwdriver will."],
+  repair: ["Screwdriver time.", "Lefty loosey\u2026 no, righty tighty.", "Hold still, little screw.", "Who needs a mechanic? Not me."],
+  repairing: ["Almost\u2026 almost\u2026", "One more turn.", "Click. That\u2019s the good sound."],
+  test: ["Test spin\u2026", "Moment of truth\u2026", "Please work, please work\u2026"],
+  fixed: ["Good as new! Mostly.", "Fixed it! Up we go.", "Ta-da! Engineering!", "Second time lucky."],
+  /* The blades jam and he goes round instead. */
+  whirl: ["Wrong bit is spinning!", "The copter\u2019s still. Why am I turning?", "Stop the ride, please!"],
+  whirling: ["Round and round and rooound!", "I can see my own spine!", "Wheee\u2026 no, not wheee!"],
+  dizzy: ["Why are there three floors?", "I\u2019ve lost my page. And my lunch.", "Is the room still turning?"],
+  unjam: ["A bookmark in the rotor. Of course.", "Found it. Jammed solid.", "One bent blade, coming right up."],
+  /* It works itself loose. */
+  wobble: ["Why is it wobbling?", "Left. Right. Left. Oh dear.", "I knew I forgot a screw.", "Steady\u2026 steady\u2026"],
+  chute: ["Emergency page!", "Good thing I\u2019m made of paper.", "Page 42: how to parachute."],
+  landed: ["Perfect landing.", "Soft as a bookmark.", "Not a crease on me."],
+  bonk: ["Now, where did the copter\u2026", "Is it raining copters?", "What\u2019s that whistling sound?"],
+  bonked: ["Ow. Found it.", "Right on the bookmark.", "At least it came back."],
+  diving: ["Wrong way! Wrong way!", "Why is the floor up there?", "Up! I said up!"],
+  stuck: ["Mmmf! A little help?", "I\u2019m reading the floor.", "Everything\u2019s upside down!"],
+  cranking: ["Spin, spin, spin!", "Come on, by hand then!", "Not today, gravity!"],
+  caught: ["Got it! Phew.", "Ha! Still flying.", "Nobody panic. I panicked."],
+  /* A springy landing. */
+  bounce: ["Boing!", "Boing! Boing! Oof.", "I\u2019m a bouncy book?"],
+  bounced: ["Again! Wait, no.", "Hehe. That was almost fun.", "Good spine, that."],
+  tinker: [
+    "Hmm, this blade\u2019s a bit wobbly.",
+    "Just tightening a screw.",
+    "Regular copter maintenance. Very important.",
+    "Spin test\u2026 looks fine.",
+    "One day I\u2019ll get a jet pack.",
+    "Did I put this on backwards?",
+    "Needs oil. Or a hug.",
+  ],
+};

@@ -366,3 +366,423 @@
 .bd-roamer .bd-bubble.is-thought .bd-bubble-tail { width: 9px; height: 9px; margin-left: -4px; border: 1px solid var(--border); border-radius: 50%; background: inherit; transform: none; bottom: -14px !important; top: auto !important; }
 .bd-roamer .bd-bubble.is-thought .bd-bubble-tail::after { content: ""; position: absolute; left: 4px; top: 11px; width: 5px; height: 5px; border: 1px solid var(--border); border-radius: 50%; background: inherit; }
 .bd-roamer.is-small .bd-bubble.is-thought { border-radius: 16px; }
+
+/* Copter trouble (BuddyRoamer): sputter mid-air, the copter flies off as he falls, a hard landing, a cry, a repair */
+.bd-copter-smoke circle { fill: var(--ink-muted); opacity: .5; }
+.bd-anim .bd-copter.is-sputtering .bd-copter-blades { animation: bd-rotor-cough 1.8s linear both; }
+.bd-anim .bd-copter-smoke circle { animation: bd-smoke .9s ease-out .3s both; transform-box: fill-box; transform-origin: center; }
+.bd-anim .bd-copter-smoke circle:nth-child(2) { animation-delay: .9s; }
+.bd-anim.bd-act-sputter .bd-float { animation: bd-sputter 1.8s linear both; transform-box: view-box; transform-origin: 64px 30px; }
+.bd-anim.bd-act-sputter .bd-shadow { opacity: 0; }
+.bd-anim .bd-copter.is-broken { animation: bd-copter-off .9s ease-in both; transform-box: view-box; transform-origin: 66px 20px; }
+.bd-anim .bd-copter.is-broken .bd-copter-blades { animation: none; }
+.bd-anim.bd-act-fall .bd-float { animation: bd-flail .5s ease-in-out infinite; transform-box: view-box; transform-origin: 64px 60px; }
+.bd-anim.bd-act-fall .bd-shadow { opacity: 0; }
+.bd-anim.bd-act-fall .bd-foot-l { animation: bd-step .25s ease-in-out infinite; }
+.bd-anim.bd-act-fall .bd-foot-r { animation: bd-step .25s ease-in-out .12s infinite; }
+.bd-anim.bd-act-crash .bd-float, .bd-anim.bd-act-crash .bd-feet { animation: bd-crash 1.4s ease-out; }
+.bd-dizzy-star { fill: var(--buddy-spark); stroke: var(--buddy-face); stroke-width: .8; stroke-linejoin: round; }
+.bd-anim .bd-dizzy { animation: bd-spin 1.1s linear infinite; transform-box: view-box; transform-origin: 66px 26px; }
+.bd-anim.bd-act-cry .bd-float { animation: bd-sob .5s ease-in-out infinite; transform-box: view-box; transform-origin: 64px 110px; }
+.bd-anim .bd-sob { animation: bd-tear .8s ease-in infinite; }
+.bd-anim .bd-sob-r { animation-delay: .4s; }
+.bd-wrench-body { fill: none; stroke: var(--buddy-face); stroke-width: 3.4; stroke-linecap: round; }
+.bd-wrench-jaw { fill: var(--buddy-face); }
+.bd-wrench { transform-box: view-box; transform-origin: 96px 104px; }
+.bd-anim .bd-wrench { animation: bd-wrench .5s ease-in-out infinite; }
+.bd-mini-blades { transform-box: view-box; transform-origin: 44px 88.5px; }
+.bd-fix-spark { fill: none; stroke: var(--buddy-spark); stroke-width: 2.4; stroke-linecap: round; opacity: 0; }
+.bd-anim .bd-fix-spark { animation: bd-fix-spark .5s ease-out infinite; }
+.bd-anim .bd-fix-spark:nth-child(2) { animation-delay: .17s; } .bd-anim .bd-fix-spark:nth-child(3) { animation-delay: .34s; }
+/* Mending: wrench turns, sparks fly, then a test spin at the end. Tinkering: no sparks, just fiddling and a spin. */
+.bd-anim.bd-act-repair .bd-mini-blades { animation: bd-rotor .14s linear 2.6s infinite; }
+.bd-anim.bd-act-tinker .bd-mini-blades { animation: bd-rotor .2s linear 2s infinite; }
+.bd-anim.bd-act-tinker .bd-fix-sparks { display: none; }
+.bd-anim.bd-act-tinker .bd-wrench { animation-duration: .8s; }
+.bd-anim.bd-act-repair .bd-float, .bd-anim.bd-act-tinker .bd-float { animation: bd-tinker-lean 3.4s ease-in-out; transform-box: view-box; transform-origin: 64px 110px; }
+.bd-anim.bd-act-repair .bd-mouth, .bd-anim.bd-act-tinker .bd-mouth { animation: bd-until-huff 3.4s linear; }
+.bd-anim.bd-act-repair .bd-mouth-late, .bd-anim.bd-act-tinker .bd-mouth-late { animation: bd-from-huff 3.4s linear; }
+@keyframes bd-rotor-cough { 0%, 8%, 16% { transform: scaleX(1); } 4%, 12% { transform: scaleX(-1); } 22%, 30% { transform: scaleX(.5); } 36% { transform: scaleX(-1); } 40% { transform: scaleX(1); } 44% { transform: scaleX(-1); } 55% { transform: scaleX(.6); } 68% { transform: scaleX(-.3); } 80% { transform: scaleX(.2) rotate(6deg); } 100% { transform: scaleX(.15) rotate(10deg); } }
+@keyframes bd-smoke { from { opacity: 0; transform: scale(.4); } 40% { opacity: .55; } to { opacity: 0; transform: translate(6px, -8px) scale(1.4); } }
+@keyframes bd-sputter { 0% { transform: none; } 10% { transform: translate(-1.5px, 2px) rotate(-4deg); } 18% { transform: translate(1px, 0) rotate(3deg); } 28% { transform: translateY(4px) rotate(-2deg); } 38% { transform: translateY(-1px) rotate(2deg); } 50% { transform: translate(-2px, 3px) rotate(-6deg); } 62% { transform: translate(2px, 1px) rotate(6deg); } 74% { transform: translate(-1px, 5px) rotate(-7deg); } 86%, 100% { transform: translateY(6px) rotate(-10deg) scale(1.03, .97); } }
+@keyframes bd-copter-off { 0% { transform: none; opacity: 1; } 100% { transform: translate(34px, -46px) rotate(140deg); opacity: 0; } }
+@keyframes bd-flail { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
+@keyframes bd-crash { 0% { transform: scale(1.25, .7); } 30% { transform: scale(.92, 1.08); } 55% { transform: scale(1.06, .95); } 100% { transform: none; } }
+@keyframes bd-sob { 0%, 100% { transform: none; } 25% { transform: scale(1.02, .97) translateY(1px); } 50% { transform: rotate(-1.5deg); } 75% { transform: rotate(1.5deg) scale(1.02, .97); } }
+@keyframes bd-wrench { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+@keyframes bd-fix-spark { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-3px); } }
+@keyframes bd-tinker-lean { 0%, 100% { transform: none; } 15%, 75% { transform: rotate(-4deg) translateY(1px); } 85% { transform: rotate(2deg); } }
+
+/* The longer mishap: wreck on the ground, dazed, looking for it, crying, sniffling, screwdriver, test spin */
+.bd-anim .bd-wreck { animation: bd-wreck-in .4s ease-out both; transform-box: view-box; transform-origin: 18px 104px; }
+.bd-wreck .bd-copter-blade { opacity: .9; }
+.bd-anim.bd-act-daze .bd-float { animation: bd-daze 2.2s ease-in-out; transform-box: view-box; transform-origin: 64px 108px; }
+.bd-anim.bd-act-seek .bd-float { animation: bd-seek 2.2s ease-in-out; transform-box: view-box; transform-origin: 64px 108px; }
+.bd-anim.bd-act-seek .bd-eyes { animation: bd-seek-eyes 2.2s ease-in-out; }
+.bd-anim.bd-act-cry .bd-mouth { animation: bd-until-wail 4.2s linear both; }
+.bd-anim.bd-act-cry .bd-mouth-late { animation: bd-cry-wail 4.2s linear both; }
+.bd-anim.bd-act-cry .bd-sob { animation-delay: 1.2s; }
+.bd-anim.bd-act-cry .bd-sob-r { animation-delay: 1.6s; }
+.bd-anim.bd-act-cry .bd-float { animation: bd-wobble-sob 4.2s ease-in-out; transform-box: view-box; transform-origin: 64px 110px; }
+.bd-anim.bd-act-sniffle .bd-float { animation: bd-sigh 2s ease-in-out; transform-box: view-box; transform-origin: 64px 110px; }
+.bd-driver-shaft { fill: none; stroke: #9aa7b8; stroke-width: 2.4; stroke-linecap: round; }
+.bd-driver-tip { fill: none; stroke: #5b6675; stroke-width: 2.6; stroke-linecap: round; }
+.bd-driver-handle-edge { fill: none; stroke: var(--buddy-face); stroke-width: 9.4; stroke-linecap: round; }
+.bd-driver-handle { fill: none; stroke: #f2a93b; stroke-width: 7; stroke-linecap: round; }
+.bd-driver-grip { fill: none; stroke: color-mix(in srgb, var(--buddy-face) 55%, transparent); stroke-width: 1.2; stroke-linecap: round; }
+.bd-screwdriver, .bd-screwdriver-push { transform-box: view-box; transform-origin: 47px 90.5px; }
+.bd-anim .bd-screwdriver-push { animation: bd-screw-push .7s ease-in-out infinite; }
+.bd-anim .bd-driver-grip { animation: bd-screw-twist .35s steps(2) infinite; }
+.bd-anim .bd-hands-screw .bd-hand-r { animation: bd-screw-turn .7s ease-in-out infinite; }
+.bd-anim .bd-fix-sparks.is-screw .bd-fix-spark { animation-duration: .7s; }
+.bd-anim.bd-act-repair .bd-float { animation: bd-tinker-lean 5.6s ease-in-out; transform-box: view-box; transform-origin: 64px 110px; }
+.bd-anim.bd-act-repair .bd-mouth { animation: bd-until-late 5.6s linear; }
+.bd-anim.bd-act-repair .bd-mouth-late { animation: bd-from-late 5.6s linear both; }
+.bd-anim.bd-act-repair .bd-mini-blades { animation: bd-rotor .14s linear 4.6s infinite; }
+.bd-raised-blades { transform-box: view-box; transform-origin: 106px 28.5px; }
+.bd-anim .bd-raised-blades { animation: bd-rotor .3s linear infinite; }
+.bd-anim.bd-act-test .bd-float { animation: bd-proud 1.8s ease-in-out; transform-box: view-box; transform-origin: 64px 110px; }
+@keyframes bd-wreck-in { from { opacity: 0; transform: translate(10px, -14px) rotate(-60deg); } to { opacity: 1; transform: none; } }
+@keyframes bd-daze { 0%, 100% { transform: none; } 15% { transform: rotate(-5deg); } 30% { transform: rotate(4deg); } 45% { transform: rotate(-3deg); } 60% { transform: rotate(2deg); } 80% { transform: rotate(-1deg); } }
+@keyframes bd-seek { 0%, 100% { transform: none; } 25% { transform: rotate(-4deg) translateX(-1px); } 55% { transform: rotate(4deg) translateX(1px); } 80% { transform: rotate(-6deg) translateY(1px); } }
+@keyframes bd-seek-eyes { 0%, 100% { transform: none; } 25% { transform: translateX(-2.5px); } 55% { transform: translateX(2.5px); } 80% { transform: translate(-3px, 2px); } }
+@keyframes bd-until-wail { 0%, 30% { opacity: 1; } 30.1%, 100% { opacity: 0; } }
+@keyframes bd-cry-wail { 0%, 30% { opacity: 0; } 30.1%, 100% { opacity: 1; } }
+@keyframes bd-wobble-sob { 0% { transform: none; } 6%, 14%, 22% { transform: translateX(-.6px); } 10%, 18%, 26% { transform: translateX(.6px); } 32% { transform: scale(1.03, .96); } 40%, 56%, 72%, 88% { transform: scale(1.02, .97) translateY(1px) rotate(-1.5deg); } 48%, 64%, 80%, 96% { transform: rotate(1.5deg); } 100% { transform: none; } }
+@keyframes bd-sigh { 0%, 100% { transform: none; } 35% { transform: scale(1.04, 1.06) translateY(-1px); } 60% { transform: scale(.98, .96) translateY(1px); } }
+@keyframes bd-screw-push { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-1.2px, -.4px); } }
+@keyframes bd-screw-twist { to { transform: translateX(1.5px); } }
+@keyframes bd-screw-turn { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-16deg); } }
+@keyframes bd-until-late { 0%, 84% { opacity: 1; } 84.1%, 100% { opacity: 0; } }
+@keyframes bd-from-late { 0%, 84% { opacity: 0; } 84.1%, 100% { opacity: 1; } }
+@keyframes bd-proud { 0%, 100% { transform: none; } 30% { transform: translateY(-3px) scale(1.02); } 60% { transform: rotate(3deg); } }
+
+/* Other copter mishaps (copter-mishaps.ts) */
+.bd-anim.bd-act-wobble .bd-shadow, .bd-anim.bd-act-whirl .bd-shadow, .bd-anim.bd-act-chute .bd-shadow, .bd-anim.bd-act-dive .bd-shadow, .bd-anim.bd-act-crank .bd-shadow { opacity: 0; }
+.bd-anim .bd-copter.is-jammed .bd-copter-blades { animation: none; }
+/* wobble: swings from the copter like a bell, wider each time, and it leans the other way */
+.bd-anim.bd-act-wobble .bd-float, .bd-anim.bd-act-wobble .bd-feet { animation: bd-swing-out 2s ease-in-out both; transform-box: view-box; transform-origin: 66px 18px; }
+.bd-anim.bd-act-wobble .bd-copter { animation: bd-copter-loose 2s ease-in-out both; transform-box: view-box; transform-origin: 66px 45px; }
+@keyframes bd-swing-out { 0% { transform: none; } 14% { transform: rotate(6deg); } 30% { transform: rotate(-11deg); } 46% { transform: rotate(16deg); } 62% { transform: rotate(-21deg); } 82% { transform: rotate(26deg); } 100% { transform: none; } }
+@keyframes bd-copter-loose { 0% { transform: none; } 14% { transform: rotate(-8deg); } 30% { transform: rotate(14deg); } 46% { transform: rotate(-20deg); } 62% { transform: rotate(26deg); } 82% { transform: rotate(-30deg); } 100% { transform: none; } }
+/* whirl: round and round under blades that won't turn, with lines in the air behind him */
+.bd-anim.bd-act-whirl .bd-float, .bd-anim.bd-act-whirl .bd-feet { animation: bd-turn-round .42s infinite; }
+.bd-anim.bd-act-whirl .bd-face { animation: bd-face-round .42s linear infinite; }
+.bd-whirl-lines path { fill: none; stroke: var(--buddy-shade); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 34 90; opacity: .7; }
+.bd-anim .bd-whirl-lines path { animation: bd-whirl-line .42s linear infinite; }
+.bd-anim .bd-whirl-lines path:nth-child(2) { animation-delay: -.2s; }
+@keyframes bd-whirl-line { from { stroke-dashoffset: 124; } to { stroke-dashoffset: 0; } }
+/* chute: a page pops open over him, and he swings under it as he drifts (in step with sideways() in copter-mishaps.ts) */
+.bd-chute-cloth { fill: var(--buddy-page); stroke: var(--buddy-shade); stroke-width: 2.6; stroke-linejoin: round; }
+.bd-chute-line { fill: none; stroke: var(--buddy-shade); stroke-width: 2; stroke-linecap: round; opacity: .45; }
+.bd-chute-string { fill: none; stroke: var(--buddy-shade); stroke-width: 1.8; }
+.bd-chute { transform-box: view-box; transform-origin: 66px 50px; }
+.bd-anim .bd-chute { animation: bd-chute-open .45s cubic-bezier(.2, 1.7, .4, 1) both; }
+.bd-anim.bd-act-chute .bd-float, .bd-anim.bd-act-chute .bd-feet { animation: bd-chute-swing 1.6s ease-in-out infinite; transform-box: view-box; transform-origin: 66px -50px; }
+@keyframes bd-chute-open { from { opacity: 0; transform: scale(.2, .3); } to { opacity: 1; transform: none; } }
+@keyframes bd-chute-swing { 0%, 50%, 100% { transform: none; } 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
+/* bonk: the copter drops onto his head, squashes him, and sits there crooked */
+.bd-anim.bd-act-bonk .bd-copter { animation: bd-copter-drop 1.9s linear both; transform-box: view-box; transform-origin: 66px 45px; }
+.bd-anim.bd-act-bonk .bd-copter-blades { animation: none; }
+.bd-anim.bd-act-bonk .bd-body { animation: bd-bonked 1.9s linear; transform-box: view-box; transform-origin: 64px 110px; }
+.bd-anim.bd-act-bonk .bd-mouth { animation: bd-until-bonk 1.9s linear; }
+.bd-anim.bd-act-bonk .bd-mouth-late { animation: bd-from-bonk 1.9s linear both; }
+@keyframes bd-copter-drop { 0%, 14% { opacity: 0; transform: translateY(-90px) rotate(-150deg); } 20% { opacity: 1; } 40% { opacity: 1; transform: translateY(6px) rotate(8deg); } 50% { transform: translateY(-9px) rotate(-14deg); } 60%, 100% { opacity: 1; transform: rotate(-24deg); } }
+@keyframes bd-bonked { 0%, 39% { transform: none; } 43% { transform: scale(1.12, .84); } 54% { transform: scale(.97, 1.05); } 64%, 100% { transform: none; } }
+@keyframes bd-until-bonk { 0%, 41% { opacity: 1; } 41.1%, 100% { opacity: 0; } }
+@keyframes bd-from-bonk { 0%, 41% { opacity: 0; } 41.1%, 100% { opacity: 1; } }
+/* bounce: squash and boing, three times, each one smaller */
+.bd-anim.bd-act-bounce .bd-float, .bd-anim.bd-act-bounce .bd-feet { animation: bd-boing 2.2s linear; transform-box: view-box; transform-origin: 64px 110px; }
+.bd-anim.bd-act-bounce .bd-shadow { animation: bd-boing-shadow 2.2s linear; }
+.bd-anim.bd-act-bounce .bd-mouth { animation: bd-until-late 2.2s linear; }
+.bd-anim.bd-act-bounce .bd-mouth-late { animation: bd-from-late 2.2s linear both; }
+@keyframes bd-boing { 0% { transform: scale(1.32, .62); animation-timing-function: ease-out; } 20% { transform: translateY(-58px) rotate(-9deg) scale(.93, 1.08); animation-timing-function: ease-in; } 40% { transform: scale(1.22, .74); animation-timing-function: ease-out; } 54% { transform: translateY(-30px) rotate(7deg) scale(.96, 1.05); animation-timing-function: ease-in; } 67% { transform: scale(1.13, .85); animation-timing-function: ease-out; } 76% { transform: translateY(-11px); animation-timing-function: ease-in; } 85% { transform: scale(1.06, .94); } 93%, 100% { transform: none; } }
+@keyframes bd-boing-shadow { 0%, 40%, 67%, 85%, 100% { transform: none; } 20% { transform: scaleX(.5); } 54% { transform: scaleX(.7); } 76% { transform: scaleX(.88); } }
+/* dive and stuck: tipped onto his head, then standing on it with his feet kicking until he pops up */
+.bd-anim.bd-act-dive .bd-float, .bd-anim.bd-act-dive .bd-feet { animation: bd-tip-over .35s ease-in both, bd-headfirst .3s ease-in-out .35s infinite; transform-box: view-box; transform-origin: 64px 68px; }
+.bd-anim.bd-act-stuck .bd-float, .bd-anim.bd-act-stuck .bd-feet { animation: bd-stuck 3.4s ease-in-out; transform-box: view-box; transform-origin: 64px 68px; }
+.bd-anim.bd-act-dive .bd-foot-l, .bd-anim.bd-act-stuck .bd-foot-l { animation: bd-step .25s ease-in-out infinite; }
+.bd-anim.bd-act-dive .bd-foot-r, .bd-anim.bd-act-stuck .bd-foot-r { animation: bd-step .25s ease-in-out .12s infinite; }
+.bd-anim.bd-act-stuck .bd-mouth { animation: bd-until-pop 3.4s linear; }
+.bd-anim.bd-act-stuck .bd-mouth-late { animation: bd-from-pop 3.4s linear both; }
+@keyframes bd-tip-over { from { transform: none; } to { transform: rotate(180deg); } }
+@keyframes bd-headfirst { 0%, 100% { transform: rotate(174deg); } 50% { transform: rotate(186deg); } }
+@keyframes bd-stuck { 0% { transform: rotate(180deg) scale(1.2, .75); } 6% { transform: rotate(180deg) scale(.95, 1.04); } 12% { transform: rotate(180deg); } 20% { transform: rotate(172deg); } 28% { transform: rotate(188deg); } 36% { transform: rotate(171deg); } 44% { transform: rotate(189deg); } 52% { transform: rotate(180deg); } 62% { transform: rotate(180deg) translateY(-7px) scale(1.12, .84); animation-timing-function: ease-out; } 74% { transform: translateY(-42px) rotate(290deg); animation-timing-function: ease-in; } 85% { transform: translateY(0) rotate(360deg); } 89% { transform: translateY(7px) rotate(360deg) scale(1.14, .84); } 95%, 100% { transform: rotate(360deg); } }
+@keyframes bd-until-pop { 0%, 62% { opacity: 1; } 62.1%, 100% { opacity: 0; } }
+@keyframes bd-from-pop { 0%, 62% { opacity: 0; } 62.1%, 100% { opacity: 1; } }
+/* crank: one hand bats the blades round, a jerk at a time */
+.bd-anim.bd-act-crank .bd-float, .bd-anim.bd-act-crank .bd-feet { animation: bd-headshake .36s ease-in-out infinite; transform-box: view-box; transform-origin: 66px 18px; }
+.bd-anim .bd-hands-crank .bd-hand-r { animation: bd-crank .24s ease-in-out infinite; }
+.bd-anim.bd-act-crank .bd-copter.is-jammed .bd-copter-blades { animation: bd-rotor .24s ease-in-out infinite; }
+@keyframes bd-headshake { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+@keyframes bd-crank { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-40px, 3px); } }
+
+/* plant: he lifts a flagpole and drives it into the ground, and the cloth keeps flying */
+.bd-pole-edge { fill: none; stroke: var(--buddy-face); stroke-width: 6; stroke-linecap: round; }
+.bd-pole { fill: none; stroke: #c98a4b; stroke-width: 3.4; stroke-linecap: round; }
+.bd-pole-top { fill: var(--buddy-spark); stroke: var(--buddy-face); stroke-width: 1.4; }
+.bd-cloth-edge { fill: var(--streak); stroke: var(--buddy-face); stroke-width: 1.6; stroke-linejoin: round; }
+.bd-cloth-text { fill: var(--on-streak); font-family: var(--font-sans); font-weight: 800; letter-spacing: -.5px; }
+.bd-cloth { transform-box: view-box; transform-origin: 10px 31px; }
+.bd-anim .bd-hands-flag { animation: bd-plant-pole .95s cubic-bezier(.3, 0, .3, 1) both; }
+.bd-anim .bd-cloth { animation: bd-fly-cloth 1.5s ease-in-out infinite; }
+.bd-anim.bd-act-plant .bd-float { animation: bd-plant .95s ease-out, bd-stand-proud 2.8s ease-in-out .95s infinite; transform-box: view-box; transform-origin: 64px 110px; }
+@keyframes bd-plant-pole { 0% { opacity: 0; transform: translateY(-8px); } 18% { opacity: 1; } 38% { transform: translateY(-40px); } 48% { transform: translateY(5px); } 60% { transform: translateY(-3px); } 72%, 100% { transform: none; } }
+@keyframes bd-plant { 0% { transform: none; } 38% { transform: translateY(-9px) scale(.96, 1.07); } 50% { transform: scale(1.1, .86); } 68% { transform: scale(.98, 1.03); } 100% { transform: none; } }
+@keyframes bd-stand-proud { 0%, 100% { transform: none; } 50% { transform: scale(1.015, 1.03); } }
+@keyframes bd-fly-cloth { 0%, 100% { transform: skewY(-3deg); } 50% { transform: skewY(5deg) scaleX(.95); } }
+/* hoist: a crouch, a jump, and the cup stays up while he bounces on his toes */
+.bd-cup-gold { fill: #f8c146; stroke: var(--buddy-face); stroke-width: 1.8; stroke-linejoin: round; }
+.bd-cup-ear { fill: none; stroke: #d99a22; stroke-width: 3.6; stroke-linecap: round; }
+.bd-cup-shine { fill: none; stroke: #fff3cf; stroke-width: 2.6; stroke-linecap: round; }
+.bd-cup-star { fill: #fffdf6; }
+.bd-anim .bd-hands-trophy { animation: bd-cup-up .9s cubic-bezier(.3, 0, .3, 1) both; }
+.bd-anim .bd-cup-glints .bd-fix-spark { animation: bd-twinkle 1s ease-in-out infinite; }
+.bd-anim .bd-cup-glints .bd-fix-spark:nth-child(2) { animation-delay: -.5s; }
+.bd-anim.bd-act-hoist .bd-float { animation: bd-hoist .9s ease-out, bd-bounce .7s ease-in-out .9s infinite; transform-box: view-box; transform-origin: 64px 110px; }
+.bd-anim.bd-act-hoist .bd-shadow { animation: bd-shadow-jump .9s ease-out; }
+@keyframes bd-cup-up { 0%, 22% { opacity: 0; transform: translateY(52px); } 34% { opacity: 1; } 55% { transform: translateY(-9px); } 75%, 100% { opacity: 1; transform: none; } }
+@keyframes bd-hoist { 0% { transform: none; } 24% { transform: scale(1.12, .8); } 52% { transform: translateY(-26px) scale(.94, 1.1); } 76% { transform: scale(1.1, .86); } 100% { transform: none; } }
+@keyframes bd-bounce { 0%, 100% { transform: scale(1.02, .97); } 50% { transform: translateY(-5px) rotate(1.5deg); } }
+@keyframes bd-shadow-jump { 52% { transform: scale(.7); opacity: .5; } }
+
+/* snap: he brings the camera up, holds still, leans into the click at 1.3s (SNAP_MS in Buddy.tsx), and lowers it a little */
+.bd-camera-body { fill: #f6efe2; stroke: var(--buddy-face); stroke-width: 1.8; stroke-linejoin: round; }
+.bd-camera-band { fill: #c98a4b; }
+.bd-camera-ring { fill: #fffdf6; stroke: var(--buddy-face); stroke-width: 1.8; }
+.bd-camera-lens { fill: var(--buddy-face); }
+.bd-camera-shine { fill: #ffffff; opacity: .9; }
+.bd-camera-bulb { fill: var(--buddy-spark); stroke: var(--buddy-face); stroke-width: 1.4; }
+.bd-camera-button { fill: #d8574b; stroke: var(--buddy-face); stroke-width: 1.2; }
+.bd-flash-ray { fill: none; stroke: var(--buddy-spark); stroke-width: 3.4; stroke-linecap: round; opacity: 0; }
+.bd-anim .bd-hands-camera { animation: bd-camera-up .5s cubic-bezier(.3, 1.5, .5, 1) both; }
+.bd-anim .bd-hands-camera .bd-camera-button { animation: bd-press .22s 1.2s ease-in-out; }
+.bd-anim .bd-hands-camera .bd-flash-ray { animation: bd-flash .5s 1.3s ease-out; }
+.bd-anim.bd-act-snap .bd-float { animation: bd-snap 1.9s ease-in-out both; transform-box: view-box; transform-origin: 64px 110px; }
+@keyframes bd-camera-up { from { opacity: 0; transform: translateY(34px) rotate(8deg); } }
+@keyframes bd-press { 50% { transform: translateY(2.5px); } }
+@keyframes bd-flash { 0% { opacity: 1; } 100% { opacity: 0; transform: scale(1.12); } }
+@keyframes bd-snap { 0% { transform: none; } 26% { transform: rotate(-3deg); } 58% { transform: rotate(3deg) scale(1.01, .98); } 68% { transform: rotate(3deg) scale(1.05, .94); } 80%, 100% { transform: none; } }
+/* jot: ticking off lines on his notepad, one after the other, then looking them over */
+.bd-pad { fill: #fffdf6; stroke: var(--buddy-face); stroke-width: 1.8; }
+.bd-pad-top { fill: var(--streak); stroke: var(--buddy-face); stroke-width: 1.8; stroke-linejoin: round; }
+.bd-pad-line { fill: none; stroke: #b9c6d8; stroke-width: 2.6; stroke-linecap: round; }
+.bd-pad-tick { fill: none; stroke: #17784e; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
+.bd-pencil-edge { fill: none; stroke: var(--buddy-face); stroke-width: 7; stroke-linecap: round; }
+.bd-pencil { fill: none; stroke: var(--buddy-spark); stroke-width: 4.4; stroke-linecap: round; }
+.bd-pencil-tip { fill: none; stroke: var(--buddy-face); stroke-width: 2.6; stroke-linecap: round; }
+.bd-anim .bd-pad-tick { animation: bd-tick-off 6s linear infinite; }
+.bd-anim .bd-pad-tick:nth-of-type(4) { animation-name: bd-tick-off-2; }
+.bd-anim .bd-pad-tick:nth-of-type(5) { animation-name: bd-tick-off-3; }
+.bd-anim .bd-jotting { animation: bd-jot 6s ease-in-out infinite; }
+.bd-anim.bd-act-jot .bd-float { animation: bd-jot-body 6s ease-in-out infinite; transform-box: view-box; transform-origin: 64px 110px; }
+@keyframes bd-tick-off { 0%, 8% { stroke-dashoffset: 1; opacity: 0; } 8.1% { opacity: 1; } 15%, 94% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes bd-tick-off-2 { 0%, 26% { stroke-dashoffset: 1; opacity: 0; } 26.1% { opacity: 1; } 33%, 94% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes bd-tick-off-3 { 0%, 44% { stroke-dashoffset: 1; opacity: 0; } 44.1% { opacity: 1; } 51%, 94% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+/* The pencil's point goes down the pad's left edge, from tick to tick, and rests in between. */
+@keyframes bd-jot { 0%, 4% { transform: none; } 8% { transform: translate(-30px, 1px); } 11% { transform: translate(-28px, 3px); } 15% { transform: translate(-24px, -1px); } 21% { transform: translate(-14px, 2px); } 26% { transform: translate(-29px, 9px); } 29% { transform: translate(-27px, 11px); } 33% { transform: translate(-23px, 7px); } 39% { transform: translate(-13px, 8px); } 44% { transform: translate(-28px, 17px); } 47% { transform: translate(-26px, 19px); } 51% { transform: translate(-22px, 15px); } 62%, 100% { transform: none; } }
+@keyframes bd-jot-body { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(-3deg) translateY(1px); } 66% { transform: rotate(1.5deg) scale(1.01, 1.03); } 80% { transform: rotate(1.5deg); } }
+
+/* torch: he shows it, swings back, and brings it down on the flame beside him at 1.15s (TORCH_MS in Buddy.tsx) */
+.bd-torch-edge { fill: none; stroke: var(--buddy-face); stroke-width: 9; stroke-linecap: round; }
+.bd-torch-wood { fill: none; stroke: #c98a4b; stroke-width: 6; stroke-linecap: round; }
+.bd-torch-wrap { fill: none; stroke: #8a5a2c; stroke-width: 7; stroke-linecap: round; }
+.bd-torch-outer { fill: var(--streak); }
+.bd-torch-inner { fill: var(--buddy-spark); }
+.bd-torch { transform-box: view-box; transform-origin: 113px 84px; }
+.bd-torch-fire { transform-box: view-box; transform-origin: 125px 44px; }
+.bd-anim .bd-torch { animation: bd-torch 1.5s cubic-bezier(.4, 0, .3, 1) both; }
+.bd-anim .bd-torch-fire { animation: bd-torch-fire .32s ease-in-out infinite alternate; }
+.bd-anim.bd-act-torch .bd-float { animation: bd-torch-lean 1.5s cubic-bezier(.4, 0, .3, 1) both; transform-box: view-box; transform-origin: 64px 110px; }
+@keyframes bd-torch { 0% { opacity: 0; transform: translateY(26px) rotate(-10deg); } 16% { opacity: 1; transform: none; } 34% { transform: none; } 58% { transform: rotate(-34deg); } 77%, 90% { transform: rotate(48deg); } 100% { transform: rotate(40deg); } }
+@keyframes bd-torch-fire { from { transform: skewX(-5deg) scale(.96, 1.04); } to { transform: skewX(6deg) scale(1.05, .95); } }
+@keyframes bd-torch-lean { 0%, 34% { transform: none; } 58% { transform: rotate(-6deg) scale(1.02, .97); } 77%, 90% { transform: rotate(7deg) translateX(2px); } 100% { transform: rotate(4deg); } }
+/* umbrella: it comes up, snaps open, and he leans over to keep the rain off his neighbour */
+.bd-umbrella-pole-edge { fill: none; stroke: var(--buddy-face); stroke-width: 8; stroke-linecap: round; }
+.bd-umbrella-pole { fill: none; stroke: #c98a4b; stroke-width: 4.5; stroke-linecap: round; }
+.bd-umbrella-cloth { fill: #d8433a; stroke: var(--buddy-face); stroke-width: 2.6; stroke-linejoin: round; }
+.bd-umbrella-rib { fill: none; stroke: #a52c25; stroke-width: 2.2; stroke-linecap: round; }
+.bd-umbrella-tip { fill: var(--buddy-spark); stroke: var(--buddy-face); stroke-width: 2; }
+.bd-umbrella { transform-box: view-box; transform-origin: 112px 90px; }
+.bd-umbrella-top { transform-box: view-box; transform-origin: 178px -24px; }
+.bd-anim .bd-umbrella { animation: bd-umbrella-up .4s cubic-bezier(.3, 1.3, .5, 1), bd-umbrella-sway 2.4s ease-in-out .9s infinite alternate; }
+.bd-anim .bd-umbrella-top { animation: bd-umbrella-open .42s .36s cubic-bezier(.2, 1.7, .4, 1) backwards; }
+.bd-anim.bd-act-umbrella .bd-float { animation: bd-umbrella-lean .9s ease-out both; transform-box: view-box; transform-origin: 64px 110px; }
+@keyframes bd-umbrella-up { from { opacity: 0; transform: translateY(30px) rotate(-30deg); } }
+@keyframes bd-umbrella-open { from { transform: rotate(22deg) scale(.16, .9); } }
+@keyframes bd-umbrella-sway { from { transform: none; } to { transform: rotate(2.5deg); } }
+@keyframes bd-umbrella-lean { 0% { transform: none; } 40% { transform: scale(1.06, .92); } 62% { transform: rotate(6deg) scale(.97, 1.05); } 100% { transform: rotate(3deg); } }
+/* cape: it swishes out, he crouches and jumps, then hovers there with it flapping behind him */
+.bd-cape-cloth { fill: #d8433a; stroke: var(--buddy-face); stroke-width: 2.4; stroke-linejoin: round; }
+.bd-cape-fold { fill: none; stroke: #a52c25; stroke-width: 2.4; stroke-linecap: round; }
+.bd-cape-clasp { fill: var(--buddy-spark); stroke: var(--buddy-face); stroke-width: 1.6; stroke-linejoin: round; }
+.bd-cape { transform-box: view-box; transform-origin: 68px 48px; }
+.bd-cape-clasp { transform-box: fill-box; transform-origin: center; }
+.bd-anim .bd-cape { animation: bd-cape-out .5s cubic-bezier(.2, 1.3, .4, 1), bd-cape-flap 1.1s ease-in-out .5s infinite alternate; }
+.bd-anim .bd-cape-clasp { animation: bd-cape-clasp .4s .25s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+.bd-anim.bd-act-cape .bd-float { animation: bd-cape-up 1.1s ease-in-out both, bd-cape-hover 2.2s ease-in-out 1.1s infinite; transform-box: view-box; transform-origin: 64px 110px; }
+.bd-anim.bd-act-cape .bd-feet { animation: bd-cape-feet 1.1s ease-in-out both, bd-cape-hover 2.2s ease-in-out 1.18s infinite; transform-box: view-box; }
+.bd-anim.bd-act-cape .bd-shadow { animation: bd-cape-shadow 1.1s ease-in-out both; transform-box: fill-box; transform-origin: center; }
+@keyframes bd-cape-out { from { transform: scale(.4, .1); } }
+@keyframes bd-cape-flap { from { transform: none; } to { transform: skewX(5deg) scale(1.05, .95); } }
+@keyframes bd-cape-clasp { from { opacity: 0; transform: scale(.2) rotate(-90deg); } }
+@keyframes bd-cape-up { 0%, 18% { transform: none; } 38% { transform: scale(1.12, .82); } 68% { transform: translateY(-20px) scale(.95, 1.08); } 100% { transform: translateY(-11px); } }
+@keyframes bd-cape-feet { 0%, 38% { transform: none; } 68% { transform: translateY(-14px); } 100% { transform: translateY(-11px); } }
+@keyframes bd-cape-hover { 0%, 100% { transform: translateY(-11px); } 50% { transform: translateY(-15px) rotate(1.5deg); } }
+@keyframes bd-cape-shadow { 0%, 38% { transform: none; } 68% { transform: scale(.62); } 100% { transform: scale(.76); } }
+/* climb: a crouch, a jump up to the next step, and he digs his stick in. Where to is up to whoever shows him. */
+.bd-staff-flag { fill: var(--streak); stroke: var(--buddy-face); stroke-width: 1.6; stroke-linejoin: round; }
+.bd-staff { transform-box: view-box; transform-origin: 117px 74px; }
+.bd-anim .bd-staff { animation: bd-staff 1s ease-in-out both; }
+.bd-anim.bd-act-climb .bd-float { animation: bd-climb 1s ease-in-out both; transform-box: view-box; transform-origin: 64px 110px; }
+.bd-anim.bd-act-climb .bd-feet { animation: bd-climb-feet 1s ease-in-out both; transform-box: view-box; transform-origin: 64px 106px; }
+@keyframes bd-climb { 0% { transform: none; } 26% { transform: scale(1.13, .8); } 52% { transform: rotate(6deg) scale(.93, 1.12); } 76% { transform: scale(1.14, .82); } 90% { transform: scale(.98, 1.03); } 100% { transform: none; } }
+@keyframes bd-climb-feet { 0%, 30%, 76%, 100% { transform: none; } 52% { transform: translateY(5px) scaleX(1.2); } }
+@keyframes bd-staff { 0% { transform: translateY(6px); } 26% { transform: rotate(-10deg); } 52% { transform: translateY(-14px) rotate(16deg); } 76% { transform: translateY(5px); } 100% { transform: none; } }
+
+/* The same for the copter's stem and hub, or its blades hang in the air by themselves. */
+:is([data-theme="dark"], .mb.is-night, .sd-stage.is-dusk) .bd-copter-stem { stroke: var(--buddy-shade); }
+:is([data-theme="dark"], .mb.is-night, .sd-stage.is-dusk) .bd-copter-hub { fill: var(--buddy-shade); }
+/* His dark-ink feet vanish on dark grounds; there they take his back-cover blue with a light edge. */
+:is([data-theme="dark"], .mb.is-night, .sd-stage.is-dusk) .bd-foot { fill: var(--buddy-shade); stroke: color-mix(in srgb, var(--buddy-body) 60%, #ffffff); stroke-width: 1.4; }
+
+/* Asked to be deleted (settings/Goodbye.tsx): he sobs with his head thrown back, holds up a sign, waves goodbye */
+.bd-puddle { fill: color-mix(in srgb, var(--sky) 72%, var(--buddy-shade)); opacity: .75; }
+.bd-anim .bd-puddle { transform-origin: center; animation: bd-puddle 7s ease-out both; }
+.bd-anim.bd-act-wail .bd-float { animation: bd-wail 1.1s ease-in-out infinite; transform-box: view-box; transform-origin: 64px 110px; }
+.bd-act-wail .bd-mouth { transform-origin: center; transform: scale(2, 1.9); }
+.bd-anim.bd-act-wail .bd-mouth { animation: bd-wail-mouth 1.1s ease-in-out infinite; }
+.bd-anim.bd-act-wail .bd-hand { animation: bd-dab .55s ease-in-out infinite; }
+.bd-anim .bd-spray-l { animation: bd-spray-l .9s linear infinite; }
+.bd-anim .bd-spray-r { animation: bd-spray-r .9s linear infinite; }
+.bd-anim .bd-weep .bd-sob { animation-duration: 1.7s; }
+.bd-anim .bd-weep .bd-sob-r { animation-delay: .85s; }
+.bd-anim.bd-act-plead .bd-float { animation: bd-plead 2.4s ease-in-out infinite; transform-box: view-box; transform-origin: 64px 110px; }
+.bd-anim.bd-act-plead .bd-mouth { animation: bd-lip .22s linear infinite alternate; }
+.bd-anim .bd-hands-sign { animation: bd-sign-up .5s cubic-bezier(.3, 1.5, .5, 1); }
+.bd-sign-board { fill: #ffe9b8; stroke: var(--buddy-face); stroke-width: 1.8; }
+.bd-sign-text { fill: var(--buddy-face); font-family: var(--font-sans); font-weight: 800; letter-spacing: -.2px; }
+.bd-anim.bd-act-farewell .bd-float { animation: bd-plead 2.4s ease-in-out infinite; transform-box: view-box; transform-origin: 64px 110px; }
+.bd-anim.bd-act-farewell .bd-hands-wave .bd-hand { animation-iteration-count: infinite; }
+@keyframes bd-puddle { from { opacity: 0; transform: scale(.2, .3); } 20% { opacity: .75; } }
+@keyframes bd-wail { 0%, 100% { transform: rotate(-2deg) scale(1.03, .95); } 30% { transform: rotate(-3deg) scale(.97, 1.05); } 50% { transform: rotate(1deg) scale(.98, 1.03); } 60% { transform: rotate(2deg) scale(1.03, .96); } 80% { transform: rotate(3deg) scale(.97, 1.05); } }
+@keyframes bd-wail-mouth { 0%, 100% { transform: scale(1.5, 1.2); } 30%, 80% { transform: scale(2.2, 2.2); } 55% { transform: scale(1.6, 1.4); } }
+@keyframes bd-dab { 0%, 100% { transform: none; } 50% { transform: translateY(3px) rotate(8deg); } }
+@keyframes bd-spray-l { 0% { opacity: 0; transform: none; } 12% { opacity: 1; } 45% { transform: translate(-17px, -13px) rotate(50deg); } 100% { opacity: 0; transform: translate(-36px, 32px) rotate(0); } }
+@keyframes bd-spray-r { 0% { opacity: 0; transform: none; } 12% { opacity: 1; } 45% { transform: translate(17px, -13px) rotate(-50deg); } 100% { opacity: 0; transform: translate(36px, 32px) rotate(0); } }
+@keyframes bd-plead { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) translateY(-2px); } }
+@keyframes bd-lip { from { transform: translateX(-.5px); } to { transform: translateX(.5px) scaleX(1.06); } }
+@keyframes bd-sign-up { from { opacity: 0; transform: translateY(34px); } }
+
+/* ---------- Answers to a poke (pokes.ts) ----------
+   Lengths match ACTS in Buddy.tsx. */
+/* boop: squashed flat like jelly, then wobbles back */
+.bd-anim.bd-act-boop .bd-float { animation: bd-boop .95s ease-out; }
+.bd-anim.bd-act-boop .bd-mouth { animation: bd-until-idea .95s linear; }
+.bd-anim.bd-act-boop .bd-mouth-late { animation: bd-from-idea .95s linear; }
+@keyframes bd-boop { 0%, 100% { transform: none; } 14% { transform: scale(1.24, .66); } 32% { transform: scale(.86, 1.18); } 50% { transform: scale(1.1, .9); } 68% { transform: scale(.95, 1.05); } 84% { transform: scale(1.03, .98); } }
+/* dodge: slides out from under the finger, waits, comes back */
+.bd-anim.bd-act-dodge .bd-float, .bd-anim.bd-act-dodge .bd-feet, .bd-anim.bd-act-dodge .bd-shadow { animation: bd-dodge 1.7s cubic-bezier(.3, 0, .2, 1); }
+.bd-anim.bd-act-dodge .bd-eyes { animation: bd-dodge-eyes 1.7s ease-in-out; }
+@keyframes bd-dodge { 0%, 100% { transform: none; } 7% { transform: translateX(5px) scale(1.04, .96); } 20%, 62% { transform: translateX(-46px) skewX(-7deg); } 30%, 50% { transform: translateX(-46px) skewX(3deg); } 40% { transform: translateX(-46px) skewX(-3deg); } 86% { transform: translateX(3px) skewX(5deg); } }
+@keyframes bd-dodge-eyes { 0%, 100% { transform: none; } 24%, 64% { transform: translateX(4px); } }
+/* sneeze: ah, ah, and out it comes with a cloud of dust and scraps of paper */
+.bd-anim.bd-act-sneeze .bd-float { animation: bd-sneeze 2.3s ease-in-out; }
+.bd-anim.bd-act-sneeze .bd-pages { animation: bd-sneeze-pages 2.3s ease-in-out; }
+.bd-anim.bd-act-sneeze .bd-mouth { animation: bd-sneeze-mouth 2.3s ease-in-out; transform-origin: center; }
+.bd-anim.bd-act-sneeze .bd-mouth-late { animation: bd-sneeze-after 2.3s linear; }
+.bd-achoo > * { opacity: 0; transform-origin: center; }
+.bd-achoo .bd-puff { fill: color-mix(in srgb, var(--buddy-page) 82%, var(--buddy-shade)); }
+.bd-anim .bd-achoo .bd-puff { animation: bd-achoo-l .75s ease-out 1.36s; }
+.bd-anim .bd-achoo .bd-puff:nth-child(2) { animation-name: bd-achoo-m; } .bd-anim .bd-achoo .bd-puff:nth-child(3) { animation-name: bd-achoo-r; }
+.bd-anim .bd-achoo .bd-page { animation: bd-scrap-l .92s ease-out 1.36s; }
+.bd-anim .bd-achoo .bd-page:nth-child(5) { animation-name: bd-scrap-m; } .bd-anim .bd-achoo .bd-page:nth-child(6) { animation-name: bd-scrap-r; }
+@keyframes bd-sneeze { 0%, 100% { transform: none; } 16% { transform: rotate(-6deg) scale(.98, 1.04); } 24% { transform: rotate(-3deg); } 42%, 52% { transform: rotate(-12deg) scale(.95, 1.1); } 60% { transform: translateY(5px) rotate(11deg) scale(1.12, .8); } 72% { transform: rotate(-3deg) scale(.98, 1.03); } 84% { transform: rotate(1deg); } }
+@keyframes bd-sneeze-pages { 0%, 52%, 100% { transform: none; } 60% { transform: scaleY(1.6) skewX(-9deg); } 68% { transform: scaleY(.9) skewX(6deg); } 78% { transform: scaleY(1.2) skewX(-3deg); } }
+@keyframes bd-sneeze-mouth { 0% { opacity: 1; transform: scale(.6); } 16% { transform: scale(1.1); } 24% { transform: scale(.7); } 42%, 52% { transform: scale(1.5); } 60% { opacity: 1; transform: scale(2.3); } 72% { opacity: 1; transform: scale(1); } 72.1%, 100% { opacity: 0; } }
+@keyframes bd-sneeze-after { 0%, 72% { opacity: 0; } 72.1%, 100% { opacity: 1; } }
+@keyframes bd-achoo-l { from { opacity: .8; transform: scale(.4); } to { opacity: 0; transform: translate(-34px, 10px) scale(2); } }
+@keyframes bd-achoo-m { from { opacity: .8; transform: scale(.4); } to { opacity: 0; transform: translate(4px, 20px) scale(2.2); } }
+@keyframes bd-achoo-r { from { opacity: .8; transform: scale(.4); } to { opacity: 0; transform: translate(38px, 8px) scale(2); } }
+@keyframes bd-scrap-l { 0% { opacity: 1; transform: none; } 45% { opacity: 1; transform: translate(-26px, -26px) rotate(-150deg); } 100% { opacity: 0; transform: translate(-40px, 12px) rotate(-320deg); } }
+@keyframes bd-scrap-m { 0% { opacity: 1; transform: none; } 45% { opacity: 1; transform: translate(4px, -34px) rotate(120deg); } 100% { opacity: 0; transform: translate(12px, -4px) rotate(300deg); } }
+@keyframes bd-scrap-r { 0% { opacity: 1; transform: none; } 45% { opacity: 1; transform: translate(26px, -24px) rotate(160deg); } 100% { opacity: 0; transform: translate(42px, 14px) rotate(330deg); } }
+/* peekaboo: shrinks behind his mittens, then flings them open */
+.bd-anim.bd-act-peekaboo .bd-float { animation: bd-peekaboo 2.6s ease-in-out; }
+.bd-anim.bd-act-peekaboo .bd-mouth { animation: bd-until-idea 2.6s linear; }
+.bd-anim.bd-act-peekaboo .bd-mouth-late { animation: bd-from-idea 2.6s linear; }
+.bd-anim .bd-hands-cover .bd-hand-l { animation: bd-uncover-l 2.6s ease-in-out both; }
+.bd-anim .bd-hands-cover .bd-hand-r { animation: bd-uncover-r 2.6s ease-in-out both; }
+@keyframes bd-peekaboo { 0%, 100% { transform: none; } 12%, 58% { transform: scale(1.03, .92); } 30% { transform: rotate(-3deg) scale(1.03, .92); } 45% { transform: rotate(3deg) scale(1.03, .92); } 70% { transform: translateY(-12px) scale(.96, 1.08); } 82% { transform: scale(1.06, .94); } }
+@keyframes bd-uncover-l { 0%, 60% { transform: none; } 70%, 100% { transform: translate(-41px, -10px) rotate(-38deg); } }
+@keyframes bd-uncover-r { 0%, 60% { transform: none; } 70%, 100% { transform: translate(36px, -8px) rotate(38deg); } }
+/* faint: sways, keels over, lies there with crossed eyes, and springs back up */
+.bd-anim.bd-act-faint .bd-float, .bd-anim.bd-act-faint .bd-feet { animation: bd-faint 3.8s ease-in-out; }
+.bd-anim.bd-act-faint .bd-shadow { animation: bd-faint-shadow 3.8s ease-in-out; }
+.bd-anim.bd-act-faint .bd-mouth { animation: bd-until-up 3.8s linear; }
+.bd-anim.bd-act-faint .bd-mouth-late { animation: bd-from-up 3.8s linear; }
+@keyframes bd-faint { 0%, 100% { transform: none; } 6% { transform: rotate(6deg); } 13% { transform: rotate(-9deg); animation-timing-function: ease-in; } 25% { transform: translate(38px, -40px) rotate(-90deg); } 29% { transform: translate(38px, -46px) rotate(-85deg); } 33%, 76% { transform: translate(38px, -40px) rotate(-90deg); } 54% { transform: translate(38px, -40px) rotate(-90deg) scale(1.02, 1.03); } 86% { transform: translateY(-20px) rotate(6deg); } 93% { transform: scale(1.1, .88); } }
+@keyframes bd-faint-shadow { 0%, 13%, 90%, 100% { transform: none; } 25%, 76% { transform: scaleX(1.5); } }
+@keyframes bd-until-up { 0%, 82% { opacity: 1; } 82.1%, 100% { opacity: 0; } }
+@keyframes bd-from-up { 0%, 82% { opacity: 0; } 82.1%, 100% { opacity: 1; } }
+/* lift: the bar goes from his chest to over his head, shakes there, and comes down */
+.bd-bar { fill: none; stroke: var(--buddy-face); stroke-width: 4; stroke-linecap: round; }
+.bd-plate { fill: var(--buddy-spark); stroke: var(--buddy-face); stroke-width: 2; }
+.bd-barbell { transform-box: view-box; transform-origin: 66px 18px; }
+.bd-anim .bd-barbell { animation: bd-barbell 3s ease-in-out both; }
+.bd-anim.bd-act-lift .bd-float { animation: bd-lifter 3s ease-in-out; }
+.bd-anim.bd-act-lift .bd-mouth { animation: bd-until-idea 3s linear; }
+.bd-anim.bd-act-lift .bd-mouth-late { animation: bd-from-idea 3s linear; }
+@keyframes bd-barbell { 0%, 14% { transform: translateY(78px); } 22% { transform: translateY(82px); } 36% { transform: translateY(40px) rotate(-3deg); } 42% { transform: translateY(44px) rotate(3deg); } 56%, 78% { transform: none; } 60%, 68%, 76% { transform: rotate(-2.5deg); } 64%, 72% { transform: rotate(2.5deg); } 90%, 100% { transform: translateY(80px); } }
+@keyframes bd-lifter { 0%, 100% { transform: none; } 14% { transform: scale(1.02, .97); } 24% { transform: scale(1.09, .87); } 56% { transform: scale(.96, 1.06); } 60%, 68%, 76% { transform: scale(.96, 1.06) translateX(-1px); } 64%, 72% { transform: scale(.96, 1.06) translateX(1px); } 91% { transform: scale(1.08, .9); } }
+/* juggle: the group goes across at an even pace, the ball in it up and down */
+.bd-ball { stroke: var(--buddy-face); stroke-width: 1.4; }
+.bd-ball-across.is-1 { transform: translateX(52px); } .bd-ball-across.is-2 { transform: translateX(104px); }
+.bd-anim .bd-ball-across { animation: bd-ball-across .8s linear infinite alternate; }
+.bd-anim .bd-ball { animation: bd-ball-up .4s cubic-bezier(.2, .6, .4, 1) infinite alternate; }
+.bd-anim .bd-ball-across.is-1, .bd-anim .bd-ball-across.is-1 .bd-ball { animation-delay: -.533s; }
+.bd-anim .bd-ball-across.is-2, .bd-anim .bd-ball-across.is-2 .bd-ball { animation-delay: -1.067s; }
+.bd-anim .bd-hands-juggle .bd-hand { animation: bd-toss .4s ease-in-out infinite alternate; }
+.bd-anim .bd-hands-juggle .bd-hand-r { animation-delay: -.4s; }
+.bd-anim.bd-act-juggle .bd-eyes { animation: bd-watch-balls .8s ease-in-out infinite alternate; }
+@keyframes bd-ball-across { from { transform: none; } to { transform: translateX(104px); } }
+@keyframes bd-ball-up { from { transform: none; } to { transform: translateY(-86px); } }
+@keyframes bd-toss { from { transform: translateY(4px); } to { transform: translateY(-3px); } }
+@keyframes bd-watch-balls { from { transform: translate(-3px, -4px); } to { transform: translate(3px, -4px); } }
+/* puff: three breaths in, holds it, and lets go */
+.bd-anim.bd-act-puff .bd-float { animation: bd-puff-up 2.5s ease-in-out; }
+.bd-anim.bd-act-puff .bd-feet { animation: bd-puff-feet 2.5s ease-in-out; }
+.bd-anim.bd-act-puff .bd-mouth { animation: bd-until-idea 2.5s linear; }
+.bd-anim.bd-act-puff .bd-mouth-late { animation: bd-from-idea 2.5s linear; }
+.bd-anim.bd-act-puff .bd-shadow { animation: bd-puff-shadow 2.5s ease-in-out; }
+.bd-anim.bd-act-puff .bd-hands-wings .bd-hand { animation-duration: .5s; }
+@keyframes bd-puff-up { 0%, 100% { transform: none; } 12% { transform: scale(1.12, 1.08); } 17% { transform: scale(1.09, 1.05); } 30% { transform: scale(1.24, 1.17); } 35% { transform: scale(1.21, 1.14); } 48%, 58%, 66% { transform: scale(1.38, 1.28); } 53% { transform: scale(1.38, 1.28) rotate(2deg); } 62% { transform: scale(1.38, 1.28) rotate(-2deg); } 71% { transform: translate(-9px, -16px) scale(1.12, 1.04) rotate(-13deg); } 77% { transform: translate(10px, -20px) scale(1, .95) rotate(14deg); } 83% { transform: translate(-6px, -9px) scale(.88, .84) rotate(-9deg); } 91% { transform: scale(.88, .8); } }
+@keyframes bd-puff-feet { 0%, 66%, 91%, 100% { transform: none; } 71% { transform: translate(-9px, -14px); } 77% { transform: translate(10px, -18px); } 83% { transform: translate(-6px, -8px); } }
+@keyframes bd-puff-shadow { 0%, 100% { transform: none; } 48%, 66% { transform: scale(1.3); } 77% { transform: scale(.6); } 91% { transform: scale(.85); } }
+/* pokeback: leans in and pokes the screen, twice */
+.bd-anim.bd-act-pokeback .bd-float { animation: bd-poke-back 1.9s ease-in-out; }
+.bd-anim .bd-hands-jab .bd-hand-r { animation: bd-jab 1.9s ease-in-out both; }
+@keyframes bd-poke-back { 0%, 100% { transform: none; } 14%, 50% { transform: rotate(4deg) scale(.96); } 32%, 68% { transform: rotate(-5deg) scale(1.07); } }
+@keyframes bd-jab { 0%, 14%, 50% { transform: translate(6px, 8px) scale(.7); } 32%, 68% { transform: translate(-12px, -8px) scale(1.35); } 38%, 74% { transform: translate(-11px, -7px) scale(1.25); } 100% { transform: scale(.8); } }
+/* hiccup: three jolts, each with a bubble */
+.bd-anim.bd-act-hiccup .bd-float { animation: bd-hiccup 2.3s ease-out; }
+.bd-anim.bd-act-hiccup .bd-feet { animation: bd-hiccup-feet 2.3s ease-out; }
+.bd-anim.bd-act-hiccup .bd-pages { animation: bd-hiccup-pages 2.3s ease-out; }
+.bd-hic { fill: color-mix(in srgb, var(--sky) 45%, var(--buddy-page)); stroke: var(--buddy-body); stroke-width: 1.4; opacity: 0; transform-origin: center; }
+.bd-anim .bd-hic { animation: bd-hic .95s ease-out .18s; }
+.bd-anim .bd-hic:nth-child(2) { animation-delay: .9s; } .bd-anim .bd-hic:nth-child(3) { animation-delay: 1.62s; }
+@keyframes bd-hiccup { 0%, 6%, 24%, 38%, 56%, 69%, 88%, 100% { transform: none; } 11% { transform: translateY(-9px) scale(.96, 1.07); } 17%, 48%, 80% { transform: scale(1.05, .94); } 42% { transform: translateY(-12px) scale(.95, 1.09); } 73% { transform: translateY(-8px) scale(.97, 1.06); } }
+@keyframes bd-hiccup-feet { 0%, 6%, 17%, 38%, 48%, 69%, 80%, 100% { transform: none; } 11% { transform: translateY(-6px); } 42% { transform: translateY(-9px); } 73% { transform: translateY(-5px); } }
+@keyframes bd-hiccup-pages { 0%, 6%, 20%, 38%, 52%, 69%, 84%, 100% { transform: none; } 11%, 42%, 73% { transform: scaleY(1.2); } }
+@keyframes bd-hic { 0% { opacity: 0; transform: scale(.3); } 20% { opacity: 1; } 75% { opacity: 1; transform: translate(12px, -42px) scale(1.15); } 85%, 100% { opacity: 0; transform: translate(12px, -46px) scale(1.7); } }
+/* gift: a flower comes up out of nowhere, and he holds it out to you */
+.bd-flower { transform-box: view-box; transform-origin: 108px 86px; }
+.bd-flower-stem { fill: none; stroke: var(--success); stroke-width: 3; stroke-linecap: round; }
+.bd-flower-leaf { fill: var(--success); }
+.bd-petal { fill: color-mix(in srgb, var(--danger) 45%, var(--buddy-page)); stroke: var(--buddy-shade); stroke-width: 1.2; }
+.bd-flower-heart { fill: var(--buddy-spark); stroke: var(--buddy-shade); stroke-width: 1.2; }
+.bd-flower ellipse { transform-box: view-box; transform-origin: 0 0; }
+.bd-anim .bd-flower { animation: bd-flower 2.8s ease-out both; }
+.bd-anim.bd-act-gift .bd-float { animation: bd-giving 2.8s ease-in-out; }
+@keyframes bd-flower { 0%, 10% { opacity: 0; transform: translate(-30px, 26px) scale(.2) rotate(-60deg); } 30% { opacity: 1; transform: translateY(-6px) scale(1.12) rotate(8deg); } 40%, 58%, 78%, 100% { opacity: 1; transform: none; } 49%, 88% { transform: rotate(-7deg); } 68% { transform: rotate(7deg); } }
+@keyframes bd-giving { 0%, 100% { transform: none; } 12% { transform: rotate(-5deg) scale(1.03, .95); } 30%, 85% { transform: rotate(5deg); } 50% { transform: rotate(7deg) translateY(-3px); } 68% { transform: rotate(4deg); } }

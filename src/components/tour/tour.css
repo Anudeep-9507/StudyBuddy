@@ -60,8 +60,18 @@
 .is-here .tr-ring { animation: tr-draw 1.6s .4s ease-in-out backwards; }
 .tr-play { fill: var(--primary); }
 .is-here .tr-play { animation: tr-press .4s .25s ease-out; transform-origin: 32px 32px; }
+/* The half hour fills up, and only then does the flame light. */
+.tr-sketch-streak .tr-ring { stroke: var(--streak); stroke-dashoffset: 0; }
+.tr-sketch-streak text { font: 800 20px/1 var(--font-sans); text-anchor: middle; fill: var(--ink); }
+.tr-sketch-streak .tr-ring-unit { font-size: 9px; font-weight: 700; fill: var(--ink-muted); }
+.tr-sketch-streak > .sb-icon { color: var(--ink-muted); }
+.tr-sketch-streak b { height: auto; background: none; font-size: 17px; line-height: 24px; font-weight: 800; color: var(--ink); }
+.is-here .tr-sketch-streak .sk-flame { animation: tr-bounce .5s 1.8s cubic-bezier(.2, 1.6, .4, 1) backwards; }
+.is-here .tr-sketch-streak .sk-bits i { animation-delay: 1.9s; }
+.is-here .tr-sketch-streak b { animation: tr-grow .4s 2.1s cubic-bezier(.2, 1.4, .4, 1) backwards; transform-origin: 0 50%; }
 .tr-day { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: var(--on-primary); }
 .tr-day:last-child { width: 44px; height: 44px; background: var(--streak); color: var(--on-streak); }
+.tr-day.is-frozen { width: 34px; height: 34px; background: var(--sky); color: var(--on-streak); }
 .is-here .tr-day { animation: tr-bounce .45s calc(.35s + var(--i) * .16s) cubic-bezier(.2, 1.6, .4, 1) backwards; }
 .tr-sketch-revision { gap: 0; padding: 0 12px; }
 .tr-round { position: relative; display: flex; flex: 1; flex-direction: column; align-items: center; gap: 8px; }

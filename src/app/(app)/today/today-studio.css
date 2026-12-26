@@ -28,15 +28,16 @@
 .st-goal { display: flex; flex-direction: column; justify-content: space-between; gap: 20px; padding: 24px; border-radius: var(--st-radius-xl); background: var(--st-goal); color: #ffffff; box-sizing: border-box; }
 .st-goal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .st-goal-kicker { font-size: 12px; line-height: 16px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
-.st-goal-status { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: var(--radius-pill); background: var(--st-goal-deep); font-size: 11px; font-weight: 700; white-space: nowrap; }
-.st-goal-status-dot { width: 6px; height: 6px; border-radius: var(--radius-pill); background: #f29d38; }
-.st-goal-status.is-done .st-goal-status-dot { background: #4cc48a; }
-.st-goal-status.is-behind .st-goal-status-dot { background: #f07a7a; }
-.st-goal-status.is-not-started .st-goal-status-dot { background: #7fb2f0; }
+/* The way to the Analysis page. */
+.st-goal-analysis { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: var(--radius-pill); background: var(--st-goal-deep); color: #ffffff; font-size: 12px; line-height: 16px; font-weight: 700; white-space: nowrap; text-decoration: none; transition: background-color 150ms, color 150ms; }
+.st-goal-analysis::before { content: ""; position: absolute; inset: -8px -4px; }
+.st-goal-analysis:hover { background: #ffffff; color: #1e5fd4; }
+.st-goal-analysis:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
 .st-goal-metric { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .st-goal-numbers { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .st-goal-done { font-size: 36px; line-height: 1; font-weight: 800; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
 .st-goal-sub { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--st-goal-tint); font-variant-numeric: tabular-nums; }
+.st-goal-streak { display: flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--st-goal-tint); font-variant-numeric: tabular-nums; }
 .st-goal-ring { position: relative; flex: none; display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; }
 .st-goal-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
 .st-goal-ring-track { stroke: var(--st-goal-deep); }
@@ -61,11 +62,12 @@
 .st-step.is-now { position: relative; overflow: hidden; background: #fce3c0; color: #10223d; }
 .st-step-fill { position: absolute; inset: 0 auto 0 0; min-width: 4px; background: #f29d38; transition: width 1s linear; }
 .st-step-n { position: relative; }
+.st-step.is-rest:not(.is-now):not(.is-done):not(.is-skipped) { border-style: dashed; border-color: var(--st-goal-tint); }
+.st-step.is-rest.is-next { border-color: #ffffff; }
 .st-step.is-more { background: none; border-color: var(--st-goal-tint); color: #ffffff; font-size: 12px; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .st-step-fill { transition: none; } }
 .st-step.is-skipped { background: none; border: 2px dashed var(--st-goal-tint); }
 .st-steps-note { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 18px; color: var(--st-goal-tint); font-variant-numeric: tabular-nums; }
-.st-steps-note strong { font-weight: 700; color: #ffffff; }
 .st-goal-cta { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 44px; border: 0; border-radius: var(--radius-pill); background: #ffffff; color: #1e5fd4; font: inherit; font-size: 12px; line-height: 16px; font-weight: 700; cursor: pointer; transition: background-color 150ms; }
 .st-goal-cta:hover:not(:disabled) { background: #dbe9fb; }
 .st-goal-cta:disabled { background: rgba(255, 255, 255, .22); color: #ffffff; }
@@ -162,6 +164,8 @@
 /* ---------- Today's schedule: a timeline ---------- */
 .st-schedule { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; min-width: 0; }
 .st-schedule-top { display: flex; flex-direction: column; gap: 14px; }
+.st-btn-rest { background: color-mix(in srgb, var(--danger) 9%, var(--surface-100)); color: var(--danger); }
+.st-btn-rest:hover { background: color-mix(in srgb, var(--danger) 16%, var(--surface-100)); }
 .st-schedule-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 .st-timeline { position: relative; display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .st-slot { display: flex; align-items: stretch; gap: 12px; padding: 0 4px; }
@@ -177,16 +181,26 @@
 .st-slot.is-done .st-slot-node { background: var(--st-success-tint); color: var(--success); border: 0; }
 .st-slot.is-now .st-slot-node, .st-slot.is-next .st-slot-node { border: 2px solid var(--primary); }
 .st-slot.is-skipped .st-slot-node { border-style: dashed; }
+/* A break slot: a cup on the rail and a soft tint of the break red, so rest stands apart from study. */
+.st-slot.is-rest:not(.is-done) .st-slot-node { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 55%, var(--surface-100)); }
+.st-slot.is-rest .st-slot-row { background: color-mix(in srgb, var(--danger) 6%, var(--surface-100)); }
+.st-slot.is-rest.is-done .st-slot-row, .st-slot.is-rest.is-skipped .st-slot-row { background: none; }
+.st-slot.is-rest.is-now .st-slot-row { background: color-mix(in srgb, var(--danger) 12%, var(--surface-100)); }
+.st-slot.is-rest.is-now .st-slot-time { color: var(--danger); }
+.st-slot.is-rest .st-slot-pulse { background: var(--danger); }
 .st-slot-pulse { width: 8px; height: 8px; border-radius: var(--radius-pill); background: var(--primary); }
 .st-slot-row { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; min-height: 40px; box-sizing: border-box; padding: 6px 12px; border-radius: var(--radius-md); }
 .st-slot.is-now .st-slot-row { background: var(--primary-tint); }
 .st-slot-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ink); }
-.st-slot.is-done .st-slot-title, .st-slot.is-skipped .st-slot-title { color: var(--ink-muted); }
+.st-slot.is-done .st-slot-title, .st-slot.is-skipped .st-slot-title, .st-slot.is-missed .st-slot-title { color: var(--ink-muted); }
 .st-slot.is-now .st-slot-title, .st-slot.is-next .st-slot-title { font-weight: 700; }
 .st-slot-row > .st-meta, .st-slot-row > .st-btn { flex: none; }
 .st-slot-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
 @media (max-width: 719px) { .st-slot-name { flex-direction: column; align-items: flex-start; gap: 2px; } .st-slot-name > .st-slot-title { max-width: 100%; } }
-.st-slot-daily { flex: none; display: inline-flex; color: var(--ink-muted); }
+.st-schedule { --st-daily: #7c3aed; --st-daily-tint: color-mix(in srgb, #7c3aed 14%, var(--surface-100)); }
+[data-theme="dark"] .st-schedule { --st-daily: #b79cff; --st-daily-tint: color-mix(in srgb, #8b5cf6 26%, var(--surface-100)); }
+/* A slot that repeats daily: its repeat icon in purple, on a soft purple chip. */
+.st-slot-daily { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: var(--radius-pill); background: var(--st-daily-tint); color: var(--st-daily); }
 .st-slot-must { flex: none; padding: 2px 9px; border-radius: var(--radius-pill); background: var(--streak); color: var(--on-streak); font-size: 11px; line-height: 16px; font-weight: 700; white-space: nowrap; }
 .st-slot-pill { flex: none; padding: 2px 10px; border-radius: var(--radius-pill); background: var(--surface-100); color: var(--primary); font-size: 12px; line-height: 16px; font-weight: 700; white-space: nowrap; }
 /* The grip a slot is dragged by; arrow keys work on it too. */
@@ -218,7 +232,7 @@ body:has(.st-timeline.is-sorting) { cursor: grabbing; user-select: none; -webkit
 .st-schedule-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 
 /* ---------- Live study room ---------- */
-.st-room { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; min-width: 0; }
+.st-room { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .st-room-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .st-room-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .st-room-sub { margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
@@ -231,6 +245,17 @@ body:has(.st-timeline.is-sorting) { cursor: grabbing; user-select: none; -webkit
 .st-tile { position: relative; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-md); overflow: hidden; background: var(--surface-100); border: 1px solid var(--border); box-sizing: border-box; }
 .st-tile.is-you { border: 0; box-shadow: inset 0 0 0 2px var(--primary); }
 .st-tile-avatar { margin-bottom: 40px; }
+.st-tile.is-tall .st-tile-avatar { margin-bottom: 56px; }
+.st-tile.is-free, .st-tile.is-more { flex-direction: column; gap: 8px; }
+.st-tile.is-free { border: 1.5px dashed var(--ink-muted); background: transparent; }
+.st-tile.is-free .sb-avatar { opacity: .55; }
+.st-tile-free { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink); }
+/* Seats with no one to show. */
+.st-tile.is-seat { border: 1.5px dashed var(--border-strong, var(--border)); background: transparent; }
+/* Two in a row: only the seat that fills a started row. */
+@media (max-width: 639px) { .st-tile.is-seat:nth-child(odd), .st-tile.is-seat ~ .is-seat { display: none; } }
+.st-common { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.st-common-name { margin: 0; font-size: 14px; line-height: 20px; font-weight: 800; color: var(--ink); overflow-wrap: anywhere; }
 .st-tile-bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 4px 8px; background: color-mix(in srgb, var(--st-slab) 90%, transparent); }
 .st-tile-label { display: flex; flex-direction: column; min-width: 0; }
 .st-tile-subject { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--st-slab-muted); }
@@ -240,6 +265,9 @@ body:has(.st-timeline.is-sorting) { cursor: grabbing; user-select: none; -webkit
 .st-room > .sb-empty { flex: 1; justify-content: center; }
 /* The words for screen readers inside a shortened title stay inside it, so they never widen the page. */
 .st-slot-title { position: relative; }
+
+/* Phones only: a slot's length and the way to its quick changes, in one button. */
+.st-slot-more { display: none; }
 
 /* ---------- Phones ---------- */
 @media (max-width: 767px) {
@@ -251,55 +279,115 @@ body:has(.st-timeline.is-sorting) { cursor: grabbing; user-select: none; -webkit
   .st-today.is-running .st-timer-zone { order: -1; }
 
   .st-goal { gap: 16px; padding: 20px; border-radius: var(--radius-lg); }
-  .st-goal-status { height: 26px; font-size: 12px; }
-  .st-goal-done { font-size: 40px; }
-  .st-goal-sub, .st-steps-head { font-size: 14px; line-height: 20px; }
-  .st-steps-title, .st-steps-note { font-size: 14px; line-height: 20px; }
+  .st-goal-done { font-size: 32px; }
+  .st-goal-sub, .st-goal-streak, .st-steps-head { font-size: 13px; line-height: 18px; }
+  .st-steps-title, .st-steps-note { font-size: 13px; line-height: 18px; }
   .st-steps-note { white-space: normal; }
-  .st-step { height: 40px; border-radius: 10px; font-size: 14px; }
-  .st-goal-cta { height: 48px; font-size: 16px; line-height: 24px; }
+  .st-step { height: 34px; border-radius: 10px; font-size: 13px; }
+  .st-goal-cta { height: 42px; font-size: 15px; line-height: 20px; }
   .st-goal-cta:active { transform: scale(.98); }
 
   .st-timer { gap: 16px; }
-  .st-timer .st-chip, .st-break-chip { height: 32px; font-size: 14px; }
-  .st-timer .st-meta { font-size: 13px; line-height: 18px; }
+  .st-timer .st-chip, .st-break-chip { height: 28px; font-size: 13px; }
+  .st-timer .st-meta { font-size: 12px; line-height: 16px; }
   .st-timer-body { flex-direction: column; gap: 20px; }
   .st-ring { width: min(252px, 68vw); height: min(252px, 68vw); }
-  .st-ring-label, .st-ring-topic { font-size: 13px; line-height: 18px; }
+  .st-ring-label, .st-ring-topic { font-size: 12px; line-height: 16px; }
   .st-timer-actions { flex-direction: row; width: 100%; gap: 8px; }
-  .st-tbtn { flex: 1; justify-content: center; gap: 6px; height: 48px; padding: 0 8px; font-size: 15px; white-space: nowrap; transition: transform 120ms ease-out, background-color 150ms; }
+  .st-tbtn { flex: 1; justify-content: center; gap: 6px; height: 42px; padding: 0 8px; font-size: 14px; white-space: nowrap; transition: transform 120ms ease-out, background-color 150ms; }
   .st-tbtn:active:not(:disabled) { transform: scale(.97); }
   .st-timer-actions > .st-tbtn-dark { flex: 1.3; }
+  .st-timer-actions:has(> .st-study-more) { flex-wrap: wrap; }
+  .st-timer-actions > .st-study-more { flex: 1 0 100%; }
   .st-actions-buddy { right: 0; left: auto; bottom: calc(100% + 6px); width: 68px; }
   .st-break-actions { width: 100%; gap: 8px; }
-  .st-break-set { height: 48px; }
+  .st-break-set { height: 42px; }
   .st-break-field input { font-size: 16px; }
 
   .st-schedule { gap: 12px; }
   .st-schedule-top { gap: 12px; }
-  .st-today .st-card-title { font-size: 18px; }
-  .st-schedule .st-icon-btn { width: 40px; height: 40px; }
+  .st-today .st-card-title { font-size: 16px; }
+  .st-schedule .st-icon-btn { width: 34px; height: 34px; }
   .st-schedule-head { flex-wrap: nowrap; }
-  /* Add slot is a round plus here; its words stay for screen readers. */
-  .st-schedule-tools .st-btn { position: relative; width: 40px; height: 40px; padding: 0; background: var(--primary); color: var(--on-primary); }
+  /* Add slot is a round plus here, and Add break a round cup; their words stay for screen readers. */
+  .st-schedule-tools .st-btn { position: relative; width: 34px; height: 34px; padding: 0; background: var(--primary); color: var(--on-primary); }
   .st-schedule-tools .st-btn .sb-icon { width: 20px; height: 20px; }
+  .st-schedule-tools .st-btn-rest { background: color-mix(in srgb, var(--danger) 12%, var(--surface-100)); color: var(--danger); }
   .st-schedule-tools .st-btn > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .st-days { margin: 0 -16px; padding: 0 16px; }
-  .st-days > .st-btn { height: 36px; font-size: 14px; }
+  .st-days > .st-btn { height: 34px; font-size: 13px; }
   .st-slot { gap: 10px; padding: 0; }
-  .st-slot-time { width: 58px; font-size: 13px; line-height: 18px; }
-  .st-slot-row { min-height: 56px; gap: 8px; padding: 8px 4px 8px 6px; }
+  .st-slot-time { width: 58px; font-size: 12px; line-height: 16px; }
+  .st-slot-row { min-height: 46px; gap: 8px; padding: 8px 4px 8px 6px; }
   .st-slot.is-now .st-slot-row { padding-inline: 12px; }
   .st-slot-name { flex-direction: column; align-items: flex-start; gap: 2px; }
-  .st-slot-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; white-space: normal; overflow-wrap: anywhere; font-size: 15px; line-height: 20px; }
-  .st-slot .st-meta { font-size: 13px; line-height: 18px; }
-  .st-slot-row > .st-btn { height: 40px; padding: 0 16px; font-size: 14px; }
+  .st-slot-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; max-width: 100%; white-space: normal; overflow-wrap: anywhere; font-size: 14px; line-height: 18px; }
+  .st-slot .st-meta { font-size: 12px; line-height: 16px; }
+  .st-slot-row > .st-btn { height: 34px; padding: 0 16px; font-size: 13px; }
   /* The grip sits at the thumb's side, tall enough to catch. */
-  .st-slot-grip { order: 3; width: 32px; height: 48px; margin: 0 -8px 0 -6px; }
-  .st-schedule-foot { padding-top: 12px; font-size: 13px; line-height: 18px; }
-  .st-schedule-foot .st-link, .st-room-head .st-link { padding: 10px 0; margin: -10px 0; font-size: 14px; white-space: nowrap; }
+  .st-slot-grip { order: 3; width: 28px; height: 42px; margin: 0 -8px 0 -6px; }
+  .st-schedule-foot { padding-top: 12px; font-size: 12px; line-height: 16px; }
+  .st-schedule-foot .st-link, .st-room-head .st-link { padding: 10px 0; margin: -10px 0; font-size: 13px; white-space: nowrap; }
 
   .st-room-grid { grid-auto-rows: 132px; }
   .st-tile { border-radius: 16px; }
-  .st-room .st-btn { height: 40px; padding: 0 18px; font-size: 14px; }
+  .st-room .st-btn { height: 34px; padding: 0 18px; font-size: 13px; }
+  .st-today .st-card { padding: 14px; }
+  .st-goal { gap: 12px; padding: 14px 16px 16px; }
+  .st-goal-ring { width: 54px; height: 54px; }
+  /* The timer right under it has the same button, and starts the same slot. */
+  .st-goal-cta { display: none; }
+  .st-ring { width: min(212px, 58vw); height: min(212px, 58vw); }
+  .st-ring-face { inset: 14px; }
+  .st-ring-time { font-size: 48px; }
+  .st-ring-empty { font-size: 18px; line-height: 23px; }
+  .st-schedule-tools { gap: 4px; }
+
+  /* A row shows its length; tapping that opens the changes under it. */
+  .st-slot-more { flex: none; position: relative; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 8px; margin-right: -4px; border: 0; border-radius: var(--radius-pill); background: none; color: var(--ink-muted); font: inherit; font-size: 12px; line-height: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .st-slot-more::before { content: ""; position: absolute; inset: -5px 0; }
+  .st-slot-more:active, .is-open .st-slot-more { background: var(--primary-tint); color: var(--primary); }
+  .st-slot-more:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+  .st-slot-row { padding: 4px; }
+  .st-slot.is-next .st-slot-row > .st-btn-primary { display: none; }
+  .st-slot:not(.is-open) .st-slot-quick { display: none; }
+  .st-slot-quick { gap: 6px; padding: 2px 0 6px; animation: bd-fade-in 160ms ease-out; }
+  .st-slot-len .st-quick-btn, .st-quick-btn { width: 34px; height: 34px; }
+  .st-quick-btn::after { display: none; }
+  .st-slot-quick > .st-quick-btn { background: var(--surface-200); }
+  .st-slot-quick > .st-quick-btn.is-daily { background: var(--st-daily-tint); }
+  .st-slot-quick > .st-quick-btn.is-danger { color: var(--danger); }
+
+  /* Calendar and Rooms have their own tabs, so Today only shows a room there is to sit in. */
+  .st-schedule-foot .st-link { display: none; }
+  .st-room:has(> .sb-empty) { display: none; }
 }
+
+/* A planned slot's quick changes on its row: length stepper, edit, move to next day, delete. */
+.st-slot-quick { flex: none; display: flex; align-items: center; gap: 4px; }
+.st-slot-len { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--radius-pill); background: var(--surface-200); }
+.st-slot-len-v { min-width: 40px; text-align: center; font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.st-quick-btn { position: relative; display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius-pill); background: none; color: var(--ink-muted); cursor: pointer; transition: background-color 150ms, color 150ms; }
+.st-slot-len .st-quick-btn { width: 24px; height: 24px; }
+.st-quick-btn:hover:not(:disabled) { background: var(--primary-tint); color: var(--primary); }
+.st-quick-btn.is-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+.st-quick-btn:disabled { opacity: 0.35; cursor: default; }
+.st-quick-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.st-quick-btn::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; z-index: 4; padding: 4px 8px; border-radius: var(--radius-sm); background: var(--st-slab); color: var(--st-slab-ink); font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; opacity: 0; transform: translateX(-50%); pointer-events: none; transition: opacity 150ms; }
+.st-quick-btn:hover::after, .st-quick-btn:focus-visible::after { opacity: 1; }
+.st-slot-quick[aria-busy] { opacity: 0.6; }
+@media (max-width: 719px) {
+  .st-slot-row { flex-wrap: wrap; }
+  .st-slot-quick { order: 3; width: 100%; }
+}
+
+/* After a slot is finished: more time on it, like the break's buttons but in the focus colours. */
+.st-extend-set { border-color: color-mix(in srgb, var(--primary) 55%, var(--surface-100)); }
+.st-extend-set:focus-within { outline-color: var(--primary); }
+.st-extend-set button { background: var(--primary); color: var(--on-primary); }
+.st-extend-set button:hover:not(:disabled) { background: color-mix(in srgb, var(--primary) 85%, var(--ink)); }
+.st-quick-btn.is-daily { background: var(--st-daily-tint); color: var(--st-daily); }
+.st-quick-btn.is-daily:hover:not(:disabled) { background: var(--st-daily-tint); color: var(--st-daily); filter: brightness(0.95); }
+.st-extend-or { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .06em; color: var(--ink-muted); }
+.st-extend-or::before, .st-extend-or::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.st-extend-label { grid-column: 1 / -1; margin: 0; overflow: hidden; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink-muted); text-align: center; white-space: nowrap; text-overflow: ellipsis; }
+.st-extend-label strong { font-weight: 800; color: var(--ink); }

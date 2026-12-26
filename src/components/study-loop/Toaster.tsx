@@ -12,6 +12,14 @@ interface ToasterValue {
   dismiss: () => void;
 }
 
+/* The screen's Toaster, for the parts of the shell outside it. */
+let current: ToasterValue["show"] | null = null;
+/** Shows a toast from the shell. False when this screen has no Toaster. */
+export function showToast(toast: ToastInput): boolean {
+  current?.(toast);
+  return current !== null;
+}
+
 const ToasterContext = createContext<ToasterValue | null>(null);
 
 /** Success and info toasts dismiss after about 5s; reminders and errors stay until closed. */
@@ -37,6 +45,13 @@ export function Toaster({ children }: { children: ReactNode }) {
     const id = window.setTimeout(dismiss, AUTO_DISMISS_MS);
     return () => window.clearTimeout(id);
   }, [toast, dismiss]);
+
+  useEffect(() => {
+    current = show;
+    return () => {
+      if (current === show) current = null;
+    };
+  }, [show]);
 
   const value = useMemo(() => ({ show, dismiss }), [show, dismiss]);
   return (

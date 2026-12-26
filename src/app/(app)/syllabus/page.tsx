@@ -22,8 +22,7 @@ export default function SyllabusPage() {
           <Suspense
             fallback={
               <div className="sy">
-                <h1 className="sy-title">Syllabus</h1>
-                <Skeleton lines={5} label="Loading your syllabus" />
+                <Skeleton lines={5} label="Loading" />
               </div>
             }
           >

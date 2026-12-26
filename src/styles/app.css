@@ -3,7 +3,7 @@
    Uses tokens only; no new colours, shadows or radii. */
 
 /* next/font serves Plus Jakarta Sans under a generated family name; point the token at it. */
-:root { --font-sans: var(--font-jakarta), "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif; }
+:root { --font-sans: "Plus Jakarta Sans More", var(--font-jakarta), "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif; }
 
 .sb-brand:focus-visible, .sb-avatar-link:focus-visible, .sb-skip:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .sb-avatar-link { display: inline-flex; border-radius: var(--radius-pill); text-decoration: none; }
@@ -56,10 +56,14 @@
 .sb-auth-title { margin: var(--space-2) 0 0; font: var(--text-display); letter-spacing: -0.5px; color: var(--ink); }
 .sb-auth-lead { margin: 0; font: var(--text-body); color: var(--ink-muted); }
 .sb-auth-form { display: flex; flex-direction: column; gap: var(--space-4); }
+.sb-auth-google { border-color: var(--ink-muted); background: var(--surface-100); color: var(--ink); }
+.sb-auth-or { display: flex; align-items: center; gap: var(--space-4); margin: 0; font: var(--text-body); color: var(--ink-muted); }
+.sb-auth-or::before, .sb-auth-or::after { content: ""; flex: 1; height: 1px; background: var(--border); }
 .sb-auth-field-row { display: flex; flex-direction: column; gap: var(--space-2); }
 .sb-auth-aside { align-self: flex-end; font-size: 13px; line-height: 18px; }
 .sb-auth-error { align-items: flex-start; }
 .sb-auth-footer { margin: 0; text-align: center; font: var(--text-body); color: var(--ink-muted); }
+.sb-auth-legal { margin: 0; text-align: center; font-size: 13px; line-height: 20px; color: var(--ink-muted); text-wrap: balance; }
 @media (max-width: 719px) {
   .sb-auth-top { padding: var(--space-4); }
   .sb-auth-main { padding: var(--space-2) var(--space-4) var(--space-8); }
@@ -71,7 +75,7 @@
 a.sb-btn { text-decoration: none; }
 
 /* Settings: account across the top, preferences side by side on wide screens. */
-/* Settings: sections as tabs. Side list beside the panel on wide screens, a scrolling strip on phones. */
+/* Settings: sections as tabs. Side list beside the panel on wide screens, columns above it on narrow ones, all in sight. */
 .sl-tabs { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: var(--space-6); align-items: start; }
 .sl-tab-list { position: sticky; top: var(--space-6); display: flex; flex-direction: column; gap: 4px; padding: var(--space-2); background: var(--surface-100); border: 1px solid var(--border); border-radius: var(--radius-lg); }
 .sl-tab { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--ink-muted); font: inherit; text-align: left; cursor: pointer; transition: background .15s, color .15s; }
@@ -88,9 +92,8 @@ a.sb-btn { text-decoration: none; }
 .sl-tab-panel[hidden] { display: none; }
 @media (max-width: 859px) {
   .sl-tabs { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
-  .sl-tab-list { position: static; flex-direction: row; overflow-x: auto; scrollbar-width: none; padding: 4px; border-radius: 999px; }
-  .sl-tab-list::-webkit-scrollbar { display: none; }
-  .sl-tab { width: auto; flex: none; padding: 6px 14px 6px 6px; border-radius: 999px; gap: 8px; }
+  .sl-tab-list { position: static; display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); }
+  .sl-tab { padding: 6px 14px 6px 6px; border-radius: 999px; gap: 8px; }
   .sl-tab-icon { width: 28px; height: 28px; border-radius: 999px; }
   .sl-tab-hint { display: none; }
   .sl-tab-label { font-size: 14px; white-space: nowrap; }
@@ -105,8 +108,30 @@ a.sb-btn { text-decoration: none; }
 .sl-file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; color: var(--ink); }
 .sl-range { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 320px; }
 .sl-range input { flex: 1; accent-color: var(--primary); }
-.sl-range-value { min-width: 3ch; font-size: 13px; font-weight: 700; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.sl-range-value { min-width: 4.5ch; font-size: 13px; font-weight: 700; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+/* What others see in rooms: how the choices add up, and who is blocked. */
+.sl-anchor { scroll-margin-top: 88px; }
+.sl-seen { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
+.sl-seen > p { margin: 0; }
+.sl-seen .sb-label { display: flex; align-items: center; gap: 8px; }
+.sl-seen dl { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.sl-seen dl > div { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 2px 24px; font-size: 14px; line-height: 20px; }
+.sl-seen dt { color: var(--ink-muted); }
+.sl-seen dd { margin: 0; font-weight: 600; color: var(--ink); }
+.sl-seen ul { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.sl-seen li { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 20px; font-weight: 600; }
+@media (max-width: 719px) { .sl-seen dl > div { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 719px) { .sl-setting { grid-template-columns: minmax(0, 1fr); } }
+/* Settings > Account > Advanced: closed until asked for, one row per action. */
+.sl-advanced-toggle { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); width: 100%; min-height: 40px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.sl-advanced-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; }
+.sl-advanced-toggle .sb-card-subtitle { display: block; }
+.sl-advanced-toggle .sb-icon { flex: none; color: var(--ink-muted); transition: transform .18s ease-out; }
+.sl-advanced-toggle[aria-expanded="true"] .sb-icon { transform: rotate(180deg); }
+.sl-advanced-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2) var(--space-4); align-items: center; margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--border); }
+.sl-advanced-row > .sl-goal-error { grid-column: 1 / -1; }
+.sl-advanced-name { margin: 0; font-size: 15px; line-height: 20px; font-weight: 700; color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .sl-advanced-toggle .sb-icon { transition: none; } }
 
 /* Modal: a sheet over the page for adding and editing. Sits under a confirmation Dialog (.sb-scrim, z 50). */
 .sb-modal-scrim { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; padding: var(--space-4); background: rgba(16, 34, 61, .45); overflow-y: auto; animation: sb-modal-fade .16s ease-out; }
@@ -116,8 +141,8 @@ a.sb-btn { text-decoration: none; }
 .sb-modal.is-lg { max-width: 720px; }
 .sb-modal-head { display: flex; align-items: flex-start; gap: var(--space-4); padding: var(--space-6) var(--space-6) var(--space-4); }
 .sb-modal-heading { flex: 1; min-width: 0; }
-.sb-modal-title { margin: 0; font-size: 20px; line-height: 28px; font-weight: 700; color: var(--ink); }
-.sb-modal-lead { margin: 4px 0 0; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
+.sb-modal-title { margin: 0; overflow-wrap: anywhere; font-size: 20px; line-height: 28px; font-weight: 700; color: var(--ink); }
+.sb-modal-lead { margin: 4px 0 0; font-size: 14px; line-height: 20px; color: var(--sb-sheet-sub); }
 .sb-modal-close { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; margin: -4px -8px 0 0; border: 0; border-radius: var(--radius-pill); background: none; color: var(--ink-muted); cursor: pointer; }
 .sb-modal-close:hover { background: var(--surface-200); color: var(--ink); }
 .sb-modal-close:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
@@ -159,3 +184,36 @@ a.sb-btn { text-decoration: none; }
 .sb-select-option.is-action.is-active { background: var(--primary-tint); }
 @keyframes sb-select-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .sb-select-list { animation: none; } .sb-select-chevron { transition: none; } }
+
+/* The line under a dialog's or modal's title: darker than other muted text, so it reads easily (Anudeep, 2026-12-24). */
+.sb-modal, .sb-dialog { --sb-sheet-sub: color-mix(in srgb, var(--ink) 72%, var(--ink-muted)); }
+.sb-dialog-body { color: var(--sb-sheet-sub); }
+
+/* Settings: the daily goal form. */
+.sl-goal-form { display: flex; flex-direction: column; gap: 16px; }
+.sl-goal-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.sl-goal-row .sb-input { width: 100%; box-sizing: border-box; }
+.sl-goal-note { margin: -4px 0 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.sl-locked { display: flex; gap: 8px; margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
+.sl-locked svg { flex: none; margin-top: 3px; }
+.sl-when { display: flex; gap: 10px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--surface-200); border: 1px solid var(--border); }
+.sl-when svg { flex: none; margin-top: 1px; color: var(--primary); }
+.sl-when p { margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.sl-when strong { display: block; font-size: 14px; line-height: 20px; color: var(--ink); }
+.sl-mode-name { font-weight: 700; }
+.sl-goal-error { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--danger); }
+.sl-goal-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---------- Focusing in a study room (components/rooms) ---------- */
+.sb-outside { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--surface-200); border: 1px solid var(--border); text-align: left; }
+.sb-outside > svg { flex: none; color: var(--ink-muted); }
+.sb-outside > p { flex: 1 1 180px; margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink); }
+.sb-display-name { display: flex; align-items: flex-start; gap: 8px; width: 100%; max-width: 360px; }
+.sb-display-name .sb-field { flex: 1; min-width: 0; }
+.sb-room-intro-name { margin-bottom: 18px; }
+.sb-room-intro { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.sb-room-intro li { display: flex; gap: 12px; font-size: 15px; line-height: 22px; color: var(--ink); }
+.sb-room-intro svg { flex: none; margin-top: 2px; color: var(--primary); }
+.sb-privacy-done { display: flex; margin-top: 20px; }
+button.sb-link { padding: 0; border: 0; background: none; font-family: inherit; font-size: inherit; line-height: inherit; text-align: left; cursor: pointer; }
+.sb-room-intro-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }

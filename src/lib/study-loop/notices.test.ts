@@ -5,7 +5,7 @@ import { changeTimer, pomodoroPlan, type TimerChange } from "./timer";
 
 const at = (time: string) => Date.parse(`2026-12-22T${time}:00Z`);
 const slot = (id: string, startTime: string, date = "2026-12-22") => ({ id, title: `Slot ${id}`, date, startTime, durationMinutes: 50 });
-const base: NoticeData = { timeZone: "UTC", serverNow: 0, slots: [], revisions: [], session: null };
+const base: NoticeData = { timeZone: "UTC", serverNow: 0, slots: [], revisions: [], session: null, freeze: null, granted: null, friendRequests: [] };
 const session = (over: Partial<OpenSession["timer"]> = {}): OpenSession => ({
   id: "s1",
   timer: {
@@ -52,6 +52,18 @@ describe("buildNotices", () => {
     expect(buildNotices({ ...data, timeZone: "Asia/Kolkata" }, at("04:30"), 5).map((n) => n.title)).toEqual(["Slot a starts now"]);
   });
 
+  it("says Buddy kept the streak, on the day after only", () => {
+    expect(buildNotices({ ...base, granted: { today: "2026-12-22" } }, at("09:00"), 5)).toMatchObject([{ title: "Buddy kept your streak", push: false }]);
+    expect(buildNotices({ ...base, granted: { today: "2026-12-21" } }, at("09:00"), 5)).toEqual([]);
+  });
+
+  it("says a freeze kept the streak, on the day after only", () => {
+    const freeze = { today: "2026-12-22", days: 1, left: 0 };
+    expect(buildNotices({ ...base, freeze }, at("09:00"), 5)).toMatchObject([{ title: "A freeze kept your streak", body: "You missed yesterday. None left, so today counts.", push: false }]);
+    expect(buildNotices({ ...base, freeze: { today: "2026-12-22", days: 2, left: 1 } }, at("09:00"), 5)[0].body).toBe("You missed 2 days. 1 freeze left.");
+    expect(buildNotices({ ...base, freeze: { ...freeze, today: "2026-12-21" } }, at("09:00"), 5)).toEqual([]);
+  });
+
   it("sums up due revisions", () => {
     const revisions = [
       { topic: "Cells", dueOn: "2026-12-20" },
@@ -85,6 +97,10 @@ describe("timer cues", () => {
   it("rings when the plan's last break ends, and for a break slot", () => {
     expect(cue({ ...s, segments: pomodoroPlan().slice(0, 2) }, "09:29", "09:30")).toEqual(["done", true]);
     expect(cue({ ...s, segments: [{ kind: "break", minutes: 10 }] }, "09:09", "09:10")).toEqual(["done", true]);
+  });
+
+  it("says a break slot is over, not a session", () => {
+    expect(timerCue({ ...s, segments: [{ kind: "break", minutes: 10 }] }, at("09:09"), at("09:10"))?.title).toBe("Break\u2019s over");
   });
 
   it("rings once when a taken break runs out", () => {
@@ -131,5 +147,10 @@ describe("timer cues", () => {
     expect(isOnBreak(session(), at("09:10"))).toBe(false);
     expect(isOnBreak(session(), at("09:27"))).toBe(true);
     expect(isOnBreak(session({ pausedAt: at("09:10"), breakMinutes: 5 }), at("09:40"))).toBe(true);
+  });
+
+  it("lists a friend request until it is answered", () => {
+    const [notice] = buildNotices({ ...base, friendRequests: [{ id: "f1", name: "Maya" }] }, at("09:00"), 5);
+    expect(notice).toMatchObject({ id: "friend:f1", title: "Maya wants to be study mates", href: "/rooms", push: false });
   });
 });

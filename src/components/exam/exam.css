@@ -52,13 +52,35 @@
 @media (max-width: 767px) {
   .st-today .ex-strip:not(.ex-ask) { gap: 8px 12px; padding: 12px 16px; }
   .ex-count { display: flex; flex-flow: row-reverse; align-items: baseline; justify-content: flex-end; gap: 8px; max-width: none; }
-  .ex-name { flex: 1; font-size: 14px; line-height: 20px; }
-  .ex-left { margin: 0; line-height: 28px; }
-  .ex-number, .ex-words { font-size: 22px; }
+  .ex-name { flex: 1; font-size: 13px; line-height: 18px; }
+  .ex-left { margin: 0; line-height: 23px; }
+  .ex-number, .ex-words { font-size: 18px; }
   .ex-timeline { gap: 6px; }
   .ex-track { height: 6px; }
   .ex-now, .ex-end { width: 14px; height: 14px; }
-  .ex-actions .st-btn { height: 36px; font-size: 13px; }
-  .ex-ask-title { font-size: 17px; }
-  .ex-ask .ex-actions .st-btn { height: 48px; font-size: 15px; }
+  .ex-actions .st-btn { height: 32px; font-size: 12px; }
+  .ex-ask-title { font-size: 15px; }
+  .ex-ask .ex-actions .st-btn { height: 42px; font-size: 14px; }
+  /* One line and a thin track. It is changed in Settings, and only asks for something once the day has passed. */
+  .st-today .ex-strip:not(.ex-ask) { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 10px 14px; }
+  .ex-strip:not(.ex-ask):not(.is-past) .ex-actions { display: none; }
+  .ex-strip:not(.ex-ask):not(.is-past) .ex-count { grid-column: 1 / -1; }
+  .ex-name { text-align: right; justify-content: flex-end; }
+  .ex-count { justify-content: space-between; }
+  .ex-ends > :first-child { display: none; }
+  .ex-timeline { flex-direction: row; align-items: center; gap: 14px; }
+  .ex-track { flex: 1; }
+  .ex-ends { flex: none; }
+  .st-today .ex-ask { gap: 10px; padding: 12px 14px; }
+  .ex-ask .ex-icon, .ex-ask .ex-ask-lead { display: none; }
+  .ex-ask .ex-ask-text { grid-column: 1 / -1; }
+}
+
+/* ---------- Goals other than exams (2026-12-24): same strip, their own icon, "Day 12" when there is no date ---------- */
+.ex-strip.is-goal .ex-name { display: flex; align-items: center; gap: 6px; }
+.ex-strip.is-goal .ex-name svg { flex: none; color: var(--primary); }
+.ex-strip.is-open .ex-words { margin-right: 2px; font-size: 20px; }
+.ex-open { margin: 0; min-width: 0; }
+@media (max-width: 767px) {
+  .ex-open { grid-row: 2; grid-column: 1 / -1; }
 }

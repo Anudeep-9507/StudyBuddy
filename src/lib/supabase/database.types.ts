@@ -114,6 +114,7 @@ export type Database = {
       exam_plans: {
         Row: {
           user_id: string
+          kind: string
           name: string | null
           exam_date: string | null
           starts_on: string | null
@@ -122,6 +123,7 @@ export type Database = {
         }
         Insert: {
           user_id?: string
+          kind?: string
           name?: string | null
           exam_date?: string | null
           starts_on?: string | null
@@ -130,6 +132,7 @@ export type Database = {
         }
         Update: {
           user_id?: string
+          kind?: string
           name?: string | null
           exam_date?: string | null
           starts_on?: string | null
@@ -305,11 +308,12 @@ export type Database = {
       profiles: {
         Row: {
           id: string
-          username: string | null
+          username: string
           display_name: string
           avatar_url: string | null
           timezone: string
           daily_goal_minutes: number
+          auto_room: boolean
           revision_ladder: number[]
           week_starts_on: number
           theme: string
@@ -321,11 +325,12 @@ export type Database = {
         }
         Insert: {
           id: string
-          username?: string | null
+          username: string
           display_name: string
           avatar_url?: string | null
           timezone?: string
           daily_goal_minutes?: number
+          auto_room?: boolean
           revision_ladder?: number[]
           week_starts_on?: number
           theme?: string
@@ -337,11 +342,12 @@ export type Database = {
         }
         Update: {
           id?: string
-          username?: string | null
+          username?: string
           display_name?: string
           avatar_url?: string | null
           timezone?: string
           daily_goal_minutes?: number
+          auto_room?: boolean
           revision_ladder?: number[]
           week_starts_on?: number
           theme?: string
@@ -488,6 +494,11 @@ export type Database = {
           joined_at: string
           last_seen_at: string
           left_at: string | null
+          desk_status: string
+          counted_until: string
+          removed_at: string | null
+          exiting_at: string | null
+          hall_id: string | null
         }
         Insert: {
           room_id: string
@@ -527,11 +538,15 @@ export type Database = {
       study_rooms: {
         Row: {
           id: string
-          owner_id: string
+          owner_id: string | null
           name: string
           privacy: string
           invite_code: string
           capacity: number
+          locked: boolean
+          reactions: boolean
+          timer_by: string
+          invites_by: string
           focus_minutes: number
           break_minutes: number
           timer_phase: string
@@ -544,7 +559,7 @@ export type Database = {
         }
         Insert: {
           id?: string
-          owner_id?: string
+          owner_id?: string | null
           name: string
           privacy?: string
           invite_code?: string
@@ -561,7 +576,7 @@ export type Database = {
         }
         Update: {
           id?: string
-          owner_id?: string
+          owner_id?: string | null
           name?: string
           privacy?: string
           invite_code?: string
@@ -586,6 +601,103 @@ export type Database = {
           },
         ]
       }
+      room_privacy: {
+        Row: {
+          user_id: string
+          see_name: string
+          see_subject: string
+          see_time: string
+          see_streak: string
+          who_cheer: string
+          who_ask: string
+          show_mates: boolean
+          room_name: string | null
+        }
+        Insert: {
+          user_id?: string
+          see_name?: string
+          see_subject?: string
+          see_time?: string
+          see_streak?: string
+          who_cheer?: string
+          who_ask?: string
+          show_mates?: boolean
+          room_name?: string | null
+        }
+        Update: {
+          user_id?: string
+          see_name?: string
+          see_subject?: string
+          see_time?: string
+          see_streak?: string
+          who_cheer?: string
+          who_ask?: string
+          show_mates?: boolean
+          room_name?: string | null
+        }
+        Relationships: []
+      }
+      user_blocks: {
+        Row: {
+          blocker_id: string
+          blocked_id: string
+          label: string
+          created_at: string
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+      study_days: {
+        Row: {
+          user_id: string
+          day: string
+          starts_at: string
+          ends_at: string
+          study_seconds: number
+          status: string
+          completed_at: string | null
+          freeze_earned: boolean
+          streak: number
+          target_seconds: number
+          granted: boolean
+        }
+        Insert: {
+          user_id: string
+          day: string
+          starts_at: string
+          ends_at: string
+          study_seconds?: number
+          status?: string
+          completed_at?: string | null
+          freeze_earned?: boolean
+          streak?: number
+          target_seconds?: number
+          granted?: boolean
+        }
+        Update: {
+          user_id?: string
+          day?: string
+          starts_at?: string
+          ends_at?: string
+          study_seconds?: number
+          status?: string
+          completed_at?: string | null
+          freeze_earned?: boolean
+          streak?: number
+          target_seconds?: number
+          granted?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_days_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       study_sessions: {
         Row: {
           id: string
@@ -604,6 +716,8 @@ export type Database = {
           local_date: string
           created_at: string
           updated_at: string
+          run_started_at: string | null
+          roomed: boolean
         }
         Insert: {
           id?: string
@@ -622,6 +736,8 @@ export type Database = {
           local_date: string
           created_at?: string
           updated_at?: string
+          run_started_at?: string | null
+          roomed?: boolean
         }
         Update: {
           id?: string
@@ -640,6 +756,8 @@ export type Database = {
           local_date?: string
           created_at?: string
           updated_at?: string
+          run_started_at?: string | null
+          roomed?: boolean
         }
         Relationships: [
           {
@@ -669,6 +787,115 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "topics"
             referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      streak_goals: {
+        Row: {
+          id: number
+          user_id: string
+          days: number
+          set_at: string
+          reached_on: string | null
+        }
+        Insert: {
+          id?: never
+          user_id: string
+          days: number
+          set_at?: string
+          reached_on?: string | null
+        }
+        Update: {
+          id?: never
+          user_id?: string
+          days?: number
+          set_at?: string
+          reached_on?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "streak_goals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      streak_modes: {
+        Row: {
+          id: number
+          user_id: string
+          mode: string
+          set_at: string
+          starts_on: string
+          locked_until: string
+        }
+        Insert: {
+          id?: never
+          user_id: string
+          mode: string
+          set_at?: string
+          starts_on: string
+          locked_until: string
+        }
+        Update: {
+          id?: never
+          user_id?: string
+          mode?: string
+          set_at?: string
+          starts_on?: string
+          locked_until?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "streak_modes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      study_spans: {
+        Row: {
+          id: number
+          user_id: string
+          source: string
+          session_id: string | null
+          started_at: string
+          ended_at: string
+        }
+        Insert: {
+          id?: never
+          user_id: string
+          source: string
+          session_id?: string | null
+          started_at: string
+          ended_at: string
+        }
+        Update: {
+          id?: never
+          user_id?: string
+          source?: string
+          session_id?: string | null
+          started_at?: string
+          ended_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_spans_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "study_spans_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "study_sessions"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -897,6 +1124,41 @@ export type Database = {
           },
         ]
       }
+      user_streaks: {
+        Row: {
+          user_id: string
+          current_streak: number
+          longest_streak: number
+          freezes: number
+          freeze_progress: number
+          day: string
+        }
+        Insert: {
+          user_id: string
+          current_streak?: number
+          longest_streak?: number
+          freezes?: number
+          freeze_progress?: number
+          day: string
+        }
+        Update: {
+          user_id?: string
+          current_streak?: number
+          longest_streak?: number
+          freezes?: number
+          freeze_progress?: number
+          day?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_streaks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       chapter_coverage: {
@@ -948,6 +1210,10 @@ export type Database = {
         Args: { p_name: string; p_privacy: string; p_capacity: number; p_focus_minutes: number; p_break_minutes: number }
         Returns: string
       }
+      delete_my_account: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       is_temporary_email: {
         Args: { p_email: string }
         Returns: boolean
@@ -957,7 +1223,79 @@ export type Database = {
         Returns: string
       }
       keep_study_seat: {
-        Args: { p_room_id: string; p_announce?: boolean }
+        Args: { p_room_id: string; p_announce?: boolean; p_status?: string }
+        Returns: string
+      }
+      room_signal: {
+        Args: { p_kind: string; p_target?: string }
+        Returns: undefined
+      }
+      ask_pair: {
+        Args: { p_target: string }
+        Returns: undefined
+      }
+      answer_pair: {
+        Args: { p_id: string; p_accept: boolean }
+        Returns: undefined
+      }
+      end_pair: {
+        Args: never
+        Returns: undefined
+      }
+      exit_study_room: {
+        Args: { p_logout?: boolean }
+        Returns: undefined
+      }
+      start_sprint: {
+        Args: { p_minutes: number }
+        Returns: string
+      }
+      join_sprint: {
+        Args: { p_id: string }
+        Returns: string
+      }
+      finish_sprint: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
+      set_room_rules: {
+        Args: { p_room_id: string; p_locked: boolean; p_reactions: boolean; p_timer_by: string; p_invites_by: string }
+        Returns: undefined
+      }
+      renew_room_code: {
+        Args: { p_room_id: string }
+        Returns: string
+      }
+      remove_from_room: {
+        Args: { p_room_id: string; p_user: string }
+        Returns: undefined
+      }
+      let_back_in: {
+        Args: { p_room_id: string; p_user: string }
+        Returns: undefined
+      }
+      hand_over_room: {
+        Args: { p_room_id: string; p_user: string }
+        Returns: undefined
+      }
+      list_removed: {
+        Args: { p_room_id: string }
+        Returns: Json
+      }
+      block_user: {
+        Args: { p_user: string }
+        Returns: undefined
+      }
+      unblock_user: {
+        Args: { p_user: string }
+        Returns: undefined
+      }
+      sent_friend_requests: {
+        Args: never
+        Returns: Json
+      }
+      join_any_study_room: {
+        Args: never
         Returns: string
       }
       leave_study_room: {
@@ -972,8 +1310,16 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      my_streak: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       my_study_room: {
         Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      study_room_invite: {
+        Args: { p_invite_code: string }
         Returns: Json
       }
       update_desk_note: {
@@ -1020,6 +1366,14 @@ export type Database = {
         Args: { p_today: string; p_through: string }
         Returns: Json
       }
+      set_streak_goal: {
+        Args: { p_days: number }
+        Returns: Json
+      }
+      set_streak_mode: {
+        Args: { p_mode: string }
+        Returns: Json
+      }
       set_routine: {
         Args: { p_from: string; p_today: string }
         Returns: number
@@ -1032,7 +1386,7 @@ export type Database = {
         Args: { p_username: string }
         Returns: {
           id: string
-          username: string | null
+          username: string
           display_name: string
           avatar_url: string | null
         }[]

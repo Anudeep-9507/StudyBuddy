@@ -5,14 +5,14 @@ import { Icon } from "@/components/ui/Icon";
 import { loadNoticeData } from "@/lib/study-loop/server/notices";
 import { loadSharedFocus } from "@/lib/study-loop/server/queries";
 import { sessionAbout } from "@/lib/study-loop/session";
-import { loadShellStats } from "@/lib/study-loop/server/shell";
+import { loadStreak } from "@/lib/study-loop/server/streak";
 import { loadSeat } from "@/lib/rooms/server/queries";
 import { FocusSync } from "./FocusSync";
 import { MainNav } from "./MainNav";
 import { MobileTitle } from "./MobileTitle";
 import { NotificationBell } from "./NotificationBell";
 import { RoomSync } from "./RoomSync";
-import { StreakFlame } from "./StreakFlame";
+import { StreakPill } from "./StreakPill";
 import { ThemeToggle } from "./ThemeToggle";
 import { ViewerAvatar } from "./ViewerAvatar";
 
@@ -33,7 +33,7 @@ export function TopBar() {
         <MainNav />
         <div className="sb-topbar-end">
           <Suspense fallback={null}>
-            <StreakPill />
+            <LoadedStreak />
           </Suspense>
           <ThemeToggle />
           <Suspense fallback={null}>
@@ -57,15 +57,8 @@ export function TopBar() {
   );
 }
 
-async function StreakPill() {
-  const { streak } = await loadShellStats();
-  return (
-    <span className="sb-streak-pill">
-      <StreakFlame />
-      {streak}
-      <span className="sb-streak-words">-day streak</span>
-    </span>
-  );
+async function LoadedStreak() {
+  return <StreakPill initial={await loadStreak()} />;
 }
 
 /** The open focus session, so every screen knows when focus is running (Buddy stays strict off Today too). */

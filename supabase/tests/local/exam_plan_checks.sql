@@ -50,6 +50,15 @@ update exam_plans set name = 'Changed';
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000101';
 select pg_temp.check((select name = 'Prelims' from exam_plans), 'and cannot be changed by others');
 
+-- Other aims (2026-12-24): a name and a start, with a date only when there is one.
+update exam_plans set kind = 'habit', exam_date = null;
+select pg_temp.check((select kind = 'habit' and exam_date is null from exam_plans), 'a habit needs no date');
+select pg_temp.fails($$update exam_plans set kind = 'exam'$$, 'an exam still needs a date');
+select pg_temp.fails($$update exam_plans set starts_on = null$$, 'an aim needs the day it started');
+select pg_temp.fails($$update exam_plans set kind = 'hobby'$$, 'only known kinds');
+update exam_plans set kind = 'skill', exam_date = '2027-03-01';
+select pg_temp.check((select kind = 'skill' and exam_date = '2027-03-01' from exam_plans), 'a skill can have a date');
+
 set local role anon;
 select pg_temp.fails($$select * from exam_plans$$, 'signed-out visitors have no access');
 rollback;

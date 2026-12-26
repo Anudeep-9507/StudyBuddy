@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { actionMs, Button, Buddy, Icon, type BuddyAction, type BuddyMood, type IconName } from "@/components/ui";
 import {
   playBuzz,
@@ -16,6 +16,7 @@ import {
   playSip,
   playSnore,
   playStep,
+  playTap,
   playTick,
   playVoice,
 } from "@/lib/buddy-sounds";
@@ -23,6 +24,7 @@ import { cx } from "@/lib/cx";
 import { Confetti } from "@/components/buddy/Confetti";
 import { liftBuddy, spotOf } from "@/components/buddy/flight";
 import type { Cue } from "./lines";
+import { PointHand } from "./PointHand";
 import { WelcomeTop } from "./WelcomeTop";
 
 type Scene = "asleep" | "hello" | "fly" | "likes" | "focus" | "deal";
@@ -36,6 +38,11 @@ const SHAKE_MS = 1100;
 const SHAKE_STEP_MS = 90;
 /** One hop on his head copter. */
 const FLY_MS = 950;
+/** Dropped somewhere, he flies home on a copter that coughs, then fixes it. */
+const HOME_MS = 1800;
+const FIX_MS = 3200;
+/** How far a press has to move before it is a pick-up rather than a tap. */
+const PICK_PX = 8;
 
 /** Three goes to wake him: he stirs, bargains, and then sees who it is. */
 const WAKING: { cue: Cue; next: string }[] = [
@@ -58,6 +65,12 @@ const THINGS: { id: string; label: string; icon: IconName; loves: boolean; cue: 
   { id: "break", label: "A proper break", icon: "coffee", loves: true, cue: { say: "Ahh. Breaks are part of the work.", mood: "love" }, sound: playSip },
   { id: "corner", label: "A folded page", icon: "folded-page", loves: false, cue: { say: "Ouch, my corners! Use a bookmark.", mood: "sad" }, sound: playPaper },
 ];
+
+/** Picked up, flown home, and the copter he loves gets a quick fix. */
+const CARRIED: Cue = { say: "Whoa! Where are we going?", mood: "happy" };
+const HOMING: Cue = { say: "Copter, don\u2019t fail me now!", mood: "happy" };
+const FIXING: Cue = { say: "I love this old copter. It just needs a tiny fix.", action: "tinker" };
+const FIXED: Cue = { say: "Good as new! Drop me anywhere, I always fly back.", mood: "love" };
 
 /** Petting him between things. */
 const TICKLED = ["Hehe, that tickles!", "Careful, I\u2019m ticklish on page 12.", "Okay, you\u2019re my favourite."];
@@ -97,6 +110,14 @@ export function MeetBuddy({ onDone }: { onDone: (met: boolean) => void }) {
   const [shaken, setShaken] = useState(false);
   const [pets, setPets] = useState(0);
   const [burst, setBurst] = useState(0);
+  /** Where they are holding him, from his spot; then on his way home, then fixing his copter. */
+  const [held, setHeld] = useState<{ x: number; y: number } | null>(null);
+  const [homing, setHoming] = useState(false);
+  const [fixing, setFixing] = useState(false);
+  const [drops, setDrops] = useState(0);
+  const grab = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  /** A pick-up ends in a click on him too; that one isn't a tap. */
+  const justDropped = useRef(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
   const shaking = useRef<ReturnType<typeof setInterval>>(undefined);
@@ -131,12 +152,12 @@ export function MeetBuddy({ onDone }: { onDone: (met: boolean) => void }) {
     stage.current?.querySelector<HTMLElement>("[data-primary]")?.focus({ preventScroll: true });
   }, [scene, focused]);
 
-  const act = (c: Cue, voice = true) => {
+  const act = (c: Cue, voice = true, ms = c.action ? Math.min(actionMs(c.action), MOOD_MS) : MOOD_MS) => {
     clearTimeout(settle.current);
     setCue((old) => ({ ...c, key: old.key + 1 }));
     setSettled(false);
     if (voice) playVoice(c.say, c.mood ?? "happy");
-    settle.current = setTimeout(() => setSettled(true), c.action ? Math.min(actionMs(c.action), MOOD_MS) : MOOD_MS);
+    settle.current = setTimeout(() => setSettled(true), ms);
   };
 
   const takeOff = (how: "in" | "hop" | "loop", landed: () => void) => {
@@ -169,6 +190,10 @@ export function MeetBuddy({ onDone }: { onDone: (met: boolean) => void }) {
     timers.current.forEach(clearTimeout);
     timers.current.length = 0;
     setAir(null);
+    grab.current = null;
+    setHeld(null);
+    setHoming(false);
+    setFixing(false);
     playStep(to);
     clearTimeout(settle.current);
     setSettled(true);
@@ -249,13 +274,65 @@ export function MeetBuddy({ onDone }: { onDone: (met: boolean) => void }) {
     setGrip(0.02);
     act({ say: "Up, down, up, down!", mood: "happy", action: "shake" });
   };
+  /* In the copter scene they can pick him up and drop him anywhere; he flies home and fixes his copter. */
+  const busyMoving = air !== null || homing || fixing;
+  const pick = (e: PointerEvent<HTMLButtonElement>) => {
+    if (scene !== "fly" || busyMoving || e.button !== 0) return;
+    grab.current = { x: e.clientX, y: e.clientY, moved: false };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const carry = (e: PointerEvent<HTMLButtonElement>) => {
+    const g = grab.current;
+    if (!g) return;
+    const x = e.clientX - g.x;
+    const y = e.clientY - g.y;
+    if (!g.moved) {
+      if (Math.hypot(x, y) < PICK_PX) return;
+      g.moved = true;
+      playPop();
+      act(CARRIED, true, 60000);
+    }
+    setHeld({ x, y });
+  };
+  const drop = () => {
+    const g = grab.current;
+    grab.current = null;
+    if (!g?.moved) return;
+    justDropped.current = true;
+    setHoming(true);
+    playCopter(HOME_MS / 1000);
+    act(HOMING, true, 60000);
+    // One frame held where they let go, so the flight home is drawn.
+    later(() => setHeld(null), 30);
+    later(() => {
+      setHoming(false);
+      setFixing(true);
+      playStep(4);
+      act(FIXING, true, FIX_MS);
+      later(playTap, 900);
+      later(playTap, 1500);
+      later(playTap, 2100);
+    }, HOME_MS);
+    later(() => {
+      setFixing(false);
+      setDrops((d) => d + 1);
+      setBurst((b) => b + 1);
+      playFinish();
+      act(FIXED);
+    }, HOME_MS + FIX_MS);
+  };
+
   /** Touching him does the scene's own thing first; after that it tickles. */
   const touch = () => {
+    if (justDropped.current) {
+      justDropped.current = false;
+      return;
+    }
     if (scene === "asleep") return wake();
     if (scene === "hello" && !slapped) return slap();
     if (focusing) return act({ say: "Shh. We\u2019re focusing.", mood: "focused" });
     if (scene === "fly") {
-      if (!air) takeOff("loop", () => act({ say: "Wheee! Again, again!", action: "land" }));
+      if (!busyMoving) takeOff("loop", () => act({ say: "Wheee! Again, again!", action: "land" }));
       return;
     }
     if (scene === "deal") return startShake();
@@ -267,13 +344,17 @@ export function MeetBuddy({ onDone }: { onDone: (met: boolean) => void }) {
   /* ---------- Drawing ---------- */
 
   const night = scene === "asleep" && pokes < WAKING.length;
-  const answered = (scene === "hello" && slapped) || shaken;
+  /* Once he is awake he stays awake: no dozing off again while the hello comes up. */
+  const awake = scene === "asleep" && pokes >= WAKING.length;
+  const answered = (scene === "hello" && slapped) || shaken || awake;
   const rest: Cue = answered ? { say: "", mood: "happy" } : REST[scene];
   const flying = air !== null;
-  const mood: BuddyMood = flying ? "happy" : focusing ? "focused" : settled ? (rest.mood ?? "idle") : (cue.mood ?? "idle");
-  const action: BuddyAction | null = flying ? "leap" : focusing ? null : settled ? (rest.action ?? null) : (cue.action ?? null);
+  const mood: BuddyMood = held || homing || fixing ? (cue.mood ?? "happy") : flying ? "happy" : focusing ? "focused" : settled ? (rest.mood ?? "idle") : (cue.mood ?? "idle");
+  const action: BuddyAction | null = held ? "carried" : homing ? "sputter" : fixing ? "tinker" : flying ? "leap" : focusing ? null : settled ? (rest.action ?? null) : (cue.action ?? null);
   const all = found.length === THINGS.length;
   const toured = visited.length === JOBS.length;
+  /** After the three spots, they pick him up once. */
+  const pickNow = scene === "fly" && toured && !drops && !busyMoving && !held;
   /** The card to try next, which wears the ring until it is the button's turn. */
   const nextJob = JOBS.find((j) => !visited.includes(j.id))?.id;
   const nextThing = THINGS.find((t) => !found.includes(t.id))?.id;
@@ -281,8 +362,10 @@ export function MeetBuddy({ onDone }: { onDone: (met: boolean) => void }) {
   const words: Record<Scene, { title: string; text: string }> = {
     asleep: { title: "Shh. Somebody dozed off", text: "A book fell asleep while waiting for you." },
     hello: { title: "Meet Buddy", text: "Part book, part best friend. He\u2019s awake now, and very pleased it\u2019s you." },
-    fly: toured
-      ? { title: "That\u2019s his whole job", text: "He handles these, so you can just learn." }
+    fly: drops
+      ? { title: "That\u2019s his whole job", text: "He handles these, so you can just learn. And he always comes back." }
+      : toured
+      ? { title: "Now pick him up", text: "Drag Buddy anywhere and let go. He flies right back." }
       : { title: "Fly him to work", text: "Pick a spot. Buddy has his own copter." },
     likes: all
       ? { title: "Now you know all his secrets", text: "Keep him happy and he\u2019ll keep you going." }
@@ -304,9 +387,9 @@ export function MeetBuddy({ onDone }: { onDone: (met: boolean) => void }) {
   return (
     <>
       <WelcomeTop night={night}>
-        <Button variant="ghost" size="sm" onClick={() => finish(false)}>
+        <button type="button" className="ob-skip" onClick={() => finish(false)}>
           Skip intro
-        </Button>
+        </button>
       </WelcomeTop>
       <main id="main" ref={stage} className={cx("mb", `is-${scene}`, night && "is-night", focusing && "is-focusing", grip > 0 && !shaken && "is-shaking")}>
         {shaken && <Confetti />}
@@ -315,7 +398,10 @@ export function MeetBuddy({ onDone }: { onDone: (met: boolean) => void }) {
           <p key={cue.key} className="ob-bubble mb-bubble" data-empty={!cue.say || flying} aria-live="polite">
             {cue.say || "\u00a0"}
           </p>
-          <div className="mb-figure">
+          <div
+            className={cx("mb-figure", held && "is-held", homing && "is-homing")}
+            style={held ? ({ transform: `translate(${held.x}px, ${held.y}px)` } as CSSProperties) : undefined}
+          >
             <span className="mb-glow" aria-hidden="true" />
             {scene === "focus" && left !== null && (
               <svg className="mb-ring" viewBox="0 0 100 100" aria-hidden="true">
@@ -325,12 +411,17 @@ export function MeetBuddy({ onDone }: { onDone: (met: boolean) => void }) {
             )}
             <button
               type="button"
-              className={cx("mb-buddy", scene === "hello" && !slapped && "is-asking", air && `is-air-${air}`)}
-              aria-label={scene === "asleep" ? "Poke Buddy" : scene === "hello" && !slapped ? "High five Buddy" : scene === "deal" ? "Shake hands with Buddy" : scene === "fly" ? "Loop the loop with Buddy" : "Tickle Buddy"}
+              className={cx("mb-buddy", scene === "hello" && !slapped && "is-asking", air && `is-air-${air}`, scene === "fly" && "is-grabbable")}
+              aria-label={scene === "asleep" ? "Poke Buddy" : scene === "hello" && !slapped ? "High five Buddy" : scene === "deal" ? "Shake hands with Buddy" : scene === "fly" ? "Loop the loop with Buddy, or drag him anywhere" : "Tickle Buddy"}
               onClick={touch}
+              onPointerDown={pick}
+              onPointerMove={carry}
+              onPointerUp={drop}
+              onPointerCancel={drop}
             >
-              <Buddy mood={mood} action={action} strict={focusing} trackPointer={!night && !focusing} size={240} />
+              <Buddy mood={mood} action={action} strict={focusing} trackPointer={!night && !focusing && !held} size={240} />
             </button>
+            {pickNow && <PointHand className="mb-point-drag" />}
             {burst > 0 && (
               <span key={`burst-${burst}`} className="mb-burst" aria-hidden="true">
                 {Array.from({ length: 12 }, (_, i) => (
@@ -356,7 +447,8 @@ export function MeetBuddy({ onDone }: { onDone: (met: boolean) => void }) {
             {JOBS.map((j, i) => {
               const seen = visited.includes(j.id);
               return (
-                <button key={j.id} type="button" className={cx("mb-thing", seen ? "is-seen" : !air && j.id === nextJob && "sb-next")} onClick={() => flyTo(i)}>
+                <button key={j.id} type="button" className={cx("mb-thing", seen ? "is-seen" : !busyMoving && j.id === nextJob && "sb-next")} onClick={() => flyTo(i)}>
+                  {!seen && !busyMoving && j.id === nextJob && <PointHand />}
                   <Icon name={j.icon} size={24} />
                   <span>{j.label}</span>
                   <small>{seen ? j.does : "Fly here"}</small>
@@ -372,6 +464,7 @@ export function MeetBuddy({ onDone }: { onDone: (met: boolean) => void }) {
               const known = found.includes(t.id);
               return (
                 <button key={t.id} type="button" className={cx("mb-thing", known ? (t.loves ? "is-loved" : "is-hated") : t.id === nextThing && "sb-next")} onClick={() => hand(t.id)}>
+                  {!known && t.id === nextThing && <PointHand />}
                   <Icon name={t.icon} size={24} />
                   <span>{t.label}</span>
                   <small>{known ? (t.loves ? "Loves it" : "Can\u2019t stand it") : "?"}</small>
@@ -393,8 +486,8 @@ export function MeetBuddy({ onDone }: { onDone: (met: boolean) => void }) {
             </Button>
           )}
           {scene === "fly" && (
-            <Button data-primary variant={toured ? "primary" : "soft"} className={cx("ob-next", toured && "sb-next")} onClick={() => go(3)}>
-              {toured ? "Get to know him" : visited.length ? `Next (${visited.length} of ${JOBS.length} visited)` : "Next"}
+            <Button data-primary variant={drops ? "primary" : "soft"} className={cx("ob-next", drops > 0 && "sb-next")} onClick={() => go(3)}>
+              {drops ? "Get to know him" : toured ? "Next" : visited.length ? `Next (${visited.length} of ${JOBS.length} visited)` : "Next"}
             </Button>
           )}
           {scene === "likes" && (

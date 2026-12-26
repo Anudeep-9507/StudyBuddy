@@ -84,7 +84,12 @@ button.st-chip { cursor: pointer; }
 .sb-header .sb-tab-group .sb-tab { height: 32px; padding: 0 14px; }
 .sb-header .sb-tab-group .sb-tab:hover { background: var(--surface-100); }
 .sb-header .sb-topbar-end { justify-self: end; margin: 0; display: flex; align-items: center; gap: 8px; }
-.sb-streak-pill { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; margin-right: 4px; border-radius: var(--radius-pill); background: var(--st-streak-tint); color: var(--ink); font-size: 12px; line-height: 16px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sb-streak-pill { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; margin-right: 4px; border-radius: var(--radius-pill); background: var(--st-streak-tint); color: var(--ink); font: inherit; font-size: 12px; line-height: 16px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; border: 0; cursor: pointer; }
+.sb-streak-pill:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.sb-streak-pill.is-done { animation: sb-streak-done 700ms ease-out; }
+@keyframes sb-streak-done { 35% { transform: scale(1.12); } }
+.sb-streak-freezes { display: inline-flex; align-items: center; gap: 3px; margin-left: 2px; padding-left: 8px; border-left: 1px solid color-mix(in srgb, var(--streak) 45%, transparent); }
+.sb-streak-freezes .sb-icon { color: var(--primary); }
 .sb-flame { flex: none; overflow: visible; }
 .sb-flame path { transform-box: fill-box; transform-origin: 50% 100%; }
 .sb-flame-outer { fill: var(--streak); animation: sb-flame-sway 900ms ease-in-out infinite; }
@@ -95,7 +100,7 @@ button.st-chip { cursor: pointer; }
 @keyframes sb-flame-sway { 0%, 100% { transform: scale(1, 1) rotate(-5deg); } 20% { transform: scale(.9, 1.16) rotate(3deg); } 45% { transform: scale(1.07, .92) rotate(6deg); } 65% { transform: scale(.93, 1.12) rotate(-2deg); } 85% { transform: scale(1.05, .96) rotate(-7deg); } }
 @keyframes sb-flame-lick { 0%, 100% { transform: scale(1, 1) rotate(3deg); } 30% { transform: scale(.76, 1.32) rotate(-4deg); } 65% { transform: scale(1.1, .86) rotate(5deg); } }
 @keyframes sb-ember-rise { 0% { opacity: 0; transform: translate(0, 4px) scale(1); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(3px, -9px) scale(.3); } }
-@media (prefers-reduced-motion: reduce) { .sb-flame path, .sb-ember { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sb-streak-pill.is-done, .sb-flame path, .sb-ember { animation: none; } }
 .sb-round-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 0; border-radius: var(--radius-pill); background: var(--surface-200); color: var(--ink-muted); cursor: pointer; transition: background-color 150ms, color 150ms; text-decoration: none; }
 .sb-round-btn-ink { color: var(--ink); }
 .sb-round-btn:hover { background: var(--primary-tint); color: var(--primary); }
@@ -103,23 +108,61 @@ button.st-chip { cursor: pointer; }
 .sb-bell-dot { position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: var(--radius-pill); background: var(--primary); }
 .sb-topbar-avatar { margin-left: 4px; }
 .sb-topbar-avatar .sb-avatar { width: 40px; height: 40px; font-size: 14px; font-weight: 700; box-shadow: 0 0 0 2px var(--surface-100), 0 0 0 4px var(--primary); }
-@media (max-width: 1023px) { .sb-header .sb-topbar { padding: 0 24px; } }
+@media (max-width: 1023px) {
+  .sb-header .sb-topbar { padding: 0 24px; }
+  .sb-streak-pill { padding: 0 10px; gap: 4px; }
+  .sb-streak-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 /* Small tablets: tighten the bar so it never runs wider than the screen. */
 @media (max-width: 959px) {
   .sb-header .sb-topbar { gap: 8px; }
   .sb-header .sb-nav { gap: 2px; }
   .sb-header .sb-nav .sb-tab, .sb-header .sb-tab-group .sb-tab { padding: 0 10px; }
-  .sb-streak-pill { display: none; }
 }
+/* The logo without its name, so the streak and its freezes fit. */
+@media (max-width: 879px) { .sb-header .sb-brand { font-size: 0; } }
 /* Below md the pills hide (the bottom tab bar takes over) and the bar becomes logo | controls. */
 @media (max-width: 767px) {
   .sb-header { width: calc(100% - 16px); margin-top: 8px; }
   .sb-header .sb-topbar { display: flex; justify-content: space-between; }
   .sb-header .sb-nav { display: none; }
 }
-@media (max-width: 639px) { .sb-streak-pill { display: none; } }
 /* The pills show from md (768px) up, so the bottom tab bar is only for phones. */
 @media (min-width: 768px) { .sb-tabbar { display: none; } }
+
+/* ---------- The streak panel, under its pill. It shares the notification panel's box. ---------- */
+.sb-streak { position: relative; }
+.sb-streak-panel { width: 340px; }
+.sb-streak-panel p { margin: 0; }
+.sb-streak-week { display: grid; grid-template-columns: repeat(7, 1fr); margin: 0 0 16px; padding: 0; list-style: none; text-align: center; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-muted); }
+.sb-streak-week li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.sb-streak-week li:last-child { color: var(--ink); font-weight: 800; }
+.sb-streak-week i { display: grid; place-items: center; box-sizing: border-box; width: 32px; height: 32px; border-radius: 50%; background: var(--surface-200); color: var(--ink-muted); }
+.sb-streak-week .is-completed i { background: var(--streak); color: var(--on-streak); }
+.sb-streak-week .is-frozen i { background: var(--sky); color: var(--on-streak); }
+.sb-streak-week .is-open i { border: 2px dashed var(--streak); background: none; color: var(--ink); }
+.sb-streak-today p { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; }
+.sb-streak-today span, .sb-streak-stock p span { color: var(--ink-muted); }
+.sb-streak-bar { height: 8px; margin-top: 8px; border-radius: var(--radius-pill); background: var(--surface-200); overflow: hidden; }
+.sb-streak-bar i { display: block; height: 100%; border-radius: inherit; background: var(--streak); transition: width 400ms ease-out; }
+.sb-streak-goal { margin-top: 16px; }
+.sb-streak-goal p { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 20px; }
+.sb-streak-goal .sg-track { margin-top: 4px; }
+.sb-streak-pick { min-height: 32px; margin: -6px -8px; padding: 0 8px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--primary); font: inherit; font-weight: 700; cursor: pointer; }
+.sb-streak-pick:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sb-streak-pick:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.sb-streak-stock { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+.sb-streak-stock p { display: flex; flex-direction: column; font-size: 14px; line-height: 20px; }
+.sb-streak-stock p span { font-size: 13px; line-height: 18px; }
+.sb-streak-slots { display: flex; flex: none; gap: 4px; }
+.sb-streak-slots i { display: grid; place-items: center; box-sizing: border-box; width: 34px; height: 34px; border: 2px dashed var(--border); border-radius: 10px; color: var(--ink-muted); opacity: .6; }
+.sb-streak-slots .is-full { border: 0; background: var(--sky); color: var(--on-streak); opacity: 1; }
+.sb-streak-panel .sb-streak-saved { margin-top: 12px; padding: 8px 12px; border-radius: var(--radius-md); background: var(--primary-tint); font-size: 13px; line-height: 18px; font-weight: 600; }
+.sb-streak-panel .sb-streak-how { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 13px; line-height: 18px; color: var(--ink-muted); text-wrap: pretty; }
+.sb-streak-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0 0; font-size: 13px; line-height: 18px; }
+.sb-streak-stats dt { color: var(--ink-muted); }
+.sb-streak-stats dd { margin: 0; font-size: 16px; line-height: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .sb-streak-bar i { transition: none; } }
 
 /* ---------- Notifications: the list under the bell ---------- */
 .sb-notices { position: relative; }

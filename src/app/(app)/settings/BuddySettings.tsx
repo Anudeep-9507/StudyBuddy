@@ -1,9 +1,9 @@
 "use client";
 
-import { Button, Card } from "@/components/ui";
+import { Button, Card, SettingRow } from "@/components/ui";
+import { muteBuddy, playPoke, useBuddyMuted } from "@/lib/buddy-sounds";
 import { DEFAULT_SETTINGS, useSettings, type BuddyChat, type BuddySize } from "@/lib/preferences/settings";
 import { useBuddyPreference, type BuddyPreference } from "@/lib/preferences/store";
-import { SettingRow } from "./SettingRow";
 
 const PRESENCE: { id: BuddyPreference; label: string }[] = [
   { id: "show", label: "Show and talk" },
@@ -25,9 +25,11 @@ const CHAT: { id: BuddyChat; label: string }[] = [
 export function BuddySettings() {
   const [presence, setPresence] = useBuddyPreference();
   const [settings, update] = useSettings();
+  const silent = useBuddyMuted();
   const off = presence === "hidden";
   const isDefault =
     presence === "show" &&
+    !silent &&
     settings.buddySize === DEFAULT_SETTINGS.buddySize &&
     settings.buddyRoam === DEFAULT_SETTINGS.buddyRoam &&
     settings.buddyChat === DEFAULT_SETTINGS.buddyChat &&
@@ -45,6 +47,7 @@ export function BuddySettings() {
             size="sm"
             onClick={() => {
               setPresence("show");
+              muteBuddy(false);
               update({
                 buddySize: DEFAULT_SETTINGS.buddySize,
                 buddyRoam: DEFAULT_SETTINGS.buddyRoam,
@@ -104,6 +107,25 @@ export function BuddySettings() {
                 {c.label}
               </Button>
             ))}
+          </div>
+        </SettingRow>
+
+        <SettingRow label={"Buddy\u2019s sounds"} hint="Giggles and squeaks when you poke him, and his voice in the tour and streak pop-ups. No poke sounds during focus." id="buddy-sounds">
+          <div className="sb-option-row">
+            <Button
+              variant="ghost"
+              size="sm"
+              selected={!silent}
+              onClick={() => {
+                muteBuddy(false);
+                playPoke("giggle");
+              }}
+            >
+              On
+            </Button>
+            <Button variant="ghost" size="sm" selected={silent} onClick={() => muteBuddy(true)}>
+              Off
+            </Button>
           </div>
         </SettingRow>
 

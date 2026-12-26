@@ -10,6 +10,7 @@ const good: OnboardingAnswers = {
   subjects: ["Polity"],
   nowMinutes: 210,
   goalMinutes: 240,
+  streakGoal: 7,
 };
 
 describe("onboarding plan", () => {
@@ -41,6 +42,7 @@ describe("onboarding plan", () => {
     expect(answersProblem({ ...good, by: "2026-12-21" }, TODAY)).not.toBeNull();
     expect(answersProblem({ ...good, by: "2027-02-31" }, TODAY)).not.toBeNull();
     expect(answersProblem({ ...good, goalMinutes: 7 }, TODAY)).not.toBeNull();
+    expect(answersProblem({ ...good, streakGoal: 8 }, TODAY)).not.toBeNull();
     expect(answersProblem({ ...good, aim: "x" as never }, TODAY)).not.toBeNull();
   });
 

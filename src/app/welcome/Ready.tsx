@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Confetti } from "@/components/buddy/Confetti";
 import { useReducedMotion } from "@/components/buddy/useReducedMotion";
 import { Icon, type IconName } from "@/components/ui";
-import { hoursText, project, type OnboardingAnswers } from "@/lib/onboarding/plan";
+import { hoursText, project, type AimKind, type OnboardingAnswers } from "@/lib/onboarding/plan";
 import { addDays } from "@/lib/study-loop/dates";
 import { examDay } from "@/lib/study-loop/exam";
 
@@ -30,11 +30,21 @@ function useCountUp(to: number): number {
   return reduce ? to : n;
 }
 
-const HOW: { icon: IconName; title: string; text: string }[] = [
-  { icon: "timer", title: "Focus slots", text: "Plan the day and the timer tracks every minute." },
-  { icon: "repeat", title: "Revision", text: "Topics come back before you forget them." },
-  { icon: "flame", title: "Streaks", text: "Hit your goal and watch the flame grow." },
-];
+type How = { icon: IconName; title: string; text: string };
+const FOCUS: How = { icon: "timer", title: "Focus slots", text: "Plan the day and the timer tracks every minute." };
+const REVISION: How = { icon: "repeat", title: "Revision", text: "Topics come back before you forget them." };
+const DAILY: How = { icon: "repeat", title: "Daily slots", text: "Make a slot repeat every day, so it always has a time." };
+const CALENDAR: How = { icon: "calendar", title: "Calendar", text: "See the weeks ahead and what\u2019s left before it\u2019s due." };
+
+/** The three things worth knowing first, for what they came for: revision helps learners, a daily slot helps a habit. Streaks are explained on the goal step. */
+const HOW: Record<AimKind, How[]> = {
+  exam: [FOCUS, REVISION, CALENDAR],
+  school: [FOCUS, REVISION, CALENDAR],
+  skill: [FOCUS, REVISION, CALENDAR],
+  work: [FOCUS, CALENDAR, DAILY],
+  habit: [DAILY, FOCUS, CALENDAR],
+  other: [FOCUS, DAILY, CALENDAR],
+};
 
 /** The pay-off: what their own goal adds up to, next to today's pace. Every number comes from their answers. */
 export function Ready({ answers, today, first }: { answers: Partial<OnboardingAnswers>; today: string; first: string }) {
@@ -45,6 +55,7 @@ export function Ready({ answers, today, first }: { answers: Partial<OnboardingAn
   const target = answers.target?.trim();
   // "152 days to UPSC CSE" reads well; "19 days to Speak Spanish" doesn't, so other goals go in the line below.
   const countdown = p.dated && answers.aim === "exam";
+  const habit = p.dated && answers.aim === "habit";
   const end = addDays(today, p.days);
   const gain = p.goalHours - p.nowHours;
   const days = `${p.days} ${p.days === 1 ? "day" : "days"}`;
@@ -53,7 +64,7 @@ export function Ready({ answers, today, first }: { answers: Partial<OnboardingAn
     <>
       <Confetti />
       <h1 className="ob-title" tabIndex={-1}>
-        {countdown ? `${days} to ${target || "your exam"}` : `${first}, here\u2019s your next ${days}`}
+        {countdown ? `${days} to ${target || "your exam"}` : habit ? `${days} to make it stick` : `${first}, here\u2019s your next ${days}`}
       </h1>
       <p className="ob-lead">
         {!countdown && target ? `${target}: this` : "This"} is what {hoursText(goalMinutes)} a day adds up to.
@@ -77,7 +88,7 @@ export function Ready({ answers, today, first }: { answers: Partial<OnboardingAn
       </section>
 
       <ul className="ob-how" aria-label="How StudyBuddy helps">
-        {HOW.map((h) => (
+        {HOW[answers.aim ?? "other"].map((h) => (
           <li key={h.title}>
             <Icon name={h.icon} size={20} />
             <span>

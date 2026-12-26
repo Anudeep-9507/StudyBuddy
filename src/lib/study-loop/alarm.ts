@@ -59,19 +59,29 @@ const PATTERNS: Record<Exclude<AlarmSound, "custom">, { period: number; strikes:
   },
 };
 
+/** How far a volume is over 100%: 0 at 100% or less, 1 at 200%. */
+const boost = (volume: number) => Math.min(1, Math.max(0, volume - 1));
+
 /**
  * As loud as the speaker allows: the sound is pushed into a soft limiter, so it gets dense instead of clipping.
- * `push` is how hard; the chime and the student's own file get less, to keep their character.
+ * `push` is how hard; the chime and the student's own file get less, to keep their character. At 100% the peaks are
+ * already as high as they go, so a volume over that pushes harder and lifts the pitches the ear hears best.
  */
 function loud(ctx: BaseAudioContext, volume: number, push: number): AudioNode {
+  const extra = boost(volume);
   const drive = ctx.createGain();
-  drive.gain.value = push / 4;
+  drive.gain.value = (push / 4) * (1 + 2 * extra);
+  const bright = ctx.createBiquadFilter();
+  bright.type = "peaking";
+  bright.frequency.value = 3200;
+  bright.Q.value = 0.7;
+  bright.gain.value = 10 * extra;
   const limit = ctx.createWaveShaper();
   limit.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 4));
   limit.oversample = "2x";
   const master = ctx.createGain();
   master.gain.value = Math.min(1, Math.max(0.05, volume)) * 0.98;
-  drive.connect(limit).connect(master).connect(ctx.destination);
+  drive.connect(bright).connect(limit).connect(master).connect(ctx.destination);
   return drive;
 }
 
@@ -98,34 +108,14 @@ function synth(sound: Exclude<AlarmSound, "custom">, seconds: number, volume: nu
   if (!Ctx) return null;
   const ctx = new Ctx();
   const out = loud(ctx, volume, sound === "chime" ? 2 : 4);
-  const { period, strikes } = PATTERNS[sound];
+  // Over 100% the notes also last longer and the pause between rings gets shorter.
+  const extra = boost(volume);
+  const { strikes } = PATTERNS[sound];
+  const period = PATTERNS[sound].period * (1 - 0.25 * extra);
   for (let n = 0; n * period < seconds; n++) {
-    for (const st of strikes) strike(ctx, out, st, ctx.currentTime + 0.05 + n * period + st.at);
+    for (const st of strikes) strike(ctx, out, { ...st, length: st.length * (1 + 0.5 * extra) }, ctx.currentTime + 0.05 + n * period + st.at);
   }
   return () => void ctx.close();
-}
-
-/** A slot is done: two rising notes, like a phone's notification. Short, and nothing like the alarm. */
-const DONE: Strike[] = [783.99, 1174.66].map((hz, k) => ({
-  at: k * 0.14,
-  hz,
-  length: k ? 0.7 : 0.25,
-  partials: [
-    [1, 0.8, "sine"],
-    [2, 0.25, "sine"],
-  ],
-}));
-
-/** Plays the completion sound once, at the volume chosen for the alarm. */
-export function chimeDone(): void {
-  try {
-    const ctx = new AudioContext();
-    const out = loud(ctx, readSettings().alarmVolume, 2);
-    for (const st of DONE) strike(ctx, out, st, ctx.currentTime + 0.05 + st.at);
-    window.setTimeout(() => void ctx.close(), 1500);
-  } catch {
-    // Audio can be blocked until the page has had a click; the Toast still shows.
-  }
 }
 
 /** Plays the uploaded file on a loop. Null when there is none, so the bell rings instead. */

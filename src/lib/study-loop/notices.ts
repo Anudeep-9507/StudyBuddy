@@ -1,22 +1,28 @@
 import { daysBetween, localDate, localMinutes, shortTime, timeToMinutes, type ISODate } from "./dates";
 import type { OpenSession } from "./session";
-import { breakView, computeTimer, elapsedMs, type TimerSession } from "./timer";
+import { breakView, computeTimer, elapsedMs, isBreakSlot, type TimerSession } from "./timer";
 
 /** What the bell is built from, loaded with the shell (see server/notices.ts). */
 export interface NoticeData {
   timeZone: string;
   serverNow: number;
   /** Slots still planned for today and tomorrow, so a tab left open overnight keeps reminding. */
-  slots: { id: string; title: string; date: ISODate; startTime: string; durationMinutes: number | null }[];
+  slots: { id: string; title: string; date: ISODate; startTime: string; durationMinutes: number | null; isBreak?: boolean }[];
   /** Topics with a revision due today or earlier, soonest first. */
   revisions: { topic: string; dueOn: ISODate }[];
   session: OpenSession | null;
+  /** Set when a freeze covered the days just before this one. */
+  freeze: { today: ISODate; days: number; left: number } | null;
+  /** Set when the day before this one was granted. */
+  granted: { today: ISODate } | null;
+  /** People waiting for an answer to their friend request. */
+  friendRequests: { id: string; name: string }[];
 }
 
 export interface Notice {
   /** Stays the same while the notice is about the same thing, so reading it once is enough. */
   id: string;
-  kind: "slot" | "revision" | "timer";
+  kind: "slot" | "revision" | "timer" | "streak" | "friend";
   title: string;
   body: string;
   href: string;
@@ -26,12 +32,17 @@ export interface Notice {
 
 /** How early the bell lists a slot when slot reminders are off. */
 const QUIET_LEAD = 5;
+/** What to say once the timer has run out: a break slot has no time to log. */
+const PLAN_OVER = {
+  focus: { title: "Session done", body: "Open Today to log your time." },
+  break: { title: "Break\u2019s over", body: "Open Today when you\u2019re ready to go on." },
+};
 /** A slot this many minutes past its start is listed but no longer announced. */
 const PUSH_GRACE = 1;
 
 /**
  * Everything worth telling the student right now, most urgent first: a break or session that is over, slots about
- * to start or waiting, then revisions due. `lead` is how many minutes before a slot the reminder comes; null is off.
+ * to start or waiting, friend requests, revisions due, then a streak a freeze has kept. `lead` is how many minutes before a slot the reminder comes; null is off.
  */
 export function buildNotices(data: NoticeData, now: number, lead: number | null): Notice[] {
   const at = new Date(now);
@@ -51,14 +62,15 @@ export function buildNotices(data: NoticeData, now: number, lead: number | null)
         push: false,
       });
     } else if (computeTimer(timer, now).finished) {
-      notices.push({ id: `done:${id}`, kind: "timer", title: "Session done", body: "Open Today to log your time.", href: "/today", push: false });
+      notices.push({ id: `done:${id}`, kind: "timer", ...PLAN_OVER[isBreakSlot(timer) ? "break" : "focus"], href: "/today", push: false });
     }
   }
 
   const slots = data.slots
     .filter((s) => s.date === today && s.id !== data.session?.planItemId)
     .map((s) => ({ ...s, wait: timeToMinutes(s.startTime) - minute }))
-    .filter((s) => s.wait <= (lead ?? QUIET_LEAD))
+    // A break nobody took is no reason to nag.
+    .filter((s) => s.wait <= (lead ?? QUIET_LEAD) && (!s.isBreak || s.wait >= -PUSH_GRACE))
     .sort((a, b) => b.wait - a.wait);
   for (const s of slots) {
     const time = shortTime(s.startTime);
@@ -72,6 +84,10 @@ export function buildNotices(data: NoticeData, now: number, lead: number | null)
     });
   }
 
+  for (const r of data.friendRequests) {
+    notices.push({ id: `friend:${r.id}`, kind: "friend", title: `${r.name} wants to be study mates`, body: "Answer in Rooms, under Study mates.", href: "/rooms", push: false });
+  }
+
   const due = data.revisions.filter((r) => r.dueOn <= today);
   if (due.length) {
     const overdue = due.filter((r) => daysBetween(r.dueOn, today) > 0).length;
@@ -83,6 +99,26 @@ export function buildNotices(data: NoticeData, now: number, lead: number | null)
       title: `${due.length} ${due.length === 1 ? "revision" : "revisions"} ${overdue === due.length ? "overdue" : overdue ? `due, ${overdue} overdue` : "due today"}`,
       body: `${names.join(", ")}${rest ? ` and ${rest} more` : ""}.`,
       href: "/revision",
+      push: false,
+    });
+  }
+  if (data.granted?.today === today)
+    notices.push({
+      id: `granted:${today}`,
+      kind: "streak",
+      title: "Buddy kept your streak",
+      body: "You came so close to your daily goal yesterday. Today, let\u2019s go all the way.",
+      href: "/today",
+      push: false,
+    });
+  if (data.freeze && data.freeze.today === today) {
+    const { days, left } = data.freeze;
+    notices.push({
+      id: `freeze:${today}`,
+      kind: "streak",
+      title: days === 1 ? "A freeze kept your streak" : `${days} freezes kept your streak`,
+      body: `You missed ${days === 1 ? "yesterday" : `${days} days`}. ${left ? `${left} ${left === 1 ? "freeze" : "freezes"} left.` : "None left, so today counts."}`,
+      href: "/today",
       push: false,
     });
   }
@@ -120,7 +156,7 @@ export function timerCue(timer: TimerSession, from: number, to: number): TimerCu
   const past = timer.segments.slice(0, now.finished ? undefined : segment);
   const late = elapsedMs(timer, to) / 1000 - past.reduce((n, s) => n + s.minutes * 60, 0);
   const ring = past.at(-1)?.kind === "break" && late < LATE_SECONDS;
-  if (now.finished) return { stage: "done", segment, title: "Session done", body: "Open Today to log your time.", ring };
+  if (now.finished) return { stage: "done", segment, ...PLAN_OVER[isBreakSlot(timer) ? "break" : "focus"], ring };
   const { kind, minutes } = timer.segments[segment];
   return kind === "break"
     ? { stage: "break", segment, title: "Break time", body: `${Math.round(minutes)} min. Look away from the screen.`, ring: false }

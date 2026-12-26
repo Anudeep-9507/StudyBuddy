@@ -3,8 +3,11 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useToaster } from "@/components/study-loop/Toaster";
+import { useAimWords } from "@/components/shell/useAimWords";
 import { Select } from "@/components/ui";
+import { cap, count as countOf } from "@/lib/aim-words";
 import { daysBetween, type ISODate } from "@/lib/study-loop/dates";
+import { reach } from "@/lib/study-loop/reach";
 import { addToRevision } from "@/lib/study-loop/server/revision-actions";
 import type { PickableChapter, PickableTopic, RevisionTableData } from "@/lib/study-loop/server/revision-table";
 import { presetFor, SCHEDULE_PRESETS, scheduleError } from "@/lib/study-loop/revision-schedule";
@@ -42,6 +45,7 @@ export function AddToRevision({
   prefill?: RevisionPrefill;
   onClose: () => void;
 }) {
+  const w = useAimWords();
   const id = useId();
   const toaster = useToaster();
   const formRef = useRef<HTMLFormElement>(null);
@@ -101,20 +105,20 @@ export function AddToRevision({
 
   const save = async (schedule: number[]) => {
     setSaving(true);
-    const res = await addToRevision({
+    const res = await reach(addToRevision({
       subjectId,
       topicIds: [...picked].filter((id) => id !== again?.id),
       againTopicId: again && picked.has(again.id) ? again.id : undefined,
       newTopic,
       schedule,
-    });
+    }));
     setSaving(false);
     if (!res.ok) return toaster.show({ tone: "danger", title: res.error });
     const when = whenLabel(res.firstDueOn, data.today);
     toaster.show({
       tone: "success",
-      title: res.added === 1 ? "1 topic added to revision." : `${res.added} topics added to revision.`,
-      body: when ? `First revision ${when}.` : undefined,
+      title: `${countOf(res.added, w.topic)} added to ${w.review.page.toLowerCase()}.`,
+      body: when ? `First ${w.review.one} ${when}.` : undefined,
     });
     onClose();
   };
@@ -122,17 +126,17 @@ export function AddToRevision({
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (saving) return;
-    if (!count) return toaster.show({ tone: "danger", title: "Pick at least one topic to revise." });
+    if (!count) return toaster.show({ tone: "danger", title: `Pick at least one ${w.topic.one} to ${w.review.verb}.` });
     setScheduleTouched(true);
     if (scheduleProblem) return;
     void save(days as number[]);
   };
 
   return (
-    <form ref={formRef} className="rv-add-form rv-pick" onSubmit={submit} aria-label="Add topics to revision">
+    <form ref={formRef} className="rv-add-form rv-pick" onSubmit={submit} aria-label={`Add ${w.topic.many} to ${w.review.page.toLowerCase()}`}>
       <div className="rv-pick-subject">
         <label className="rv-pick-label" htmlFor={`${id}-subject`}>
-          Subject
+          {cap(w.subject.one)}
         </label>
         <Select
           id={`${id}-subject`}
@@ -172,19 +176,19 @@ export function AddToRevision({
       )}
 
       <label className="rv-pick-new">
-        <span className="rv-pick-label">Not in your syllabus?</span>
+        <span className="rv-pick-label">Not in your {w.plan.toLowerCase()}?</span>
         <input
           type="text"
           maxLength={160}
           value={newTopic}
           onChange={(e) => setNewTopic(e.target.value)}
-          placeholder="Add a new topic (e.g. Aldol Condensation)"
+          placeholder={`Add a new ${w.topic.one}`}
           className="rv-field"
         />
       </label>
 
       <div className="rv-pick-sched">
-        <span className="rv-pick-label">Revision schedule</span>
+        <span className="rv-pick-label">{w.review.page} schedule</span>
         <SchedulePicker
           choice={choice}
           custom={custom}
@@ -203,7 +207,7 @@ export function AddToRevision({
           Cancel
         </button>
         <button type="submit" className="rv-save sb-sheet-main" disabled={saving || !count}>
-          {count > 1 ? `Add ${count} to revision` : "Add to revision"}
+          {count > 1 ? `Add ${count} to ${w.review.page.toLowerCase()}` : `Add to ${w.review.page.toLowerCase()}`}
         </button>
       </div>
 
@@ -228,6 +232,7 @@ function ChapterPick({
   againId?: string;
   toggle: (ids: string[], on: boolean) => void;
 }) {
+  const w = useAimWords();
   const bodyId = useId();
   const all = flatten(chapter.topics);
   const open = all.filter((t) => !t.inRevision || t.id === againId);
@@ -239,7 +244,7 @@ function ChapterPick({
         <Chevron aria-hidden="true" />
         <span className="rv-chapter-name">{chapter.name}</span>
         <span className="rv-chapter-count">
-          {pickedHere > 0 ? `${pickedHere} picked` : all.length === 0 ? "No topics" : `${all.filter((t) => t.inRevision).length}/${all.length} in revision`}
+          {pickedHere > 0 ? `${pickedHere} picked` : all.length === 0 ? `No ${w.topic.many}` : `${all.filter((t) => t.inRevision).length}/${all.length} in ${w.review.page.toLowerCase()}`}
         </span>
       </button>
       {expanded && (

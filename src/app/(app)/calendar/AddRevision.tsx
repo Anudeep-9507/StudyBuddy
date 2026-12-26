@@ -1,11 +1,14 @@
 "use client";
 
+import { useAimWords } from "@/components/shell/useAimWords";
+import { cap } from "@/lib/aim-words";
 import { useId, useState, type FormEvent } from "react";
 import { useToaster } from "@/components/study-loop/Toaster";
 import { Button, Select } from "@/components/ui";
 import { repLabel, shortDay, type CalendarEntry } from "@/lib/study-loop/calendar";
 import type { ISODate } from "@/lib/study-loop/dates";
 import { DEFAULT_LADDER } from "@/lib/study-loop/ladder";
+import { reach } from "@/lib/study-loop/reach";
 import { scheduleRevisions } from "@/lib/study-loop/server/calendar-actions";
 import type { CalendarData } from "@/lib/study-loop/server/calendar";
 
@@ -23,6 +26,7 @@ export function AddRevision({
   initialSubjectId: string;
   onClose: () => void;
 }) {
+  const w = useAimWords();
   const { subjects } = data;
   const id = useId();
   const toaster = useToaster();
@@ -43,7 +47,7 @@ export function AddRevision({
     ev.preventDefault();
     if (!count || busy) return;
     setBusy(true);
-    const res = await scheduleRevisions({ subjectId, topicIds: chosen.map((t) => t.id), newTopic, round, date });
+    const res = await reach(scheduleRevisions({ subjectId, topicIds: chosen.map((t) => t.id), newTopic, round, date }));
     setBusy(false);
     if (!res.ok) {
       toaster.show({ tone: "danger", title: res.error });
@@ -51,18 +55,18 @@ export function AddRevision({
     }
     toaster.show({
       tone: "success",
-      title: `${res.scheduled} ${res.scheduled === 1 ? "topic" : "topics"} scheduled for ${shortDay(date)}`,
+      title: `${res.scheduled} ${res.scheduled === 1 ? w.topic.one : w.topic.many} scheduled for ${shortDay(date)}`,
       body: res.moved ? `${res.moved} moved from another day.` : undefined,
     });
     onClose();
   };
 
   return (
-    <form className="stc-add" onSubmit={(e) => void submit(e)} aria-label="Add revision">
+    <form className="stc-add" onSubmit={(e) => void submit(e)} aria-label={`Add ${w.review.one}`}>
       <div className="stc-add-row2">
         <div className="sb-field">
           <label className="sb-label" htmlFor={`${id}-subject`}>
-            Subject
+            {cap(w.subject.one)}
           </label>
           <Select
             id={`${id}-subject`}
@@ -93,7 +97,7 @@ export function AddRevision({
         <div className="stc-topics" role="group" aria-label="Topics to revise" tabIndex={0}>
           {topics.map((t, i) => {
             const at = atRound.get(t.id);
-            const tag = !at ? null : at.done ? "Revised" : at.date === date ? "On this day" : `Moves from ${shortDay(at.date)}`;
+            const tag = !at ? null : at.done ? cap(w.review.done) : at.date === date ? "On this day" : `Moves from ${shortDay(at.date)}`;
             const locked = !!at && (at.done || at.date === date);
             return (
               <div key={t.id}>
@@ -126,8 +130,8 @@ export function AddRevision({
         className="sb-input"
         type="text"
         maxLength={160}
-        placeholder="Add a topic that isn&rsquo;t listed"
-        aria-label="New topic name"
+        placeholder={`Add ${w.topic.a} ${w.topic.one} that isn\u2019t listed`}
+        aria-label={`New ${w.topic.one} name`}
         autoComplete="off"
         value={newTopic}
         onChange={(e) => setNewTopic(e.target.value)}
@@ -137,7 +141,7 @@ export function AddRevision({
           Cancel
         </Button>
         <Button type="submit" size="sm" className="sb-sheet-main" disabled={busy || !count}>
-          {count > 1 ? `Add ${count} revisions` : "Add revision"}
+          {count > 1 ? `Add ${count} ${w.review.many}` : `Add ${w.review.one}`}
         </Button>
       </div>
     </form>

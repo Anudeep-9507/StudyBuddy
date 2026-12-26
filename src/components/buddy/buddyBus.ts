@@ -20,7 +20,11 @@ export type BuddyStimulus =
   | "topic-started"
   | "topic-done"
   | "revision-done"
-  | "revision-undone";
+  | "revision-undone"
+  | "plan-copied"
+  | "report"
+  | "report-good"
+  | "report-empty";
 
 export interface BuddyCue {
   type: BuddyStimulus;

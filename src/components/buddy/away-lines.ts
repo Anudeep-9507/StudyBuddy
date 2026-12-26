@@ -35,6 +35,8 @@ export const AWAY_LINES = {
   ],
   /** A taken break ran out: the timer waits for Resume on Today. */
   breakOver: () => ["Break\u2019s over. Press Resume focus when you\u2019re ready.", "Time\u2019s up on the break. Focus mode is waiting for you."],
+  /** A break slot ran out: the next slot starts from Today. */
+  breakSlotOver: () => ["Break\u2019s over. Your schedule is waiting on Today.", "Rested? Pop over to Today when you\u2019re ready to go on."],
   /** The whole plan ran out while away. */
   done: () => ["That\u2019s the whole session! Open Today to log it.", "Session complete. Pop over to Today to save it."],
 };

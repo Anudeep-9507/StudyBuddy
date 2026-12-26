@@ -1,0 +1,110 @@
+/* A day gained (GainedStage.tsx) and the step it takes them up (CloserStage.tsx). The card around them is in streak.css. */
+.sd-stage { height: 296px; }
+.sk .sd-stage.is-dusk { background: radial-gradient(circle at 14% 16%, #dfe8f7 0 1.5px, transparent 2px), radial-gradient(circle at 30% 9%, #dfe8f7 0 1px, transparent 1.5px), radial-gradient(circle at 68% 12%, #dfe8f7 0 1.5px, transparent 2px), radial-gradient(circle at 84% 26%, #dfe8f7 0 1px, transparent 1.5px), radial-gradient(circle at 8% 44%, #dfe8f7 0 1px, transparent 1.5px), radial-gradient(circle at 93% 52%, #dfe8f7 0 1.5px, transparent 2px), linear-gradient(#13213f, #2a3f6e); }
+.sk-card:has(.is-dusk) .sk-sound { color: #dfe8f7; }
+.sd-stage .sk-bubble { flex: none; }
+
+/* ---------- The flame goes up ---------- */
+.sd-stage .sk-rays { opacity: 0; }
+.sd-stage.is-warm .sk-rays { opacity: 1; }
+.sd-stage .sk-pair { gap: 6px; padding: 14px 0 16px; }
+.sd-prize { position: relative; display: grid; justify-items: center; align-items: end; }
+.sd-prize > .sk-flame { grid-area: 1 / 1; margin-bottom: 22px; }
+.sd-number { grid-area: 1 / 1; position: relative; z-index: 1; height: 68px; overflow: hidden; padding: 0 10px; font-size: 62px; line-height: 68px; font-weight: 800; letter-spacing: -2px; font-variant-numeric: tabular-nums; color: #ffffff; -webkit-text-stroke: 9px #10223d; paint-order: stroke fill; }
+.sd-number span { display: block; text-align: center; transition: transform .55s cubic-bezier(.3, 1.5, .5, 1); }
+.sd-number.is-rolled span { transform: translateY(-68px); }
+.sd-number.is-rolled { animation: sd-thump .6s .1s cubic-bezier(.2, 1.7, .4, 1); }
+.sd-wave { position: absolute; left: 50%; top: 45%; width: 90px; height: 90px; margin: -45px; border-radius: 50%; border: 6px solid var(--streak); box-sizing: border-box; opacity: 0; animation: sd-wave .9s ease-out; }
+.sd-wave + .sd-wave { border-color: var(--buddy-spark); animation-delay: .16s; }
+.sd-flash { position: absolute; inset: 0; z-index: 4; background: #fff6df; opacity: 0; pointer-events: none; animation: sd-flash .4s ease-out; }
+.sd-embers i { position: absolute; bottom: -12px; width: 7px; height: 7px; border-radius: 50%; background: var(--streak); opacity: 0; animation: sd-ember 2.6s linear infinite; }
+.sd-embers i:nth-child(odd) { background: var(--buddy-spark); }
+.is-gained .sk-card:has(.sd-stage.is-warm) { animation: sk-pop .45s cubic-bezier(.2, 1.4, .4, 1), sd-rumble .4s linear; }
+/* Today lands in the week as the flame goes up. */
+.is-gained .sb-streak-week li:last-child i { animation: sd-today .6s 1.65s cubic-bezier(.2, 1.7, .4, 1) backwards; }
+.sd-badge { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; padding: 5px 12px 5px 10px; border-radius: var(--radius-pill); background: var(--streak); color: var(--on-streak); font-size: 13px; line-height: 18px; font-weight: 800; animation: sk-count .5s 2.4s cubic-bezier(.2, 1.7, .4, 1) backwards; }
+.sd-badge + h2 { margin-top: 6px !important; }
+
+/* ---------- One step closer ---------- */
+.sk .sd-climb { background: linear-gradient(color-mix(in srgb, var(--sky) 42%, var(--surface-100)), color-mix(in srgb, var(--sky) 14%, var(--surface-100))); }
+/* The morning comes up behind the hill. */
+.sd-climb::before { content: ""; position: absolute; inset: 0; background: linear-gradient(color-mix(in srgb, var(--streak) 26%, var(--surface-100)), color-mix(in srgb, var(--buddy-spark) 40%, var(--surface-100))); opacity: 0; transition: opacity 1.2s; }
+.sd-climb.is-up::before { opacity: 1; }
+.sd-climb .sk-bubble { position: absolute; left: 12px; top: 14px; max-width: 52%; text-align: left; text-wrap: balance; }
+.sd-climb .sk-bubble::after { margin-left: 0; left: 46%; }
+.sd-scene { position: absolute; left: 0; bottom: 0; z-index: 1; width: 100%; overflow: visible; }
+.sd-sun { fill: var(--buddy-spark); transform: translateY(80px); opacity: 0; transition: transform 1.4s cubic-bezier(.2, .8, .3, 1), opacity .6s; }
+.is-up .sd-sun { transform: none; opacity: .9; }
+.sd-hill { fill: color-mix(in srgb, var(--primary) 46%, var(--surface-100)); }
+.sd-hill.is-far { fill: color-mix(in srgb, var(--primary) 22%, var(--surface-100)); }
+.sd-hill.is-near { fill: color-mix(in srgb, var(--primary) 66%, var(--surface-100)); }
+.sd-step rect { fill: var(--surface-100); stroke: color-mix(in srgb, var(--ink) 20%, var(--surface-100)); stroke-width: 1.5; transition: fill .3s; }
+.sd-step text { fill: var(--ink-muted); font-family: var(--font-sans); font-size: 13px; font-weight: 700; }
+.sd-step.is-done rect { fill: var(--streak); stroke: none; }
+.sd-step.is-frozen rect { fill: var(--sky); stroke: none; }
+.sd-step:is(.is-done, .is-frozen) :is(text, .sb-icon) { fill: var(--on-streak); color: var(--on-streak); }
+.sd-step .sb-icon { fill: none !important; }
+/* Today's step isn't his until he stands on it. */
+.sd-climb:not(.is-up) .sd-step.is-today rect { fill: var(--surface-100); stroke: var(--streak); stroke-width: 2.5; stroke-dasharray: 5 5; }
+.sd-climb:not(.is-up) .sd-step.is-today text { fill: var(--ink-muted); }
+.sd-climb:not(.is-up) .sd-step.is-today .sb-icon { opacity: 0; }
+.is-up .sd-step.is-today { animation: sd-press .5s ease-out; }
+.sd-dot { fill: color-mix(in srgb, var(--surface-100) 70%, transparent); transition: fill .2s, r .2s; }
+.is-up .sd-dot { fill: var(--streak); stroke: var(--surface-100); stroke-width: 1.5; r: 5px; }
+.sd-goal-pole { fill: none; stroke: var(--buddy-face); stroke-width: 4; stroke-linecap: round; }
+.sd-goal-cloth { fill: var(--streak); stroke: var(--buddy-face); stroke-width: 1.6; stroke-linejoin: round; }
+.sd-goal { transform-origin: 292px 140px; }
+.is-up .sd-goal { animation: sd-cheer .7s .6s ease-in-out 3; }
+[data-theme="dark"] .sd-goal-pole { stroke: #dfe8f7; }
+/* Where he stands: Buddy's feet are at 110 of his 120, so 88 of 96 px. */
+.sd-walker { transform: translate(41px, 117px); }
+.is-up .sd-walker { transform: translate(93px, 95px); }
+.sd-walker:has(.bd-act-climb) { animation: sd-step-x 1s cubic-bezier(.3, 0, .7, 1) both; }
+.sd-walker:has(.bd-act-climb) .sd-hop { animation: sd-step-y 1s both; }
+.sd-walker .bd { overflow: visible; }
+.sd-target { position: absolute; right: 12px; top: 44px; z-index: 2; display: flex; align-items: flex-start; gap: 5px; box-sizing: border-box; max-width: 40%; padding: 5px 10px 5px 8px; border-radius: 12px; background: var(--buddy-face); color: #ffffff; font-size: 13px; line-height: 17px; font-weight: 700; text-align: left; }
+.sd-target .sb-icon { flex: none; margin-top: 1px; color: var(--buddy-spark); }
+.sd-target > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.sd-left { position: absolute; right: 14px; bottom: 14px; z-index: 2; display: grid; width: 104px; font-size: 13px; line-height: 17px; font-weight: 700; color: #ffffff; text-align: center; }
+.sd-left b { font-size: 38px; line-height: 40px; font-weight: 800; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+.sd-left .is-word { font-size: 28px; }
+.is-up .sd-left b { animation: sd-thump .6s cubic-bezier(.2, 1.7, .4, 1); }
+[data-theme="dark"] .sd-left { color: var(--ink); }
+
+/* His hand and theirs. */
+.sd-five .bd-mitt { fill: var(--buddy-spark); }
+.sd-five .bd-mitt-shade { fill: var(--streak); }
+.sd-five { transform: translate(214px, 130px); animation: sd-five-in .3s cubic-bezier(.4, 0, 1, 1), sd-five-out .6s .3s ease-out both; }
+.sd-slap path { fill: none; stroke: #ffffff; stroke-width: 4.5; stroke-linecap: round; opacity: 0; animation: sd-slap .5s .28s ease-out; }
+
+/* What it all came to. */
+.sd-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 6px 0; }
+.sd-facts div { padding: 10px 8px; border-radius: 16px; background: var(--surface-200); }
+.sd-facts dt { font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.sd-facts dd { margin: 0; white-space: nowrap; font-size: 22px; line-height: 28px; font-weight: 800; letter-spacing: -.3px; font-variant-numeric: tabular-nums; }
+.sd-facts em { margin-left: 6px; padding: 1px 7px; border-radius: var(--radius-pill); background: var(--streak); color: var(--on-streak); font-style: normal; font-size: 12px; line-height: 18px; letter-spacing: 0; vertical-align: 3px; white-space: nowrap; animation: sk-count .5s 2.9s cubic-bezier(.2, 1.7, .4, 1) backwards; }
+.sd-live { margin-top: 10px !important; font-size: 13px !important; line-height: 18px !important; }
+
+@keyframes sd-thump { from { transform: scale(.5); } 45% { transform: scale(1.3); } }
+@keyframes sd-wave { from { opacity: .95; transform: scale(.4); } to { opacity: 0; transform: scale(4.6); border-width: 1px; } }
+@keyframes sd-flash { from { opacity: .85; } }
+@keyframes sd-ember { 0% { opacity: 0; transform: none; } 12% { opacity: .9; } 70% { opacity: .7; } 100% { opacity: 0; transform: translate(var(--drift), -290px); } }
+@keyframes sd-rumble { 0%, 100% { translate: 0; } 20% { translate: -5px 2px; } 40% { translate: 5px -2px; } 60% { translate: -3px 1px; } 80% { translate: 2px 0; } }
+@keyframes sd-today { from { opacity: 0; transform: scale(.2); } 60% { transform: scale(1.35); } }
+@keyframes sd-press { 30% { transform: translateY(6px); } 65% { transform: translateY(-2px); } }
+@keyframes sd-cheer { 0%, 100% { transform: none; } 30% { transform: rotate(7deg); } 70% { transform: rotate(-6deg); } }
+/* Along at an even pace, and up in an arc: the crouch and the landing are Buddy's own (climb in buddy.css). */
+@keyframes sd-step-x { 0%, 28% { transform: translate(41px, 117px); } 74%, 100% { transform: translate(93px, 95px); } }
+@keyframes sd-step-y { 0%, 28% { transform: none; animation-timing-function: cubic-bezier(.2, .6, .5, 1); } 52% { transform: translateY(-46px); animation-timing-function: cubic-bezier(.5, 0, .8, .4); } 74%, 100% { transform: none; } }
+@keyframes sd-five-in { from { transform: translate(300px, 330px); } }
+@keyframes sd-five-out { to { transform: translate(262px, 250px); opacity: 0; } }
+@keyframes sd-slap { from { opacity: 1; stroke-dasharray: 2 20; } to { opacity: 0; stroke-dasharray: 14 20; } }
+
+@media (max-width: 399px) { .sd-target { font-size: 12px; } .sd-climb .sk-bubble { font-size: 14px; } .sd-facts dd { font-size: 19px; } }
+@media (max-height: 640px) {
+  .sd-stage { height: 232px; }
+  .sd-stage .sk-pair { zoom: .8; }
+  .sd-climb .sk-bubble { top: 10px; }
+  .sd-target { top: 34px; }
+}
+@media (prefers-reduced-motion: reduce) { .sd-embers, .sd-flash, .sd-wave, .sd-slap { display: none; } }

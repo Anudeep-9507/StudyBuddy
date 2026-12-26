@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { Icon } from "@/components/ui/Icon";
+import { BigFlame } from "@/components/streak/StreakParts";
 import type { StopId } from "@/lib/tour/stops";
 
 const at = (i: number) => ({ "--i": i }) as CSSProperties;
@@ -40,13 +41,25 @@ const PICTURES: Record<StopId, React.ReactNode> = {
   ),
   streak: (
     <>
-      {[0, 1, 2, 3, 4].map((i) => (
-        <span key={i} className="tr-day" style={at(i)}>
-          <Icon name={i === 4 ? "flame" : "check"} size={i === 4 ? 22 : 14} />
-        </span>
-      ))}
+      <svg viewBox="0 0 64 64" width="72" height="72">
+        <circle className="tr-ring-track" cx="32" cy="32" r="26" />
+        <circle className="tr-ring" cx="32" cy="32" r="26" pathLength="1" transform="rotate(-90 32 32)" />
+        <text x="32" y="33">30</text>
+        <text x="32" y="43" className="tr-ring-unit">
+          min
+        </text>
+      </svg>
+      <Icon name="chevron" size={18} />
+      <BigFlame state="lit" size={64} />
+      <b>+1 day</b>
     </>
   ),
+  // A missed day in the middle, and the streak goes on.
+  freeze: (["check", "check", "snowflake", "check", "flame"] as const).map((icon, i) => (
+    <span key={i} className={icon === "snowflake" ? "tr-day is-frozen" : "tr-day"} style={at(i)}>
+      <Icon name={icon} size={icon === "check" ? 14 : icon === "flame" ? 22 : 18} />
+    </span>
+  )),
   revision: [1, 3, 7, 14, 30].map((d, i) => (
     <span key={d} className="tr-round" style={at(i)}>
       <i />

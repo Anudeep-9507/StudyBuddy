@@ -1,12 +1,16 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { hushBuddy, playClap, playFinish, playOops, playPoke, type PokeSound } from "@/lib/buddy-sounds";
 import { cx } from "@/lib/cx";
 import { createPortal } from "react-dom";
 import { actionMs, Buddy, STRICT_ACTIONS, type BuddyAction, type BuddyMood } from "./Buddy";
 import { EVENTS, FIDGETS, LINES, type BuddyEvent } from "./BuddyCompanion";
 import { listenBuddy, type BuddyCue } from "./buddyBus";
+import { COPTER_LINES } from "./copter-lines";
+import { downwards, fallMs, MISHAPS, nextMishap, sideways, type Mishap } from "./copter-mishaps";
 import { inspectThought } from "./inspect-thoughts";
+import { countPoke, isLate, milestoneLine, nextPoke, POKE_LINES, REMEMBERED, zoneOf } from "./pokes";
 import { CUES, SHOO_LINES, STRICT_CUE_LINES, STRICT_LINES, type CueReaction } from "./reactions";
 import { isBuddyAloft } from "./flight";
 import { useReducedMotion } from "./useReducedMotion";
@@ -57,7 +61,31 @@ interface Trip {
   leap: boolean;
   height: number;
   done?: () => void;
+  /** The copter gives out at this point of the flight (0 to 1). */
+  fail?: number;
+  /** Coming down after the copter gave out, and in which way. */
+  fall?: Mishap;
+  /** Where he was flying before it gave out; he goes on there once it's mended. */
+  resume?: Spot;
 }
+
+/** Now and then the head copter gives out mid-flight (never while strict, or on a trip with a job at the end). */
+const MISHAP_CHANCE = 0.25;
+/**
+ * To watch the mishaps without waiting for one: `?buddy=falls` on any page with Buddy makes him fly all the time, and the
+ * copter goes wrong in every way in turn. `?buddy=chute` (or any other id in copter-mishaps.ts) shows only that one.
+ */
+function shownFall(last: Mishap["id"] | null): Mishap | null {
+  const want = new URLSearchParams(window.location.search).get("buddy");
+  if (want === "falls") return MISHAPS[(MISHAPS.findIndex((m) => m.id === last) + 1) % MISHAPS.length];
+  return MISHAPS.find((m) => m.id === want) ?? null;
+}
+
+/** Pokes closer together than this are one flurry; at the fifth he has had enough. */
+const FLURRY_MS = 600;
+const TOO_MANY = 5;
+/** How long he holds his palm up for a high five. */
+const FIVE_MS = 4500;
 
 /* Big things he can stand on without hiding much: their top edge borders a gap. Small ones he visits now and then. */
 const BIG = 'section, article, table, form, aside, [class*="card"], [class*="panel"], [class*="strip"]';
@@ -82,13 +110,25 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
     trip: null as Trip | null,
     lastAct: null as BuddyAction | null,
     lastLine: 0,
+    said: "",
     /** Whether he is on screen, and the line he is holding until he is. */
     seen: false,
     unsaid: null as string | null,
     lastInput: 0,
     asleep: false,
     reacting: false,
-    clicks: [] as number[],
+    /** After a fall, until the copter flies again. Pokes don't interrupt it. */
+    mending: false,
+    /** What went wrong with the copter last time. */
+    mishap: null as Mishap["id"] | null,
+    /** Pokes in the flurry going on, when the last one came, and his latest answers. */
+    pokes: 0,
+    pokedAt: 0,
+    answers: [] as BuddyAction[],
+    /** His palm is up, waiting for a high five. */
+    five: false,
+    /** When input last woke him from a nap. */
+    wokeAt: 0,
     grumpyUntil: 0,
     seq: 0,
     /** Held by the student: where the pointer went down, and his offset from it once lifted. */
@@ -221,12 +261,18 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
 
   /* ---------- Acting ---------- */
 
+  /** One of `lines`, but not the one he said last. */
+  function fresh(lines: string[]): string {
+    const others = lines.filter((l) => l !== life.current.said);
+    return pick(others.length ? others : lines);
+  }
   /** Says a line, or with `think` shows it as a thought cloud (what he mutters to himself while inspecting). */
   function sayLine(text: string | null | undefined, force: boolean, think = false) {
     if (!text || muted) return;
     const now = Date.now();
     if (!force && now - life.current.lastLine < chattiness) return;
     life.current.lastLine = now;
+    life.current.said = text;
     // Nobody to say it yet (he is still walking in): he says it once he shows.
     if (life.current.seen) setBubble({ text, key: ++life.current.seq, think });
     else life.current.unsaid = text;
@@ -240,7 +286,7 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
       setInspecting(false);
     }, ms);
   }
-  function travel(to: Spot, done?: () => void) {
+  function travel(to: Spot, done?: () => void, safe = false) {
     const s = life.current;
     const from = s.pos;
     const target = posOf(to);
@@ -259,8 +305,13 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
     setInspecting(false);
     if (sameLedge) {
       setWalking(true);
-      setAction(null);
-      s.trip = { from, to, start: performance.now(), ms: Math.max(400, (Math.abs(dx) / 55) * 1000), leap: false, height: 0, done };
+      const ms = Math.max(400, (Math.abs(dx) / 55) * 1000);
+      // Now and then he fiddles with his copter as he strolls.
+      if (!strict && !done && ms > 1500 && Math.random() < 0.2) {
+        act("tinker", ms);
+        if (Math.random() < 0.4) sayLine(pick(COPTER_LINES.tinker), false);
+      } else setAction(null);
+      s.trip = { from, to, start: performance.now(), ms, leap: false, height: 0, done };
     } else {
       act("leap", 5000);
       s.trip = {
@@ -271,6 +322,7 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
         leap: true,
         height: 30 + Math.min(60, Math.abs(dx) * 0.08) + Math.max(0, dy * -0.15),
         done,
+        fail: !safe && !done && !strict && dist > 180 && (shownFall(s.mishap) || Math.random() < MISHAP_CHANCE) ? 0.35 + Math.random() * 0.25 : undefined,
       };
     }
   }
@@ -279,15 +331,72 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
     s.trip = null;
     settle(trip.to);
     setWalking(false);
+    if (trip.fall) return crashed(trip.fall, trip.resume);
     if (trip.leap) act("land");
     else setAction(null);
     trip.done?.();
+  }
+  /** Something goes wrong with the copter in mid-air; then he comes down on whatever is below. */
+  function stall(trip: Trip, at: Pos, now: number) {
+    const s = life.current;
+    s.reacting = true;
+    const land = spotBelow(at.x, at.y) ?? { el: null, fx: clamp(at.x / Math.max(1, window.innerWidth - size), 0, 1) };
+    const to = posOf(land);
+    const drop = to ? to.y - at.y : 0;
+    const m = shownFall(s.mishap) ?? nextMishap(drop, s.mishap);
+    s.mishap = m.id;
+    act(m.trouble, m.troubleMs);
+    sayLine(pick(COPTER_LINES[m.troubleLines]), true);
+    s.trip = { from: at, to: land, start: now + m.troubleMs + m.hangMs, ms: fallMs(m.path, drop), leap: false, height: 0, fall: m, resume: trip.to };
+    clearTimeout(reactTimer.current);
+    reactTimer.current = setTimeout(() => {
+      act(m.fall, 5000);
+      sayLine(pick(COPTER_LINES[m.fallLines]), true);
+    }, m.troubleMs);
+  }
+  /** Got it going again before he hit anything: on he flies, a bit out of breath. */
+  function caught(resume: Spot) {
+    clearTimeout(reactTimer.current);
+    life.current.reacting = false;
+    travel(resume, undefined, true);
+    sayLine(pick(COPTER_LINES.caught), true);
+  }
+  /** Down. He takes his time over it (what happens is in copter-mishaps.ts), mends the copter and flies on. */
+  function crashed({ after: steps }: Mishap, resume?: Spot) {
+    const s = life.current;
+    s.reacting = true;
+    s.mending = true;
+    const run = (i: number) => {
+      if (s.drag) return;
+      if (i === steps.length) {
+        sayLine(pick(COPTER_LINES.fixed), true);
+        s.reacting = false;
+        s.mending = false;
+        const there = resume && posOf(resume);
+        if (resume && there && onScreen(there) && roam) travel(resume, undefined, true);
+        else act("wave");
+        return;
+      }
+      const [a, lines, chance] = steps[i];
+      act(a);
+      if (Math.random() < chance) sayLine(pick(COPTER_LINES[lines]), true);
+      // Halfway through the repair he mutters how it's going.
+      if (a === "repair") reactTimer.current = setTimeout(() => {
+        if (s.drag) return;
+        sayLine(pick(COPTER_LINES.repairing), true);
+        reactTimer.current = setTimeout(() => run(i + 1), actionMs(a) - 2800);
+      }, 2800);
+      else reactTimer.current = setTimeout(() => run(i + 1), actionMs(a));
+    };
+    run(0);
   }
   function startReaction(r: Omit<CueReaction, "go" | "then"> & { then?: CueReaction["then"] }, say?: string) {
     const s = life.current;
     clearTimeout(reactTimer.current);
     s.reacting = true;
-    const line = say ?? (r.lines.length && Math.random() < r.talk ? pick(r.lines) : null);
+    s.mending = false;
+    s.five = false;
+    const line = say ?? (r.lines.length && Math.random() < r.talk ? fresh(r.lines) : null);
     sayLine(line, true);
     const finish = () => {
       setReaction(null);
@@ -374,6 +483,7 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
     const onInput = () => {
       life.current.lastInput = Date.now();
       if (life.current.asleep) {
+        life.current.wokeAt = Date.now();
         wakeEvent();
         reactEvent({ mood: "curious", ms: 1400, lines: LINES.wake, talk: 1 });
       }
@@ -404,8 +514,17 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
       const t = s.trip;
       const to = posOf(t.to) ?? t.from;
       const k = clamp((now - t.start) / t.ms, 0, 1);
-      p = { x: t.from.x + (to.x - t.from.x) * k, y: t.from.y + (to.y - t.from.y) * k - (t.leap ? t.height * 4 * k * (1 - k) : 0) };
-      if (k >= 1) arrive(t);
+      // Each kind of fall has its own way down; flights and walks go evenly.
+      const e = t.fall ? downwards(t.fall.path, k) : k;
+      p = { x: t.from.x + (to.x - t.from.x) * e, y: t.from.y + (to.y - t.from.y) * e - (t.leap ? t.height * 4 * k * (1 - k) : 0) };
+      if (t.fall) p.x = clamp(p.x + sideways(t.fall.path, Math.max(0, now - t.start), k) * (flip ? -1 : 1), 0, Math.max(0, window.innerWidth - size));
+      const on = t.fall?.catchAt != null && k >= t.fall.catchAt && roam && t.resume ? posOf(t.resume) : null;
+      if (t.fail != null && k >= t.fail) stall(t, p, now);
+      else if (on && onScreen(on)) {
+        s.pos = p;
+        caught(t.resume!);
+      }
+      else if (k >= 1) arrive(t);
     } else {
       p = posOf(s.spot);
       if (!p || !onScreen(p)) {
@@ -439,11 +558,18 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
     else if (b) {
       const bw = b.offsetWidth;
       const bh = b.offsetHeight;
-      // A prompt on his home perch opens away from the timer's buttons beside him, so they stay in reach.
-      const wanted = prompt && atHome ? p.x : p.x + size / 2 - bw / 2;
+      // On his home perch whatever he says opens away from the timer's buttons beside him, so it never covers them:
+      // to their right when there is room, otherwise above them.
+      const buttons = atHome ? homeEl()?.parentElement?.getBoundingClientRect() : undefined;
+      const clear = buttons ? Math.round(buttons.right + 8) : -Infinity;
+      const fitsBeside = !buttons || clear + bw <= window.innerWidth - 8;
+      const wanted = buttons ? Math.max(p.x, clear) : p.x + size / 2 - bw / 2;
       const bx = clamp(wanted, 8, window.innerWidth - bw - 8);
-      const below = p.y - bh - 10 < 4;
-      const by = below ? p.y + size + 10 : p.y - bh - 6;
+      // Under a parachute, his words go above it.
+      const head = s.lastAct === "chute" && s.trip ? p.y - size * 0.55 : p.y;
+      const top = buttons && (!fitsBeside || bx < clear) ? Math.min(p.y, buttons.top) : head;
+      const below = top - bh - 10 < 4;
+      const by = below ? p.y + size + 10 : top - bh - 6;
       b.style.transform = `translate(${Math.round(bx)}px, ${Math.round(by)}px)`;
       const tail = tailRef.current;
       if (tail) {
@@ -498,6 +624,14 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
   // Strict: back home, at once.
   const goHome = useEffectEvent(() => {
     const h = homeEl();
+    const s = life.current;
+    // Focus started while the copter was in bits: the rest of that can wait.
+    if (strict && h && !s.drag && (s.mending || s.trip?.fall)) {
+      clearTimeout(reactTimer.current);
+      s.mending = s.reacting = false;
+      s.trip = null;
+      setAction(null);
+    }
     if (strict && h && !life.current.drag && life.current.spot.el !== h) travel({ el: h, fx: 1 });
   });
   useEffect(() => {
@@ -519,10 +653,23 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
       if (r < 0.35) act(pick(STRICT_ACTIONS.filter((a) => a !== s.lastAct)));
       return;
     }
+    if (roam && shownFall(s.mishap)) {
+      const far = perches().map((el) => ({ el, fx: 0.5 })).filter((to) => {
+        const p = posOf(to);
+        return p && s.pos && Math.abs(p.y - s.pos.y) > 6 && Math.hypot(p.x - s.pos.x, p.y - s.pos.y) > 180;
+      });
+      if (far.length) return travel(pick(far));
+    }
     if (r < 0.45 && roam) {
       // Mostly a stroll; only now and then a leap to somewhere new.
       const to = strollSpot() ?? (Math.random() < 0.3 ? nextSpot() : null);
       if (to) return travel(to);
+    }
+    if (r < 0.6 && r >= 0.55) {
+      // Checks his copter over and tightens something.
+      act("tinker");
+      if (Math.random() < 0.5) sayLine(pick(COPTER_LINES.tinker), false);
+      return;
     }
     if (r < 0.55 && s.spot.el) {
       setInspecting(true);
@@ -560,9 +707,18 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
     [],
   );
 
-  // Petting; too much and he huffs off somewhere else. A pointer resting on him makes him step aside.
+  // Poking him: a different answer each time, often one that suits the spot. A flurry of pokes tickles, and too many
+  // are too much. A pointer resting on him makes him step aside.
   const shooTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  function pet() {
+  function play(a: BuddyAction & PokeSound, lines: string[]) {
+    playPoke(a);
+    startReaction({ mood: "happy", acts: [a], ms: 0, lines, talk: 1 });
+  }
+  function enjoy(lines: string[]) {
+    playPoke("love");
+    startReaction({ mood: "love", ms: 1700, lines, talk: 1 });
+  }
+  function poke(e: ReactMouseEvent<HTMLButtonElement>) {
     const s = life.current;
     if (s.dragged) {
       s.dragged = false;
@@ -571,18 +727,98 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
     const now = Date.now();
     clearTimeout(shooTimer.current);
     if (now < s.grumpyUntil) return;
-    s.clicks = s.clicks.filter((t) => now - t < 2000).concat(now);
+    s.pokes = now - s.pokedAt < FLURRY_MS ? s.pokes + 1 : 1;
+    s.pokedAt = now;
+    const startled = s.asleep || now - s.wokeAt < 4000;
     wakeUp();
-    if (s.clicks.length >= 5) {
-      s.clicks = [];
+    const today = countPoke();
+    if (s.pokes >= TOO_MANY) return hadEnough(now);
+    if (strict) {
+      // Without a sound: someone is studying.
+      const mood = pick<BuddyMood>(["love", "curious", "angry"]);
+      return startReaction({ mood, ms: 1700, lines: s.pokes === 1 ? STRICT_LINES.pet : [], talk: 1 });
+    }
+    // In the air or mending his copter he only grumbles, and goes on.
+    const flying = !!s.trip && (s.trip.leap || s.trip.fall);
+    if (flying || s.mending) {
+      if (s.pokes === 1) sayLine(fresh(flying ? POKE_LINES.flying : POKE_LINES.mending), true);
+      return;
+    }
+    if (s.five) {
+      playClap();
+      return startReaction({ mood: "celebrate", ms: 2000, lines: POKE_LINES.fived, talk: 1 });
+    }
+    if (s.trip && !halt(s.trip)) return enjoy(s.pokes === 1 ? LINES.pet : []);
+    const milestone = milestoneLine(today);
+    if (milestone) {
+      playFinish();
+      return startReaction({ mood: "celebrate", ms: 2600, lines: [], talk: 0 }, milestone);
+    }
+    if (s.pokes > 1) return play(s.lastAct === "boop" ? "giggle" : "boop", s.pokes === 3 ? POKE_LINES.quick : []);
+    if (startled) {
+      s.wokeAt = 0;
+      return play("startle", POKE_LINES.startled);
+    }
+    const r = Math.random();
+    if (r < 0.1 && !s.answers.includes("highfive")) {
+      remember("highfive");
+      return offerFive();
+    }
+    if (r < 0.2) return enjoy(LINES.pet);
+    if (r < 0.35 && isLate(new Date().getHours())) return play("stretch", POKE_LINES.late);
+    // A key press has no spot.
+    const box = e.currentTarget.getBoundingClientRect();
+    const answer = nextPoke(e.detail ? zoneOf((e.clientY - box.top) / box.height) : null, s.answers);
+    remember(answer.act);
+    play(answer.act, answer.lines);
+  }
+  function remember(a: BuddyAction) {
+    const s = life.current;
+    s.answers = [...s.answers, a].slice(-REMEMBERED);
+  }
+  /** Stops a stroll where he is. False if he can't stand there (between two things). */
+  function halt(trip: Trip): boolean {
+    const s = life.current;
+    const r = trip.to.el?.getBoundingClientRect();
+    if (!r || !s.pos || r.width <= size) return false;
+    const fx = (s.pos.x - r.left) / (r.width - size);
+    const there = posOf({ el: trip.to.el, fx });
+    if (fx < 0 || fx > 1 || !there || Math.abs(there.y - s.pos.y) > 2) return false;
+    s.trip = null;
+    settle({ el: trip.to.el, fx });
+    setWalking(false);
+    return true;
+  }
+  /** Too many pokes: he huffs off somewhere else, plays dead or hides. No more pokes until he is done. */
+  function hadEnough(now: number) {
+    const s = life.current;
+    s.pokes = 0;
+    const way = strict || s.trip ? "huff" : pick(["huff", "faint", "hide"] as const);
+    if (way === "huff") {
       s.grumpyUntil = now + 2600;
+      if (!strict) playPoke("huff");
       startReaction({ mood: "angry", ms: 1800, lines: strict ? STRICT_LINES.overpet : LINES.overpet, talk: 1 });
       setTimeout(() => {
-        if (!strict) travel(nextSpot());
+        if (!strict && roam && !s.drag) travel(nextSpot());
       }, 1900);
-    } else {
-      startReaction({ mood: "love", ms: 1700, lines: s.clicks.length === 1 ? (strict ? STRICT_LINES.pet : LINES.pet) : [], talk: 1 });
+      return;
     }
+    const a = way === "faint" ? "faint" : "peekaboo";
+    s.grumpyUntil = now + actionMs(a);
+    play(a, POKE_LINES[way]);
+  }
+  /** Holds a palm up. The next poke is the high five; without one he takes it down again. */
+  function offerFive() {
+    const s = life.current;
+    playPoke("highfive");
+    startReaction({ mood: "happy", ms: FIVE_MS, lines: POKE_LINES.five, talk: 1 });
+    s.five = true;
+    act("highfive", FIVE_MS);
+    clearTimeout(reactTimer.current);
+    reactTimer.current = setTimeout(() => {
+      playOops();
+      startReaction({ mood: "sad", ms: 1800, lines: POKE_LINES.unfived, talk: 1 });
+    }, FIVE_MS);
   }
   function onEnter() {
     clearTimeout(shooTimer.current);
@@ -646,11 +882,14 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
     }
     if (!s.press || s.press.id !== e.pointerId || Math.hypot(e.clientX - s.press.x, e.clientY - s.press.y) < 5) return;
     // Lift off: he stops whatever he was doing and dangles from the pointer.
+    hushBuddy();
     clearTimeout(shooTimer.current);
     clearTimeout(reactTimer.current);
     const at = s.pos ?? { x: e.clientX - size / 2, y: e.clientY - size / 3 };
     s.trip = null;
     s.reacting = false;
+    s.mending = false;
+    s.five = false;
     s.drag = { dx: s.press.x - at.x, dy: s.press.y - at.y, x: e.clientX, y: e.clientY };
     wakeUp();
     setReaction(null);
@@ -711,14 +950,14 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
         ref={petRef}
         type="button"
         className="bd-pet"
-        onClick={pet}
+        onClick={poke}
         onPointerEnter={onEnter}
         onPointerLeave={onLeave}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={onUp}
-        aria-label="Pet Buddy, or drag him somewhere else"
+        aria-label="Poke Buddy, or drag him somewhere else"
         style={{ width: `${size}px`, height: `${size}px`, transform: "translate(-200px, -200px)" }}
       >
         <Buddy mood={mood} size={size} action={action} walking={walking} strict={strict} flip={flip} trackPointer={!walking && mood !== "sleepy"} />

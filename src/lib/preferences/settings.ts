@@ -14,8 +14,10 @@ export interface Settings {
   alarmSound: AlarmSound;
   /** How long the alarm rings, in seconds, unless answered first. */
   alarmSeconds: number;
-  /** 0 to 1. */
+  /** 0.1 to MAX_VOLUME. 1 is the normal level; above it, sounds are boosted. */
   alarmVolume: number;
+  /** The small sounds when a slot starts, pauses or is done. The break alarm rings either way. */
+  timerSounds: boolean;
   /** The uploaded file's name, when alarmSound is "custom". */
   customSoundName: string | null;
   /** Minutes before a slot starts that its reminder comes; null for none. */
@@ -32,6 +34,7 @@ export const DEFAULT_SETTINGS: Settings = {
   alarmSound: "bell",
   alarmSeconds: 30,
   alarmVolume: 1,
+  timerSounds: true,
   customSoundName: null,
   slotReminder: 5,
   buddySize: "medium",
@@ -40,6 +43,8 @@ export const DEFAULT_SETTINGS: Settings = {
   buddyReact: true,
 };
 
+/** 200%: twice the normal level. */
+export const MAX_VOLUME = 2;
 export const ALARM_LENGTHS = [15, 30, 60, 120] as const;
 export const SLOT_REMINDERS = [null, 0, 5, 10] as const;
 /** Roaming size multiplier for each choice. */

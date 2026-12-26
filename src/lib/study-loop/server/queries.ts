@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { addDays, localDate } from "../dates";
 import { timerFromRow, type OpenSession } from "../session";
 import { loadExam, type ExamData } from "./exam";
-import { matchDaily } from "../daily";
+import { matchDaily, type DailyBlock } from "../daily";
 import { loadRoutine, PLAN_DAYS } from "./daily-slot";
 import { must, selectAll } from "./read";
 import { buildAgenda, buildDaySummary, type AgendaEntry, type DaySummary, type PlanItem } from "../today";
@@ -37,6 +37,20 @@ export async function loadOpenSession(supabase: Client): Promise<OpenSession | n
     planItemId: data.plan_item_id,
     revisionId: data.revision_id,
   };
+}
+
+/** The topic's next revision, when it is due by `today`: what "How did it go?" asks about once the session ends. */
+export async function dueRevision(supabase: Client, topicId: string | null, today: string): Promise<string | null> {
+  if (!topicId) return null;
+  const { data } = await supabase
+    .from("revisions")
+    .select("id, due_on")
+    .eq("topic_id", topicId)
+    .is("completed_at", null)
+    .order("round")
+    .limit(1)
+    .maybeSingle();
+  return data && data.due_on <= today ? data.id : null;
 }
 
 /** The open session and the server's clock, for the top bar to share with every screen (see FocusSync). */
@@ -75,9 +89,9 @@ export interface TodayData {
   today: string;
   serverNow: number;
   day: DaySummary;
-  /** Today's goal was already set, so it stays until tomorrow. */
-  goalSet: boolean;
   agenda: AgendaEntry[];
+  /** Yesterday's plan, to look back on. */
+  yesterday: AgendaEntry[];
   /** The plan for the next six days. */
   ahead: { date: string; agenda: AgendaEntry[] }[];
   openSession: OpenSession | null;
@@ -95,11 +109,11 @@ export interface Routine {
 }
 
 /**
- * Lays the daily routine onto the days Today shows that it hasn't reached yet, and says whether there is one.
- * Best effort: Today still loads if this fails.
+ * Lays the daily routine onto the days up to `through` that it hasn't reached yet, and says whether there is one.
+ * Best effort: the schedule still loads if this fails.
  */
-async function fillRoutine(supabase: Client, today: string): Promise<Routine | null> {
-  const { data, error } = await supabase.rpc("fill_routine", { p_today: today, p_through: addDays(today, PLAN_DAYS - 1) });
+export async function fillRoutine(supabase: Client, today: string, through: string): Promise<Routine | null> {
+  const { data, error } = await supabase.rpc("fill_routine", { p_today: today, p_through: through });
   if (error) {
     console.warn("fill_routine failed:", error.message);
     return null;
@@ -108,23 +122,66 @@ async function fillRoutine(supabase: Client, today: string): Promise<Routine | n
   return r?.active && r.starts_on ? { startsOn: r.starts_on, slots: r.blocks ?? 0 } : null;
 }
 
+/** What `toPlanItems` reads of a slot. */
+export const PLAN_ITEM_COLUMNS =
+  "id, plan_date, kind, title, note, start_time, duration_minutes, status, position, mandatory, subject_id, topic_id, subjects(name), topics(name)";
+
+interface PlanItemRow {
+  id: string;
+  plan_date: string | null;
+  kind: string;
+  title: string;
+  note: string | null;
+  start_time: string | null;
+  duration_minutes: number | null;
+  status: string;
+  position: number;
+  mandatory: boolean;
+  subject_id: string | null;
+  topic_id: string | null;
+  subjects: { name: string } | { name: string }[] | null;
+  topics: { name: string } | { name: string }[] | null;
+}
+
+/** Slots of one or more days, with the ones that stand for a block of the daily routine marked as repeating. */
+export function toPlanItems(rows: readonly PlanItemRow[], blocks: readonly DailyBlock[]): (PlanItem & { planDate: string | null })[] {
+  const repeating = new Set([...Map.groupBy(rows, (p) => p.plan_date).values()].flatMap((day) => [...matchDaily(day, blocks).keys()]));
+  return rows.map((p) => ({
+    planDate: p.plan_date,
+    id: p.id,
+    kind: p.kind as PlanItem["kind"],
+    title: p.title,
+    note: p.note,
+    startTime: p.start_time,
+    durationMinutes: p.duration_minutes,
+    status: p.status as PlanItem["status"],
+    position: p.position,
+    mandatory: p.mandatory,
+    repeatsDaily: repeating.has(p.id),
+    subjectId: p.subject_id,
+    subject: one(p.subjects)?.name ?? null,
+    topicId: p.topic_id,
+    topic: one(p.topics)?.name ?? null,
+  }));
+}
+
 /** Everything the Today screen shows, read in parallel as the signed-in student. */
 export async function loadToday(): Promise<TodayData> {
   const [viewer, supabase] = await Promise.all([getViewer(), createClient()]);
   const now = new Date();
   const timeZone = viewer.timezone || "UTC";
   const today = localDate(now, timeZone);
+  const yesterday = addDays(today, -1);
   // Before the plan is read, so the routine's slots show on the days it just reached.
-  const routine = await fillRoutine(supabase, today);
+  const routine = await fillRoutine(supabase, today, addDays(today, PLAN_DAYS - 1));
 
-  const [plan, sessions, history, subjectRows, openSession, topicRows, target, exam, daily] = await Promise.all([
+  const [plan, sessions, subjectRows, openSession, topicRows, target, exam, daily] = await Promise.all([
     supabase
       .from("plan_items")
-      .select("id, plan_date, kind, title, note, start_time, duration_minutes, status, position, mandatory, subject_id, topic_id, subjects(name), topics(name)")
-      .gte("plan_date", today)
+      .select(PLAN_ITEM_COLUMNS)
+      .gte("plan_date", yesterday)
       .lte("plan_date", addDays(today, PLAN_DAYS - 1)),
     supabase.from("study_sessions").select("focus_seconds, ended_at, plan_item_id").eq("local_date", today),
-    supabase.from("daily_progress").select("day, focus_minutes, goal_minutes, mandatory_left").gte("day", addDays(today, -400)).lt("day", today),
     supabase.from("subjects").select("id, name, position").is("archived_at", null).order("position").order("created_at"),
     loadOpenSession(supabase),
     selectAll((from, to) =>
@@ -144,48 +201,15 @@ export async function loadToday(): Promise<TodayData> {
   const ownGoal = must(target);
   const goalMinutes = ownGoal?.goal_minutes ?? viewer.dailyGoalMinutes;
 
-  const planRows = must(plan) ?? [];
-  const repeating = new Set(
-    [...new Set(planRows.map((p) => p.plan_date))].flatMap((d) => [
-      ...matchDaily(planRows.filter((p) => p.plan_date === d), daily?.blocks ?? []).keys(),
-    ]),
-  );
-  const planItems: (PlanItem & { planDate: string | null })[] = planRows.map((p) => ({
-    planDate: p.plan_date,
-    id: p.id,
-    kind: p.kind as PlanItem["kind"],
-    title: p.title,
-    note: p.note,
-    startTime: p.start_time,
-    durationMinutes: p.duration_minutes,
-    status: p.status as PlanItem["status"],
-    position: p.position,
-    mandatory: p.mandatory,
-    repeatsDaily: repeating.has(p.id),
-    subjectId: p.subject_id,
-    subject: one(p.subjects)?.name ?? null,
-    topicId: p.topic_id,
-    topic: one(p.topics)?.name ?? null,
-  }));
-
-  const historyDays = (must(history) ?? []).map((d) => ({
-    day: d.day as string,
-    focusMinutes: Number(d.focus_minutes) || 0,
-    goalMinutes: Number(d.goal_minutes) || 0,
-    mandatoryLeft: Number(d.mandatory_left) || 0,
-  }));
+  const planItems = toPlanItems(must(plan) ?? [], daily?.blocks ?? []);
 
   const day = buildDaySummary({
-    now,
-    timeZone,
     goalMinutes,
     sessions: (must(sessions) ?? []).map((s) => ({
       focusSeconds: s.focus_seconds,
       ended: s.ended_at != null,
       planItemId: s.plan_item_id,
     })),
-    history: historyDays,
-    mandatoryLeft: planItems.filter((p) => p.planDate === today && p.mandatory && p.status !== "done").length,
   });
 
   const choices = buildChoices(must(subjectRows) ?? [], topicRows);
@@ -196,8 +220,9 @@ export async function loadToday(): Promise<TodayData> {
     today,
     serverNow: now.getTime(),
     day,
-    goalSet: ownGoal != null,
     agenda: buildAgenda(planItems.filter((p) => p.planDate === today), openSession?.planItemId),
+    // A slot started before midnight can still be running.
+    yesterday: buildAgenda(planItems.filter((p) => p.planDate === yesterday), openSession?.planItemId),
     ahead: Array.from({ length: PLAN_DAYS - 1 }, (_, i) => {
       const date = addDays(today, i + 1);
       return { date, agenda: buildAgenda(planItems.filter((p) => p.planDate === date)) };

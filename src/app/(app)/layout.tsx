@@ -1,6 +1,8 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AppShell } from "@/components/shell/AppShell";
+import { PATH_HEADER, withNext } from "@/lib/auth/paths";
 import { getViewer } from "@/lib/auth/viewer";
 
 /**
@@ -18,8 +20,8 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
   );
 }
 
-/** Someone new meets the welcome screens first, however they got here. */
+/** Someone new meets the welcome screens first, however they got here, and then goes on to where they were heading. */
 async function WelcomeFirst() {
-  if ((await getViewer()).needsOnboarding) redirect("/welcome");
+  if ((await getViewer()).needsOnboarding) redirect(withNext("/welcome", (await headers()).get(PATH_HEADER)));
   return null;
 }
