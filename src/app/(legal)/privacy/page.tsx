@@ -229,7 +229,8 @@ const SECTIONS: LegalSection[] = [
           </li>
           <li>
             <strong>Browser storage.</strong> Keeps your theme, alarm, reminder and Buddy settings, the state of a running timer,
-            which reminders have been shown and your place in the tour.
+            which reminders have been shown and your place in the tour. The email you last tried on
+            the login page is kept until you close the tab, to fill it in if you reset your password.
           </li>
           <li>
             <strong>Your own alarm sound.</strong> If you add one, the file stays in this browser and isn&rsquo;t uploaded.

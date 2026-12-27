@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { Input } from "@/components/ui";
 import { GOOGLE_LOGIN } from "@/lib/auth/google";
+import { rememberTriedEmail } from "@/lib/auth/tried-email";
 import { logIn, type AuthFormState } from "../actions";
 import { FormError, submitKeeping, SubmitButton } from "../FormBits";
 import { GoogleForm } from "../GoogleForm";
@@ -22,7 +23,15 @@ export function LoginForm({ next, error }: { next?: string; error?: string }) {
   return (
     <>
       {GOOGLE_LOGIN && <GoogleForm next={next} error={earlier} />}
-      <form action={action} onSubmit={(e) => submitKeeping(e, action)} className="sb-auth-form" noValidate>
+      <form
+        action={action}
+        onSubmit={(e) => {
+          rememberTriedEmail(e.currentTarget);
+          submitKeeping(e, action);
+        }}
+        className="sb-auth-form"
+        noValidate
+      >
         {next && <input type="hidden" name="next" value={next} />}
         <Input
           label="Email"
@@ -42,7 +51,11 @@ export function LoginForm({ next, error }: { next?: string; error?: string }) {
             autoComplete="current-password"
             error={state.fieldErrors?.password}
           />
-          <Link className="sb-link sb-auth-aside" href="/forgot-password">
+          <Link
+            className="sb-link sb-auth-aside"
+            href="/forgot-password"
+            onClick={(e) => rememberTriedEmail(e.currentTarget.closest("form"))}
+          >
             Forgot password?
           </Link>
         </div>

@@ -2,10 +2,18 @@
 
 import { useActionState, type ReactNode } from "react";
 import { Input } from "@/components/ui";
+import { useTriedEmail } from "@/lib/auth/tried-email";
 import { requestPasswordReset, type AuthFormState } from "../actions";
 import { EmailSent, FormError, submitKeeping, SubmitButton } from "../FormBits";
 
+/** Starts with the email last tried on the login form. */
 export function ForgotPasswordForm({ notice }: { notice?: ReactNode }) {
+  const tried = useTriedEmail();
+  // Next keeps a left page as it was, so the key starts the form again when another email was tried since.
+  return <ResetForm key={tried} tried={tried} notice={notice} />;
+}
+
+function ResetForm({ tried, notice }: { tried?: string; notice?: ReactNode }) {
   const [state, action] = useActionState<AuthFormState, FormData>(requestPasswordReset, {});
 
   if (state.sentTo) {
@@ -27,7 +35,7 @@ export function ForgotPasswordForm({ notice }: { notice?: ReactNode }) {
         autoComplete="email"
         inputMode="email"
         required
-        defaultValue={state.email}
+        defaultValue={state.email ?? tried}
         error={state.fieldErrors?.email}
       />
       {/* The notice is from before this form was sent, so any answer replaces it. */}
