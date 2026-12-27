@@ -1,11 +1,11 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, type ReactNode } from "react";
 import { Input } from "@/components/ui";
 import { requestPasswordReset, type AuthFormState } from "../actions";
 import { EmailSent, FormError, submitKeeping, SubmitButton } from "../FormBits";
 
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({ notice }: { notice?: ReactNode }) {
   const [state, action] = useActionState<AuthFormState, FormData>(requestPasswordReset, {});
 
   if (state.sentTo) {
@@ -13,6 +13,7 @@ export function ForgotPasswordForm() {
       <EmailSent
         email={state.sentTo}
         body="If there's an account for this email, the link lets you pick a new password. It expires in an hour."
+        resend={requestPasswordReset}
       />
     );
   }
@@ -29,6 +30,8 @@ export function ForgotPasswordForm() {
         defaultValue={state.email}
         error={state.fieldErrors?.email}
       />
+      {/* The notice is from before this form was sent, so any answer replaces it. */}
+      {state.email === undefined && notice}
       <FormError message={state.error} />
       <SubmitButton pendingLabel="Sending link…">Send reset link</SubmitButton>
     </form>

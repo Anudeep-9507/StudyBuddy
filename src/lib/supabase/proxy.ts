@@ -48,7 +48,9 @@ export async function updateSession(request: NextRequest) {
     if (!signedIn || request.nextUrl.searchParams.get("landing") === "1") return response;
     return redirectKeepingCookies(request, response, "/today");
   }
-  if (!signedIn && !isAuthPath(pathname) && !isLegalPage(pathname)) {
+  // A reset link brings its own proof, checked when the new password is saved.
+  const resetLink = pathname === "/update-password" && request.nextUrl.searchParams.has("token_hash");
+  if (!signedIn && !resetLink && !isAuthPath(pathname) && !isLegalPage(pathname)) {
     return redirectKeepingCookies(request, response, "/login", { next: safeNext(pathname + search) });
   }
   // A login screen showing an error (such as an unreadable profile) must not bounce a signed-in visitor back

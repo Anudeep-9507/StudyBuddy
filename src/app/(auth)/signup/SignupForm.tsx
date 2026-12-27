@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { Input } from "@/components/ui";
 import { GOOGLE_LOGIN } from "@/lib/auth/google";
-import { signUp, type AuthFormState } from "../actions";
+import { resendConfirmation, signUp, type AuthFormState } from "../actions";
 import { EmailSent, FormError, submitKeeping, SubmitButton } from "../FormBits";
 import { GoogleForm } from "../GoogleForm";
 
@@ -20,7 +20,9 @@ export function SignupForm({ next }: { next?: string }) {
     return (
       <EmailSent
         email={state.sentTo}
-        body="Open the link we sent to confirm your email, and you're in. It expires in a day."
+        body="Open the link we sent to confirm your email, and you're in. It expires in an hour."
+        next={next}
+        resend={resendConfirmation}
       />
     );
   }

@@ -15,6 +15,8 @@ export interface AuthFormState {
   fieldErrors?: Partial<Record<"name" | "email" | "password", string>>;
   /** Set when an email was sent; the form swaps to a "check your email" message. */
   sentTo?: string;
+  /** Set once a reset link has been checked, which can only happen once: the student is logged in from then on. */
+  linkUsed?: boolean;
   /** Echoes of what was typed: React resets the form after an action, so the fields refill from these. */
   email?: string;
   name?: string;
@@ -125,6 +127,19 @@ export async function signUp(_prev: AuthFormState, form: FormData): Promise<Auth
   return { sentTo: email };
 }
 
+/** Sends the confirmation email again, for someone who has just signed up. */
+export async function resendConfirmation(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
+  const email = text(form, "email").toLowerCase();
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email,
+    options: { emailRedirectTo: confirmUrl(await origin(), safeNext(text(form, "next"))) },
+  });
+  if (error) return { error: authErrorMessage(error) };
+  return { sentTo: email };
+}
+
 export async function requestPasswordReset(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   const email = text(form, "email").toLowerCase();
   const emailError = checkEmail(email);
@@ -134,7 +149,9 @@ export async function requestPasswordReset(_prev: AuthFormState, form: FormData)
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: confirmUrl(await origin(), "/update-password"),
   });
-  if (error && (error.code === "over_email_send_rate_limit" || error.code === "over_request_rate_limit")) {
+  // An address without an account isn't an error, so any error means that no email went out.
+  if (error) {
+    console.error("resetPasswordForEmail failed:", error.code ?? error.message);
     return { email, error: authErrorMessage(error) };
   }
   return { sentTo: email };
@@ -146,8 +163,13 @@ export async function updatePassword(_prev: AuthFormState, form: FormData): Prom
   if (passwordError) return { fieldErrors: { password: passwordError } };
 
   const supabase = await createClient();
+  const tokenHash = text(form, "token_hash");
+  if (tokenHash) {
+    const link = await supabase.auth.verifyOtp({ type: "recovery", token_hash: tokenHash });
+    if (link.error) return { error: authErrorMessage(link.error) };
+  }
   const { error } = await supabase.auth.updateUser({ password });
-  if (error) return { error: authErrorMessage(error) };
+  if (error) return { error: authErrorMessage(error), linkUsed: true };
   redirect("/today");
 }
 

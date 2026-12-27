@@ -204,7 +204,8 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          StudyBuddy uses Supabase for its database, accounts, account emails and live updates in rooms. Your account and study data
+          StudyBuddy uses Supabase for its database, accounts, account emails and live updates in rooms. Account emails are sent through
+          Gmail. Your account and study data
           are stored in a Supabase database hosted in Mumbai, India.
         </p>
         <p>
@@ -252,6 +253,10 @@ const SECTIONS: LegalSection[] = [
           <li>
             <strong>Supabase:</strong> database, accounts, account emails and live updates.{" "}
             <Out href="https://supabase.com/privacy">Supabase privacy policy</Out>
+          </li>
+          <li>
+            <strong>Google (Gmail):</strong> sends the account emails, so it handles your email address and what the email says.{" "}
+            <Out href="https://policies.google.com/privacy">Google privacy policy</Out>
           </li>
           <li>
             <strong>Vercel:</strong> hosting for the website. <Out href="https://vercel.com/legal/privacy-policy">Vercel privacy policy</Out>

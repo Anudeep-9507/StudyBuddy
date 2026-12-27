@@ -411,6 +411,15 @@ Under 860px the sections show as columns above the open one, so none is out of s
 - Its words describe the app, so change them when a feature changes (revision schedules, rooms, reminders).
 - The share picture is `src/app/opengraph-image.png`. Set `NEXT_PUBLIC_SITE_URL` when there is a public address.
 
+## Emails
+
+- Two are sent, both by Supabase Auth: the sign-up confirmation and the password reset. Designs, subjects and the dashboard steps
+  are in `supabase/README.md`, "Emails".
+- They go out through custom SMTP from a Gmail address (27 December 2026), at most 500 a day and 30 an hour. Gmail put every test
+  in spam, whatever the design. Anudeep chose to stay on Gmail and tell people to look there (`EmailSent` in `FormBits.tsx`, the
+  forgot password page, the login message) until there is a domain.
+- A reset link is spent when the new password is saved, not when it is opened, so mail scanners can't use it up.
+
 ## Legal pages
 
 - `/privacy` and `/terms` (`src/app/(legal)`) are static and share `src/components/legal/LegalPage.tsx`. Each is a list of

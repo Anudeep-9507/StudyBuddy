@@ -63,6 +63,7 @@
 .sb-auth-aside { align-self: flex-end; font-size: 13px; line-height: 18px; }
 .sb-auth-error { align-items: flex-start; }
 .sb-auth-footer { margin: 0; text-align: center; font: var(--text-body); color: var(--ink-muted); }
+.sb-auth-spam { margin: var(--space-4) 0 0; padding: 12px var(--space-4); border-radius: var(--radius-lg); background: var(--primary-tint); font-size: 14px; line-height: 20px; color: var(--ink); }
 .sb-auth-legal { margin: 0; text-align: center; font-size: 13px; line-height: 20px; color: var(--ink-muted); text-wrap: balance; }
 @media (max-width: 719px) {
   .sb-auth-top { padding: var(--space-4); }

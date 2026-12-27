@@ -5,10 +5,11 @@ import { Input } from "@/components/ui";
 import { updatePassword, type AuthFormState } from "../actions";
 import { FormError, SubmitButton } from "../FormBits";
 
-export function UpdatePasswordForm() {
+export function UpdatePasswordForm({ tokenHash }: { tokenHash?: string }) {
   const [state, action] = useActionState<AuthFormState, FormData>(updatePassword, {});
   return (
     <form action={action} className="sb-auth-form" noValidate>
+      {tokenHash && !state.linkUsed && <input type="hidden" name="token_hash" value={tokenHash} />}
       <Input
         label="New password"
         name="password"

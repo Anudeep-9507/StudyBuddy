@@ -6,7 +6,7 @@ export function authErrorMessage(error: { code?: string; message?: string; statu
     case "invalid_credentials":
       return "That email and password don't match. Try again or reset your password.";
     case "email_not_confirmed":
-      return "Confirm your email first. Open the link we sent you.";
+      return "Confirm your email first. Open the link we sent you, and look in your spam folder too.";
     case "user_already_exists":
     case "email_exists":
       return ACCOUNT_EXISTS;
@@ -16,8 +16,11 @@ export function authErrorMessage(error: { code?: string; message?: string; statu
       return "Pick a password you haven't used here before.";
     case "email_address_invalid":
       return "This email address can't get mail. Check the spelling and try again.";
-    case "email_address_not_authorized":
     case "over_email_send_rate_limit":
+      // Supabase uses this code both for one address asking again too soon and for the whole site's limit.
+      if (error.message?.includes("only request this after")) return "We just sent you one. Wait a minute, then try again.";
+      return "We can't send more emails right now. Try again later.";
+    case "email_address_not_authorized":
       return "We can't send more emails right now. Try again later.";
     case "over_request_rate_limit":
       return "Too many tries. Wait a minute, then try again.";
