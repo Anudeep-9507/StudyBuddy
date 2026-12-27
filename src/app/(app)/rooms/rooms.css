@@ -47,9 +47,9 @@
 @media (prefers-reduced-motion: reduce) { .rm-tile.is-loading { animation: none; } }
 .rm-tile-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; padding: 20px 16px 12px; text-align: center; }
 .rm-tile-body .sb-avatar { margin-bottom: 4px; }
-.rm-tile-caption { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-muted); }
+.rm-tile-caption { font-size: 11px; line-height: 15px; font-weight: 600; color: var(--ink-muted); }
 .rm-tile-note { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 0; max-width: 100%; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
-.rm-tile-bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--st-slab); color: var(--st-slab-ink); font-size: 12px; line-height: 16px; font-weight: 700; }
+.rm-tile-bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--st-slab); color: var(--st-slab-ink); font-size: 11px; line-height: 16px; font-weight: 700; }
 .rm-host { flex: none; margin-left: auto; padding: 0 8px; border-radius: var(--radius-pill); background: rgba(219, 233, 251, 0.2); font-weight: 600; }
 /* The open seat: a dashed tile that invites. */
 .rm-tile.is-free { border: 1.5px dashed var(--ink-muted); background: transparent; }
@@ -67,9 +67,10 @@
 .rm-tile-name { font-size: 14px; line-height: 20px; font-weight: 700; }
 .rm-dot { flex: none; width: 8px; height: 8px; border-radius: var(--radius-pill); background: var(--rm-slab-sky); }
 .rm-dot.is-focus { background: var(--success); }
-.rm-dot.is-break { background: var(--streak); }
+.rm-dot.is-break { background: var(--sg-rest); }
 .rm-dot.is-away, .rm-dot.is-offline, .rm-dot.is-here { box-sizing: border-box; background: transparent; border: 2px solid var(--ink-muted); }
 .rm-tile-bar .rm-dot.is-focus { background: #4cc48a; }
+.rm-tile-bar .rm-dot.is-break { background: #f58a92; }
 .rm-tile-bar .rm-dot.is-away, .rm-tile-bar .rm-dot.is-offline, .rm-tile-bar .rm-dot.is-here { border-color: var(--st-slab-muted); }
 
 
@@ -86,6 +87,7 @@
 .rm-room-actions, .rm-cheers { display: flex; flex-wrap: wrap; gap: 8px; }
 .rm-cheers { flex: 1 1 100%; }
 .rm-room-actions .rm-create { flex: 1 1 auto; justify-content: center; height: 40px; padding: 0 8px; white-space: nowrap; }
+.rm-room-actions .is-invite { flex-basis: 100%; }
 .rm-create.is-leave { color: var(--danger); }
 .rm-create.is-leave:hover { background: var(--st-danger-tint); color: var(--danger); }
 .rm-timer { display: flex; flex-direction: column; gap: 16px; padding: 24px; border-radius: 20px; background: var(--st-slab); color: var(--st-slab-ink); }
@@ -95,7 +97,7 @@
 .rm-digits { font-size: 48px; line-height: 1; font-weight: 800; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
 .rm-rhythm { margin: 4px 0 0; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--rm-slab-sky); font-variant-numeric: tabular-nums; }
 .rm-track { width: 100%; height: 6px; border-radius: var(--radius-pill); background: rgba(255, 255, 255, 0.15); overflow: hidden; }
-.rm-track-fill { height: 100%; border-radius: var(--radius-pill); background: var(--rm-slab-sky); transition: width 900ms linear; }
+.rm-track-fill { height: 100%; border-radius: var(--radius-pill); background: var(--rm-slab-sky); }
 .rm-track-fill.is-break { background: var(--streak); }
 .rm-timer-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 40px; border: 0; border-radius: 12px; background: var(--st-slab-ink); color: var(--st-slab); font: inherit; font-size: 14px; line-height: 20px; font-weight: 700; cursor: pointer; transition: background-color 150ms; }
 .rm-timer-btn:hover:not(:disabled) { background: #dbe9fb; }
@@ -129,6 +131,16 @@
 .rm-mate-note { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 16px; font-weight: 500; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 
 /* ---------- Explore live rooms ---------- */
+/* The short list is only there next to the people. Below that width, a button by the title leads to the whole one. */
+.rm-explore-card { gap: 12px; }
+.rm-explore-card ul { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.rm-explore-card li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rm-explore-card .rm-meta { flex: none; }
+.rm-explore-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.rm-explore-name > svg { flex: none; }
+.rm-explore { scroll-margin-top: 96px; }
+@media (min-width: 1024px) { .rm-create.rm-to-explore { display: none; } }
+@media (max-width: 1023px) { .rm-explore-card { display: none; } }
 .rm-explore { display: flex; flex-direction: column; gap: 16px; padding-top: 8px; border-top: 1px solid var(--border); }
 .rm-explore-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .rm-explore-title { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
@@ -156,7 +168,11 @@
 .rm-join { flex: none; height: 32px; padding: 0 14px; border-radius: 8px; font: inherit; font-size: 12px; line-height: 16px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: background-color 150ms, color 150ms; }
 .rm-join { border: 0; background: var(--primary-tint); color: var(--primary); }
 .rm-join:hover:not(:disabled) { background: var(--primary); color: var(--on-primary); }
+.rm-room-none { display: grid; }
+.rm-room-none > .sb-empty { justify-content: center; padding-block: 16px; }
 .rm-explore-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Wide screens have these two in the rail (rm-rail-actions). */
+@media (min-width: 1024px) { .rm-explore-actions { display: none; } }
 .rm-stale { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--danger); }
 
 /* ---------- Forms in modals ---------- */
@@ -196,6 +212,9 @@
 .rm-found { background: none; border: 1px solid var(--border); margin-top: -4px; }
 .rm-mate-empty strong { color: var(--ink); overflow-wrap: anywhere; }
 .rm-people { display: flex; flex-direction: column; gap: 10px; padding-top: 16px; border-top: 1px solid var(--border); }
+.rm-people.is-first { padding-top: 0; border-top: 0; }
+.rm-people.is-first ul { max-height: 264px; overflow-y: auto; }
+.rm-invited { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; color: var(--ink-muted); font-size: 13px; line-height: 32px; font-weight: 700; }
 .rm-people-actions { flex: none; display: flex; gap: 4px; }
 
 /* ---------- Together today: the room's shared total ---------- */
@@ -208,7 +227,7 @@
 .rm-together-next .sb-icon { flex: none; color: var(--streak); }
 .rm-together.is-passed .rm-together-next { animation: rm-pop 420ms cubic-bezier(.2, .9, .3, 1.3); }
 .rm-together-track { height: 8px; border-radius: var(--radius-pill); background: var(--surface-200); overflow: hidden; }
-.rm-together-track > div { height: 100%; border-radius: var(--radius-pill); background: var(--streak); transition: width 900ms linear; }
+.rm-together-track > div { height: 100%; border-radius: var(--radius-pill); background: var(--streak); }
 .rm-together-line { margin: 0; overflow-wrap: anywhere; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
 
 /* ---------- Desks: a tile is the button to someone's desk ---------- */
@@ -217,22 +236,33 @@
 .rm-desk:hover .rm-tile-bar { background: color-mix(in srgb, var(--st-slab) 88%, var(--primary)); }
 .rm-desk .rm-tile-bar { width: 100%; box-sizing: border-box; text-align: left; transition: background-color 150ms; }
 .rm-desk .rm-tile-body { position: relative; }
-/* The desk lamp: on while they focus. */
-.rm-tile-body::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 85% 95% at 50% 0, color-mix(in srgb, var(--streak) 26%, transparent), transparent 72%); opacity: 0; transition: opacity 900ms; pointer-events: none; }
-.rm-tile.is-focus .rm-tile-body::before { opacity: 1; }
+/* The light on a tile and the sign at the avatar: components/rooms/status-sign.css. */
 .rm-tile-body > * { position: relative; }
-.rm-tile.is-away .rm-seat, .rm-tile.is-offline .rm-seat { opacity: .55; }
 .rm-tile.is-focus .rm-tile-caption { color: var(--ink); }
 .rm-seat { position: relative; display: grid; place-items: center; }
 .rm-ring { position: absolute; inset: -8px; width: calc(100% + 16px); height: calc(100% + 16px); }
 .rm-tile-body .rm-seat .sb-avatar { margin: 0; }
 .rm-tile-body .rm-seat { margin: 6px 0 8px; }
 .rm-ring circle { fill: none; stroke: color-mix(in srgb, var(--streak) 24%, transparent); stroke-width: 4; }
-.rm-ring circle + circle { stroke: var(--streak); stroke-linecap: round; transition: stroke-dashoffset 900ms linear; }
+/* It moves a fraction of a pixel a second. A transition can't be seen there, but it had every ring painted again in every frame. */
+.rm-ring circle + circle { stroke: var(--streak); stroke-linecap: round; }
 .rm-facts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .rm-facts > span { display: inline-flex; align-items: center; gap: 4px; }
 .rm-fact-streak .sb-icon { color: var(--streak); }
 .rm-fact-streak.is-open .sb-icon { color: var(--ink-muted); }
+/* Tiny cheers floating at a tile's edge, each with how often they got it. The tile itself is a button, so they lie over it. */
+.rm-tile-cheers { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.rm-tile-cheer { display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-width: 24px; height: 24px; padding: 0 5px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface-100); color: var(--ink); font: inherit; font-size: 10px; line-height: 14px; font-weight: 800; font-variant-numeric: tabular-nums; box-sizing: border-box; }
+.rm-tile-cheer .sb-icon { flex: none; color: var(--primary); }
+button.rm-tile-cheer { position: relative; box-shadow: 0 1px 4px rgba(14, 33, 66, 0.12); cursor: pointer; transition: background-color 150ms, transform 120ms ease-out; }
+button.rm-tile-cheer::before { content: ""; position: absolute; inset: -2px -6px; }
+button.rm-tile-cheer:hover { background: var(--primary-tint); transform: scale(1.12); }
+button.rm-tile-cheer:active { transform: scale(.94); }
+button.rm-tile-cheer:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.rm-tile.has-cheers .rm-tile-body { padding-inline: 44px; }
+@media (prefers-reduced-motion: reduce) { button.rm-tile-cheer { transition: none; } }
+/* Tiles off the screen hold still (lib/rooms/on-screen.ts). */
+.rm-tile[data-off] *, .rm-tile[data-off] *::before { animation-play-state: paused !important; }
 /* Someone just sat down. */
 .rm-tile.is-new { animation: rm-sit 520ms cubic-bezier(.2, .9, .3, 1.15); }
 /* A cheer, for a moment, at the desk it was for. */
@@ -242,7 +272,7 @@
 @keyframes rm-burst { 0% { opacity: 0; transform: translate(-50%, 24px) scale(.8); } 10% { opacity: 1; transform: translate(-50%, 0) scale(1); } 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -14px); } }
 @media (prefers-reduced-motion: reduce) {
   .rm-tile.is-new, .rm-burst, .rm-together.is-passed .rm-together-next { animation: none; }
-  .rm-tile-body::before, .rm-together, .rm-together-track > div, .rm-ring circle + circle { transition: none; }
+  .rm-together { transition: none; }
 }
 
 /* From another room: the common room's people under your own, at the same tiles. */
@@ -322,7 +352,10 @@
 
   .rm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .rm-tile { min-height: 160px; }
-  .rm-tile-caption, .rm-tile-bar { font-size: 12px; line-height: 16px; }
+  .rm-tile-cheers { top: auto; left: 6px; right: 6px; bottom: 38px; flex-direction: row; justify-content: center; gap: 3px; }
+  .rm-tile-cheer { padding: 0 4px; }
+  button.rm-tile-cheer::before { inset: -6px -1px; }
+  .rm-tile.has-cheers .rm-tile-body { padding-inline: 12px; padding-bottom: 38px; }
 
 
   .rm-card { padding: 16px; }

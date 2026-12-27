@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { RoamingBuddy } from "@/components/shell/RoamingBuddy";
+import { Toaster } from "@/components/study-loop/Toaster";
 import { Skeleton } from "@/components/ui";
 import { loadAnalysis } from "@/lib/study-loop/server/analysis";
 import { AnalysisStudio } from "./AnalysisStudio";
@@ -13,7 +14,7 @@ export const metadata: Metadata = { title: "Analysis" };
  */
 export default function AnalysisPage({ searchParams }: PageProps<"/analysis">) {
   return (
-    <>
+    <Toaster>
       <main id="main" className="st-main">
         <Suspense fallback={<Skeleton lines={6} label="Loading your analysis" />}>
           <AnalysisLoaded searchParams={searchParams} />
@@ -21,7 +22,7 @@ export default function AnalysisPage({ searchParams }: PageProps<"/analysis">) {
       </main>
       {/* His place is beside the note about what he noticed. */}
       <RoamingBuddy home=".an-perch" />
-    </>
+    </Toaster>
   );
 }
 

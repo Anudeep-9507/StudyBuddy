@@ -4,7 +4,7 @@ import type { BuddyAction, BuddyMood } from "@/components/buddy/Buddy";
 
 /** Something a section tells Buddy about what the visitor did, or still has to do. */
 export interface GuideCue {
-  /** The section it comes from. While Buddy is elsewhere he only remembers its hint, pose and glasses. */
+  /** The section it comes from. While Buddy is elsewhere he only remembers its hint, pose, feeling and glasses. */
   stop: string;
   /** Said once, now. */
   say?: string;
@@ -14,6 +14,8 @@ export interface GuideCue {
   hint?: string | null;
   /** Held until it changes. */
   pose?: BuddyAction | null;
+  /** The same, for a mood instead of an act. */
+  feel?: BuddyMood | null;
   /** Glasses and pointer on or off. */
   strict?: boolean;
 }

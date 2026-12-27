@@ -242,13 +242,19 @@ export function DeskCard({
 /** For everyone at once. */
 const TO_ALL: Cheer[] = ["wave", "clap", "strong"];
 
-/** Cheers for the whole room, when someone else is in it, and the way out. Every room but the common one can be left. */
-export function RoomActions({ room, busy, onCheer, onLeave }: { room: StudyRoom; busy: boolean; onCheer: (kind: Cheer) => void; onLeave: () => void }) {
+/** Inviting friends, cheers for the whole room, when someone else is in it, and the way out. Every room but the common one can be left. */
+export function RoomActions({ room, busy, onInvite, onCheer, onLeave }: { room: StudyRoom; busy: boolean; /** Missing when only the host invites. */ onInvite?: () => void; onCheer: (kind: Cheer) => void; onLeave: () => void }) {
   const cheers = room.rules?.reactions && room.members.length > 1;
   const leave = room.ownerId !== null;
-  if (!cheers && !leave) return null;
+  if (!cheers && !leave && !onInvite) return null;
   return (
     <div className="rm-room-actions">
+      {onInvite && (
+        <button type="button" className="rm-create is-invite" onClick={onInvite}>
+          <Icon name="users" size={14} />
+          <span>Invite friends</span>
+        </button>
+      )}
       {cheers && (
         <div className="rm-cheers" role="group" aria-label="Cheer everyone">
           {TO_ALL.map((kind) => (

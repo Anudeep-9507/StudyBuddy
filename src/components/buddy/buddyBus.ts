@@ -24,7 +24,11 @@ export type BuddyStimulus =
   | "plan-copied"
   | "report"
   | "report-good"
-  | "report-empty";
+  | "report-empty"
+  | "empty-page"
+  | "shared"
+  | "kept"
+  | "reminder-no";
 
 export interface BuddyCue {
   type: BuddyStimulus;
@@ -69,7 +73,8 @@ function installWatchers() {
 
   const onChange = (e: Event) => {
     const el = e.target;
-    if (!(el instanceof HTMLInputElement) || el.closest(".bd-roamer, .bd-stage")) return;
+    // The tick in the feedback panel is a choice, not something done.
+    if (!(el instanceof HTMLInputElement) || el.closest(".bd-roamer, .bd-stage, .fb-panel")) return;
     if (el.type === "checkbox") emitBuddy(el.checked ? "tick" : "untick", { target: el });
   };
   const onSubmit = (e: Event) => {
@@ -114,6 +119,8 @@ function installWatchers() {
         const d = n.matches("[role=dialog], dialog[open]") ? n : n.querySelector("[role=dialog], dialog[open]");
         if (d && !seen.has(d)) {
           seen.add(d);
+          // Nothing is added in a share window.
+          if (d.matches(".sh-modal")) return;
           emitBuddy("dialog", { target: d });
           return;
         }

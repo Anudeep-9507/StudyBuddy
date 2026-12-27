@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Confetti } from "@/components/buddy/Confetti";
 import { useReducedMotion } from "@/components/buddy/useReducedMotion";
 import { Button, Icon } from "@/components/ui";
@@ -9,25 +9,55 @@ import { cx } from "@/lib/cx";
 import { REVISION_DAYS } from "@/lib/landing/memory";
 import { playFinish, playStop } from "@/lib/tour/sounds";
 import { createDissolve, type Dissolve } from "./dissolve";
-import { cueBuddy } from "./guide-bus";
+import { cueBuddy, type GuideCue } from "./guide-bus";
 
 /** The opening shows the first three of the app's revision days; the memory chart further down has all of them. */
 const HERO_DAYS = REVISION_DAYS.slice(0, 3);
-const WORDS = ["Don\u2019t let", "it fade."];
+const WORDS = ["Don\u2019t just", "study.", "Remember."];
 /** How much of the headline goes before each revision. Less every time, and never so much that it can't be read. */
-const FADES = [0.52, 0.35, 0.17];
+const FADES = [0.52, 0.37, 0.24];
 /** Long enough to read Buddy's hello before anything moves. */
 const FIRST_MS = 3600;
-const PAUSE_MS = 1900;
-const FADE_MS = 2300;
+/** After a revision: long enough to read what Buddy says about it. */
+const PAUSE_MS = 3200;
+/** The words hold on longer each time. */
+const FADE_MS = [2300, 3000, 3700];
 const RETURN_MS = 620;
-const SLIPPING = ["Oh no, they\u2019re slipping away!", "It\u2019s slipping, but slower.", "One last wobble\u2026"];
-const PRESS = ["A day has passed. Press *Revise*!", "Day 3. Press *Revise* again!", "Day 7. The last one. Press *Revise*!"];
-const CHEERS = ["Got it back!", "See? It held on longer."];
+
+type Beat = Omit<GuideCue, "stop">;
+/** One per revision day: what Buddy says and how he looks as the words fade, and once they are back. */
+const FADING: readonly Beat[] = [
+  { hint: "Oh no! Those words are starting to slip away\u2026", pose: "worry" },
+  { hint: "Still remember these? Let\u2019s make them stick!", feel: "curious" },
+  { hint: "One more revisit. You\u2019ve got this!", pose: "highfive" },
+];
+const BACK: readonly Beat[] = [
+  { hint: "Yay! You brought them back!", mood: "cheer" },
+  { hint: "See? They\u2019re getting harder to forget!", action: "nod" },
+  { hint: "Three quick revisits. A stronger memory. That\u2019s how it sticks!", mood: "celebrate" },
+];
+/** Under the days. The last one stays once all three are done. */
+const CAPTIONS = ["Time passes. The words begin to slip.", "A little reminder brings them back.", "A few revisits make them stick around longer."];
+
+/** Each beat replaces everything the one before it asked for. */
+const tell = (beat: Beat) => cueBuddy({ stop: "top", pose: null, feel: null, ...beat });
 
 const hex = (name: string, el: HTMLElement): [number, number, number] => {
   const n = parseInt(getComputedStyle(el).getPropertyValue(name).trim().slice(1), 16);
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+};
+
+interface Fade {
+  from: number;
+  to: number;
+  start: number;
+  ms: number;
+  flash: number;
+}
+/** How much of the headline is gone at this moment. */
+const forgottenAt = (g: Fade, now: number) => {
+  const t = Math.min(1, Math.max(0, (now - g.start) / g.ms));
+  return g.from + (g.to - g.from) * (g.to > g.from ? t * t * (3 - 2 * t) : 1 - (1 - t) ** 3);
 };
 
 /**
@@ -42,7 +72,7 @@ export function HeroFade() {
   const [done, setDone] = useState(0);
   const [due, setDue] = useState(false);
   const [drawn, setDrawn] = useState(false);
-  const goal = useRef({ from: 0, to: 0, start: 0, ms: 1, flash: 0 });
+  const goal = useRef<Fade>({ from: 0, to: 0, start: 0, ms: 1, flash: 0 });
   const finished = done === HERO_DAYS.length;
 
   /* The canvas: set up once, then drawn while the headline is on screen and moving. */
@@ -54,16 +84,11 @@ export function HeroFade() {
     let raf = 0;
     let live = true;
     let seen = true;
-    const forgetAt = (now: number) => {
-      const g = goal.current;
-      const t = Math.min(1, Math.max(0, (now - g.start) / g.ms));
-      return g.from + (g.to - g.from) * (g.to > g.from ? t * t * (3 - 2 * t) : 1 - (1 - t) ** 3);
-    };
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       if (!seen || !dissolve) return;
       const flash = Math.max(0, 1 - (now - goal.current.flash) / 700);
-      dissolve.draw(forgetAt(now), goal.current.flash ? flash : 0, now / 1000);
+      dissolve.draw(forgottenAt(goal.current, now), goal.current.flash ? flash : 0, now / 1000);
     };
     const lost = (e: Event) => {
       e.preventDefault();
@@ -97,18 +122,16 @@ export function HeroFade() {
     };
   }, [reduce]);
 
-  /* The days go by until the next revision is due. */
+  /* The days go by until the next revision is due. Buddy speaks as the words fade; the button and the day light up once they have. */
   useEffect(() => {
     if (finished) return;
     const wait = done ? PAUSE_MS : FIRST_MS;
     const fade = window.setTimeout(() => {
-      goal.current = { ...goal.current, from: 0, to: FADES[done], start: performance.now(), ms: FADE_MS };
-      if (!reduce) cueBuddy({ stop: "top", hint: SLIPPING[done], pose: "worry" });
+      goal.current = { from: 0, to: FADES[done], start: performance.now(), ms: FADE_MS[done], flash: 0 };
+      // Held poses don't show with reduced motion, but a sad face does.
+      tell(reduce && done === 0 ? { ...FADING[0], feel: "sad" } : FADING[done]);
     }, wait);
-    const ready = window.setTimeout(() => {
-      setDue(true);
-      cueBuddy({ stop: "top", hint: PRESS[done], pose: "point" });
-    }, wait + (reduce ? 0 : FADE_MS * 0.95));
+    const ready = window.setTimeout(() => setDue(true), wait + (reduce ? 0 : FADE_MS[done]));
     return () => {
       window.clearTimeout(fade);
       window.clearTimeout(ready);
@@ -116,21 +139,21 @@ export function HeroFade() {
   }, [done, finished, reduce]);
 
   const revise = () => {
+    if (!due) return;
     const now = performance.now();
     goal.current = { from: FADES[done], to: 0, start: now, ms: RETURN_MS, flash: now };
     setDue(false);
     setDone(done + 1);
-    if (done + 1 === HERO_DAYS.length) {
-      playFinish();
-      cueBuddy({ stop: "top", hint: null, pose: null, say: "Three short visits, and it holds. That\u2019s the whole trick!", mood: "celebrate" });
-    } else {
-      playStop(done);
-      cueBuddy({ stop: "top", hint: null, pose: null, say: CHEERS[done], mood: "cheer" });
-    }
+    tell(BACK[done]);
+    if (done + 1 === HERO_DAYS.length) playFinish();
+    else playStop(done);
   };
-  const again = () => {
+  const again = (e: MouseEvent) => {
+    // It takes the place of Revise, so the second half of a double-click there would skip the ending.
+    if (e.detail > 1) return;
     goal.current = { from: 0, to: 0, start: 0, ms: 1, flash: 0 };
     setDone(0);
+    tell({ hint: null });
   };
 
   return (
@@ -141,7 +164,7 @@ export function HeroFade() {
           {WORDS.map((w, i) => (
             <span key={w} className="ld-words-line">
               <span data-line>{w}</span>
-              {i === 0 && " "}
+              {i < WORDS.length - 1 && " "}
             </span>
           ))}
           <canvas ref={canvas} aria-hidden="true" />
@@ -163,7 +186,7 @@ export function HeroFade() {
 
       <div className="ld-hero-foot">
         <div className="ld-pitch">
-          <p>StudyBuddy plans your day, times your focus and brings every topic back before you lose it.</p>
+          <p>Plan your day, focus on what matters, and revisit every topic before you forget it.</p>
           <div className="ld-cta">
             <Link className="sb-btn sb-btn-primary ld-btn" href="/signup">
               Start today
@@ -183,7 +206,7 @@ export function HeroFade() {
               </li>
             ))}
           </ol>
-          <p>{finished ? "Three short visits in a week, and it holds." : due ? `Day ${HERO_DAYS[done]}. Time to bring it back.` : reduce ? `Next: day ${HERO_DAYS[done]}.` : "Time passes. The words slip."}</p>
+          <p>{CAPTIONS[Math.min(done, CAPTIONS.length - 1)]}</p>
         </div>
       </div>
     </div>

@@ -5,8 +5,9 @@ import { PrivacyModal } from "@/components/rooms/PrivacyModal";
 import { Button, Dialog, Icon, Input, Modal, Select } from "@/components/ui";
 import { cx } from "@/lib/cx";
 import { roomStore } from "@/lib/rooms/store";
-import { inviteCodeFrom, ROOM_LIMITS, roomProblem, type OpenedInvite, type RoomListing, type RoomPrivacy, type RoomSettings, type StudyRoom } from "@/lib/rooms/types";
+import { inviteCodeFrom, ROOM_LIMITS, roomProblem, type OpenedInvite, type RoomListing, type RoomPrivacy, type RoomSettings, type StudyMate, type StudyRoom } from "@/lib/rooms/types";
 import { HostTools } from "./HostTools";
+import { InviteFriends } from "./InviteFriends";
 import { InviteModal } from "./InviteModal";
 
 export type OpenModal = { kind: "create" | "settings" | "invite" | "close" | "host" | "privacy" } | { kind: "code"; code: string } | { kind: "invited"; invite: OpenedInvite } | null;
@@ -19,6 +20,7 @@ export function RoomModals({
   viewer,
   now,
   lobby,
+  mates,
   onOpen,
   onRun,
   onJoin,
@@ -31,6 +33,7 @@ export function RoomModals({
   now: number | null;
   /** The directory, new each time the lobby is read. */
   lobby: RoomListing[] | null;
+  mates: StudyMate[];
   onOpen: (next: OpenModal) => void;
   onRun: (change: () => Promise<unknown>, done?: string) => Promise<boolean>;
   onJoin: (to: { code: string }, done?: string) => Promise<boolean>;
@@ -61,12 +64,12 @@ export function RoomModals({
 
       <Modal
         open={open?.kind === "invite" && !!room?.inviteCode}
-        title="Invite someone"
-        description={room?.privacy === "private" ? "This room is private. Only people with the code can join." : "Send the link, or let them find the room in the list."}
+        title="Invite friends"
+        description={room?.privacy === "private" ? "This room is private. Only people you invite, or who have the code, can join." : "They get it in their notifications and join with one tap."}
         size="sm"
         onClose={close}
       >
-        {room?.inviteCode && <Invite code={room.inviteCode} />}
+        {room?.inviteCode && <InviteFriends key={room.id} room={room} code={room.inviteCode} mates={mates} />}
       </Modal>
 
       <Modal open={open?.kind === "host" && hosted?.rules !== undefined} title="Host tools" description="Who gets in, and what everyone here can do." size="sm" onClose={close}>
@@ -81,6 +84,7 @@ export function RoomModals({
 
       {open?.kind === "invited" && (
         <InviteModal
+          key={open.invite.code}
           opened={open.invite}
           viewer={viewer}
           current={room}
@@ -220,36 +224,6 @@ function Choice({ on, onPick, children }: { on: boolean; onPick: () => void; chi
     <button type="button" className={cx("st-btn st-btn-h9", on ? "st-btn-primary" : "st-btn-quiet")} aria-pressed={on} onClick={onPick}>
       {children}
     </button>
-  );
-}
-
-function Invite({ code }: { code: string }) {
-  const [copied, setCopied] = useState<"link" | "code" | "failed" | null>(null);
-  async function copy(what: "link" | "code") {
-    try {
-      await navigator.clipboard.writeText(what === "code" ? code : `${window.location.origin}/rooms?invite=${code}`);
-      setCopied(what);
-    } catch {
-      setCopied("failed");
-    }
-  }
-  return (
-    <div className="rm-form">
-      <p className="rm-code">{code}</p>
-      <div className="rm-form-actions sb-sheet-actions">
-        <Button data-autofocus className="sb-sheet-main" onClick={() => void copy("link")}>
-          {copied === "link" ? "Link copied" : "Copy link"}
-        </Button>
-        <Button variant="soft" className="sb-sheet-main" onClick={() => void copy("code")}>
-          {copied === "code" ? "Code copied" : "Copy code"}
-        </Button>
-      </div>
-      {copied === "failed" && (
-        <p role="alert" className="rm-error">
-          Your browser didn{"\u2019"}t allow copying. Select the code above instead.
-        </p>
-      )}
-    </div>
   );
 }
 

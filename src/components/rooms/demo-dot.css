@@ -1,0 +1,4 @@
+/* Bright enough for the navy name bar and for a white card. */
+.sg-demo { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: var(--radius-pill); background: #3d9bff; vertical-align: 1px; }
+.rm-tile-bar .sg-demo { margin: 0 3px 0 5px; }
+.rm-news .sg-demo { margin-right: 5px; }

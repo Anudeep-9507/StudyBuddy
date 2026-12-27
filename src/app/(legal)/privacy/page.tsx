@@ -62,11 +62,18 @@ const SECTIONS: LegalSection[] = [
           <li>Friend requests and the study mates you&rsquo;ve accepted.</li>
           <li>Rooms you create or join, or that your focus timer seats you in, the subject and note on your desk, and when you joined, were last there and left.</li>
           <li>Whether you&rsquo;re studying, on a break or away, while you&rsquo;re in a room, and which room you studied in.</li>
-          <li>What happens in a room: arrivals, focus and breaks, cheers, nudges, and requests to study side by side.</li>
+          <li>What happens in a room: arrivals, focus and breaks, cheers, nudges, requests to study side by side, and invites you send friends to a room.</li>
           <li>Sprints you join, and whether you finished them.</li>
           <li>Your choices about what others see in rooms, people you block, and people a host removed from a room.</li>
         </ul>
         <p>Study rooms have no camera, microphone or recording.</p>
+        <h3>Feedback you send</h3>
+        <p>
+          The type, the part of StudyBuddy it is about, your comment if you write one, and the day. Unless you tick
+          &ldquo;Share my profile&rdquo;, we don&rsquo;t store who sent it. If you do, we keep your account with it and use your name and email
+          address to get back to you. Feedback stays when you delete your account, but no longer says who sent it. What you write in the comment is kept
+          as you wrote it, so leave out anything that says who you are if you don&rsquo;t want us to know.
+        </p>
         <h3>Technical information</h3>
         <p>
           When you log in, Supabase Auth records your IP address and browser type with your session. The services that run
@@ -126,7 +133,9 @@ const SECTIONS: LegalSection[] = [
           <li>run study rooms, with their shared totals and badges, and show study mates what each other is studying;</li>
           <li>send emails you need for your account, such as confirming your address or resetting your password;</li>
           <li>refuse sign-ups from temporary email addresses;</li>
-          <li>find and fix problems, and answer you when you write to us.</li>
+          <li>find and fix problems, and answer you when you write to us;</li>
+          <li>see how many people use StudyBuddy and how much they study, and act when someone misuses it;</li>
+          <li>decide what to improve, from the feedback people send.</li>
         </ul>
         <p>
           StudyBuddy has no advertising, advertising trackers or analytics tools. The temporary email check happens inside our own
@@ -191,7 +200,14 @@ const SECTIONS: LegalSection[] = [
           who invites people and runs the timer. A host sees no more about you than others in the room do.
         </p>
         <p>
-          The people who run StudyBuddy can access the database where that is needed to operate it, fix a problem or answer your
+          The people who run StudyBuddy have an admin page. It shows them who has an account, with name, username, email address and time zone; when you
+          joined and were last active; how long you studied each day, your daily goal and best streak; how many subjects and study mates you have
+          and how many people blocked you; and the study room you&rsquo;re in. It doesn&rsquo;t show your subjects, topics, notes or tests, or the
+          name of a private room. There they can correct your names, confirm your email address, make the copy of your data you asked for, suspend or
+          delete an account, and rename or close a room.
+        </p>
+        <p>
+          They can also access the database itself where that is needed to operate StudyBuddy, fix a problem or answer your
           request. Your notes aren&rsquo;t end-to-end encrypted, so please don&rsquo;t keep passwords or other secrets in them. We
           may also have to disclose information where the law requires it.
         </p>
@@ -229,8 +245,8 @@ const SECTIONS: LegalSection[] = [
           </li>
           <li>
             <strong>Browser storage.</strong> Keeps your theme, alarm, reminder and Buddy settings, the state of a running timer,
-            which reminders have been shown and your place in the tour. The email you last tried on
-            the login page is kept until you close the tab, to fill it in if you reset your password.
+            which reminders have been shown, the announcement you closed and your place in the tour.
+            The email you last tried on the login page is kept until you close the tab, to fill it in if you reset your password.
           </li>
           <li>
             <strong>Your own alarm sound.</strong> If you add one, the file stays in this browser and isn&rsquo;t uploaded.
@@ -301,8 +317,11 @@ const SECTIONS: LegalSection[] = [
         </li>
         <li>Rooms that have been empty for a day are deleted automatically. Your study time stays.</li>
         <li>
-          Arrivals, cheers, nudges and other news in a room, and requests to study side by side, are deleted after a day in the same
+          Arrivals, cheers, nudges and other news in a room, requests to study side by side, and room invites, are deleted after a day in the same
           way. Finished sprints are kept while you have an account, because they count for your badges.
+        </li>
+        <li>
+          What an admin does with an account is written down, with the day and time. When the account is deleted, that record no longer says whose it was.
         </li>
         <li>
           Technical logs and any backups are kept by Supabase and Vercel for periods they set, so copies can remain there for a time
@@ -367,8 +386,9 @@ const SECTIONS: LegalSection[] = [
     title: "Children",
     body: (
       <p>
-        You must be at least <Detail name="minimumAge" /> to have an account. StudyBuddy doesn&rsquo;t ask for your age. If you
-        believe a younger child has an account, write to us so that we can look into it and delete it.
+        You must be at least <Detail name="minimumAge" /> to have an account, and if you&rsquo;re under 18, a parent or guardian must
+        agree to it. StudyBuddy doesn&rsquo;t ask for your age. If you&rsquo;re a parent or guardian and want to see or delete your child&rsquo;s
+        data, or you believe a child under the minimum age has an account, write to <Detail name="contactEmail" />.
       </p>
     ),
   },

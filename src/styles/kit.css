@@ -93,6 +93,11 @@ body { margin: 0; font-family: var(--font-sans); background: var(--surface-100);
 .sb-empty-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--radius-pill); background: var(--primary-tint); color: var(--primary); margin-bottom: var(--space-2); }
 .sb-empty-title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 700; color: var(--ink); }
 .sb-empty-body { margin: 0 0 var(--space-2); max-width: 32ch; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
+.sb-empty.is-compact { gap: 2px; padding: var(--space-2) 0; border: 0; }
+.is-compact > .sb-empty-icon { width: 40px; height: 40px; }
+.is-compact > .sb-empty-title { font-size: 14px; line-height: 20px; }
+.is-compact > .sb-empty-body { margin: 0; font-size: 13px; line-height: 18px; }
+.is-compact > .sb-empty-body strong { color: var(--ink); overflow-wrap: anywhere; }
 .sb-skel { display: flex; gap: 12px; align-items: flex-start; }
 .sb-skel-avatar { flex: none; width: 40px; height: 40px; border-radius: var(--radius-pill); background: var(--border); }
 .sb-skel-lines { flex: 1; display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }

@@ -1,3 +1,4 @@
+import { inviteHref, type FriendInvite } from "@/lib/rooms/types";
 import { daysBetween, localDate, localMinutes, shortTime, timeToMinutes, type ISODate } from "./dates";
 import type { OpenSession } from "./session";
 import { breakView, computeTimer, elapsedMs, isBreakSlot, type TimerSession } from "./timer";
@@ -17,6 +18,9 @@ export interface NoticeData {
   granted: { today: ISODate } | null;
   /** People waiting for an answer to their friend request. */
   friendRequests: { id: string; name: string }[];
+  viewerId: string;
+  /** Rooms friends are in and invite them to. */
+  roomInvites: FriendInvite[];
 }
 
 export interface Notice {
@@ -42,7 +46,7 @@ const PUSH_GRACE = 1;
 
 /**
  * Everything worth telling the student right now, most urgent first: a break or session that is over, slots about
- * to start or waiting, friend requests, revisions due, then a streak a freeze has kept. `lead` is how many minutes before a slot the reminder comes; null is off.
+ * to start or waiting, invites and friend requests, revisions due, then a streak a freeze has kept. `lead` is how many minutes before a slot the reminder comes; null is off.
  */
 export function buildNotices(data: NoticeData, now: number, lead: number | null): Notice[] {
   const at = new Date(now);
@@ -82,6 +86,12 @@ export function buildNotices(data: NoticeData, now: number, lead: number | null)
       href: "/today",
       push: lead !== null && s.wait >= -PUSH_GRACE,
     });
+  }
+
+  // An alert would pull them out of their focus, so it waits for the break.
+  const deep = data.session !== null && !isOnBreak(data.session, now) && !computeTimer(data.session.timer, now).finished;
+  for (const i of data.roomInvites) {
+    notices.push({ id: `invite:${i.id}`, kind: "friend", title: `${i.from} invites you to ${i.room}`, body: "See who\u2019s inside and take a seat.", href: inviteHref(i), push: !deep });
   }
 
   for (const r of data.friendRequests) {

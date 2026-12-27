@@ -250,6 +250,8 @@ export function NowStep({ aim, value, onPick }: { aim: AimKind; value: number | 
   );
 }
 
+/** The top goal is a floor, not a ceiling, and sounds like what it takes. */
+const GOAL_DETAIL: Record<number, string> = { 360: "6 hours or more a day. Top 1% effort" };
 const GOAL_NAME: Record<number, string> = { 30: "Easy start", 60: "Steady", 120: "Focused", 240: "Serious", 360: "All in" };
 const perWeek = (minutes: number) => `${Math.round((minutes * 7) / 6) / 10} h a week`;
 
@@ -268,7 +270,7 @@ export function GoalStep({ now, value, onPick }: { now: number; value: number | 
         options={GOAL_MINUTES.map((m) => ({
           value: m,
           title: GOAL_NAME[m],
-          detail: `${hoursText(m)} a day`,
+          detail: GOAL_DETAIL[m] ?? `${hoursText(m)} a day`,
           badge: m === pick ? "Buddy\u2019s pick" : undefined,
         }))}
         value={value}

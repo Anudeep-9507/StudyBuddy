@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui";
 import { cx } from "@/lib/cx";
-import { stepWindow, type AgendaEntry } from "@/lib/study-loop/today";
+import { shownTime, stepWindow, type AgendaEntry } from "@/lib/study-loop/today";
 
 type StepState = NonNullable<AgendaEntry["status"]>;
 
@@ -69,7 +69,7 @@ export function SlotSteps({
             {agenda.slice(from, to).map((a) => {
               const isBreak = a.kind === "break";
               const state = stateOf(a);
-              const about = [a.title, a.time, a.duration].filter(Boolean).join(", ");
+              const about = [a.title, shownTime(a), a.duration].filter(Boolean).join(", ");
               return (
                 <li key={a.id}>
                   <button

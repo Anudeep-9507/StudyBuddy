@@ -2,7 +2,7 @@ import "server-only";
 import { getViewer } from "@/lib/auth/viewer";
 import { createClient } from "@/lib/supabase/server";
 import { alongside } from "@/lib/study-loop/server/read";
-import { readBlocked, readDirectory, readInvite, readMates, readMyRoom, readMyStatus, readPrivacy, readRequests } from "../reads";
+import { readBlocked, readDemo, readDirectory, readInvite, readMates, readMyRoom, readMyStatus, readPrivacy, readRequests } from "../reads";
 import type { RoomPrivacySettings } from "../privacy";
 import type { SeatChoice } from "../seats";
 import { inviteCodeFrom, type FriendRequest, type OpenedInvite, type RoomListing, type StudyMate, type StudyRoom } from "../types";
@@ -23,6 +23,8 @@ export interface RoomsData {
   viewer: { id: string; name: string; avatarUrl?: string; username: string };
   rooms: RoomListing[];
   mates: StudyMate[];
+  /** The simulated people are on (demo.ts). */
+  demo: boolean;
   requests: FriendRequest[];
   /** For the desk's subject list. */
   subjects: string[];
@@ -36,12 +38,14 @@ export async function loadRooms(): Promise<RoomsData> {
     readMates(supabase),
     signedIn.then((v) => readRequests(supabase, v.id)),
     supabase.from("subjects").select("name").is("archived_at", null).order("position").order("created_at"),
+    readDemo(supabase),
   ]);
-  const [viewer, [directory, mates, requests, subjects]] = await alongside(signedIn, reads);
+  const [viewer, [directory, mates, requests, subjects, demo]] = await alongside(signedIn, reads);
   return {
     viewer: { id: viewer.id, name: viewer.name, avatarUrl: viewer.avatarUrl, username: viewer.username },
     rooms: directory.rooms,
     mates,
+    demo,
     requests,
     subjects: [...new Set((subjects.data ?? []).map((s) => s.name.slice(0, 60)))],
   };

@@ -4,11 +4,11 @@ import Link from "next/link";
 export function LegalNote({ action }: { action: string }) {
   return (
     <p className="sb-auth-legal">
-      By {action}, you agree to the{" "}
+      By {action}, you agree to our{" "}
       <Link className="sb-link" href="/terms">
-        Terms of Service
+        Terms
       </Link>{" "}
-      and confirm you&rsquo;ve read the{" "}
+      and{" "}
       <Link className="sb-link" href="/privacy">
         Privacy Policy
       </Link>

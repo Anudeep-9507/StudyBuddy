@@ -8,7 +8,7 @@ import { loadExam, type ExamData } from "./exam";
 import { matchDaily, type DailyBlock } from "../daily";
 import { loadRoutine, PLAN_DAYS } from "./daily-slot";
 import { alongside, must, selectAll } from "./read";
-import { buildAgenda, buildDaySummary, type AgendaEntry, type DaySummary, type PlanItem } from "../today";
+import { actualStart, buildAgenda, buildDaySummary, type AgendaEntry, type DaySummary, type PlanItem, type SlotRun } from "../today";
 
 type Client = SupabaseClient<Database>;
 
@@ -124,7 +124,7 @@ export async function fillRoutine(supabase: Client, today: string, through: stri
 
 /** What `toPlanItems` reads of a slot. */
 export const PLAN_ITEM_COLUMNS =
-  "id, plan_date, kind, title, note, start_time, duration_minutes, status, position, mandatory, subject_id, topic_id, subjects(name), topics(name)";
+  "id, plan_date, kind, title, note, start_time, duration_minutes, status, position, mandatory, subject_id, topic_id, subjects(name), topics(name), study_sessions(started_at, ended_at, focus_seconds)";
 
 interface PlanItemRow {
   id: string;
@@ -141,10 +141,11 @@ interface PlanItemRow {
   topic_id: string | null;
   subjects: { name: string } | { name: string }[] | null;
   topics: { name: string } | { name: string }[] | null;
+  study_sessions: SlotRun[];
 }
 
 /** Slots of one or more days, with the ones that stand for a block of the daily routine marked as repeating. */
-export function toPlanItems(rows: readonly PlanItemRow[], blocks: readonly DailyBlock[]): (PlanItem & { planDate: string | null })[] {
+export function toPlanItems(rows: readonly PlanItemRow[], blocks: readonly DailyBlock[], timeZone: string): (PlanItem & { planDate: string | null })[] {
   const repeating = new Set([...Map.groupBy(rows, (p) => p.plan_date).values()].flatMap((day) => [...matchDaily(day, blocks).keys()]));
   return rows.map((p) => ({
     planDate: p.plan_date,
@@ -153,6 +154,7 @@ export function toPlanItems(rows: readonly PlanItemRow[], blocks: readonly Daily
     title: p.title,
     note: p.note,
     startTime: p.start_time,
+    startedAt: actualStart({ kind: p.kind as PlanItem["kind"], status: p.status as PlanItem["status"] }, p.study_sessions, p.plan_date, timeZone),
     durationMinutes: p.duration_minutes,
     status: p.status as PlanItem["status"],
     position: p.position,
@@ -212,7 +214,7 @@ export async function loadToday(): Promise<TodayData> {
   const ownGoal = must(target);
   const goalMinutes = ownGoal?.goal_minutes ?? viewer.dailyGoalMinutes;
 
-  const planItems = toPlanItems(must(plan) ?? [], blocks);
+  const planItems = toPlanItems(must(plan) ?? [], blocks, timeZone);
 
   const day = buildDaySummary({
     goalMinutes,

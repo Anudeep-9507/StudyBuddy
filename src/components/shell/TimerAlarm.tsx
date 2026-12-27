@@ -43,6 +43,7 @@ function subscribeBuddy(fn: () => void) {
     buddyListeners.delete(fn);
   };
 }
+export const useBuddyTalks = (): boolean => useSyncExternalStore(subscribeBuddy, () => buddies > 0, () => true);
 
 /**
  * Watches the open session on every screen and rings when a break ends: one the student took (however often it was
@@ -52,7 +53,7 @@ function subscribeBuddy(fn: () => void) {
 export function TimerAlarm() {
   const shared = useSharedFocus();
   const ringing = useRingingBreak();
-  const buddyHere = useSyncExternalStore(subscribeBuddy, () => buddies > 0, () => true);
+  const buddyHere = useBuddyTalks();
   const line = useBreakOverLine(ringing);
   const [error, setError] = useState<string | null>(null);
   const last = useRef<{ focus: SharedFocus; key: string; at: number } | null>(null);

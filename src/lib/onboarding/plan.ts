@@ -144,7 +144,7 @@ export function padNotes(a: Partial<OnboardingAnswers>, today: ISODate): Notes {
     notes.subjects = `${clip(a.subjects.slice(0, 2).join(", "), more > 0 ? 18 : 22)}${more > 0 ? ` +${more}` : ""}`;
   }
   if (a.nowMinutes !== undefined) notes.now = a.nowMinutes === 0 ? "just starting" : `${NOW_NOTE[a.nowMinutes] ?? hoursText(a.nowMinutes)} a day`;
-  if (a.goalMinutes !== undefined) notes.goal = `${hoursText(a.goalMinutes)} a day!`;
+  if (a.goalMinutes !== undefined) notes.goal = `${a.goalMinutes === GOAL_MINUTES[GOAL_MINUTES.length - 1] ? "6+ hours" : hoursText(a.goalMinutes)} a day!`;
   if (a.streakGoal !== undefined) notes.streak = `${a.streakGoal} days!`;
   return notes;
 }

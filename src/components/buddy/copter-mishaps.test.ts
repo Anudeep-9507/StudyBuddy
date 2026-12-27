@@ -16,6 +16,7 @@ describe("copter mishaps", () => {
     for (const last of [null, ...MISHAPS.map((m) => m.id)])
       for (const r of [0, 0.5, 0.999]) {
         expect(nextMishap(0, last, () => r).minDrop).toBe(0);
+        expect(nextMishap(-12, last, () => r).minDrop).toBe(0);
         expect(nextMishap(100, last, () => r).minDrop).toBeLessThanOrEqual(100);
       }
   });

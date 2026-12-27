@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { CopyUsername, USERNAME_HINT } from "@/components/profile/username";
 import { useToaster } from "@/components/study-loop/Toaster";
-import { Avatar, Button, Dialog, Icon, Input, Modal } from "@/components/ui";
+import { Avatar, Button, Dialog, EmptyState, Icon, Input, Modal } from "@/components/ui";
 import { formatMinutes } from "@/lib/format";
 import { matesApi } from "@/lib/rooms/api";
 import { readRequests } from "@/lib/rooms/reads";
@@ -76,9 +76,16 @@ export function MatesCard({
         {mates.length > 0 && <span className="rm-meta">{studying} studying now</span>}
       </div>
       {mates.length === 0 ? (
-        <p className="rm-mate-empty">
-          Add friends to see when they{"\u2019"}re studying and join them. They can find you as <strong>@{username}</strong>.
-        </p>
+        <EmptyState
+          compact
+          icon="users"
+          title="No study mates yet"
+          body={
+            <>
+              Add friends to see when they{"\u2019"}re studying and join them. They can find you as <strong>@{username}</strong>.
+            </>
+          }
+        />
       ) : (
         <ul>
           {mates.map((m) => (
@@ -327,6 +334,7 @@ function Friends({
           </ul>
         </section>
       )}
+      {!mates.length && !requests.length && !found && <EmptyState compact icon="users" title="No friends yet" body={"Send a request with their username. Friends and requests show up here."} />}
       {error?.at === "list" && (
         <p role="alert" className="rm-error">
           <Icon name="alert" size={14} /> {error.text}

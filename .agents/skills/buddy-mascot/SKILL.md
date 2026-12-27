@@ -59,6 +59,8 @@ One reaction per event. When two things happen at once, the bigger one speaks. A
 | Went well past the goal | awe, then care | `snap`, `cape` | "Now rest. You earned it." | Wired: `DaySnapshot` |
 | Goal missed | calm, helpful | `jot` | "Let me check my notes…" | Wired: `DaySnapshot` |
 | Poked, dragged, left alone | playful, sleepy | `POKES`, `carried` | "Not the spine! Hehe!" | Wired: `pokes.ts`, `BuddyRoamer` |
+| Suggesting to share, invite or bookmark | playful, warm | `wave`, `gift`, `look`, `nod` | "I'm a book, so… would you bookmark me?" | Wired: `components/share` (bubble, corner card and window take turns; rules in `lib/share/reminders.ts`) |
+| Shared, bookmarked, or "Not now" | love, happy | `dance`, `spin`, `nod` | "Two readers are better than one." | Wired: `shared`, `kept`, `reminder-no` |
 | Deleting the account | heartbroken | `startle`, `wail`, `plead`, `farewell` | "One more page? Please?" | Wired: `Goodbye` |
 | A whole chapter or subject done | proud | `celebrate`, then `dance` | "That's the whole chapter!" | Idea |
 | Something is due or late | `curious`, helpful | `look`, `think` | "Psst. Vectors is due today." | Idea |
@@ -66,7 +68,7 @@ One reaction per event. When two things happen at once, the bigger one speaks. A
 | Good test result | proud | `celebrate` | "All that work, right there!" | Idea |
 | Test went badly | kind | `sad`, then `cheer` | "One test. Let's see what to revise." | Idea |
 | A study mate joins or cheers | warm | `wave`, `love` | "Look who's here!" | Idea: `RoomCues`, `RoomNews` |
-| Empty page | inviting | `wave`, `point` | "Add your first topic and I'll hold the page." | Idea: still Buddy |
+| Empty page | inviting | `wave`, `look` | "A fresh page! I'll hold it open." | Wired: `empty-page`, sent once per visit by `useEmptyPage` |
 | Long wait or offline | patient | `tinker`, `think` | "Still trying. Your work is safe here." | Idea, only if the work is safe |
 
 For anything not listed, start from the feeling:

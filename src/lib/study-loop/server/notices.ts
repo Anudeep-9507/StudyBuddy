@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { getViewer } from "@/lib/auth/viewer";
 import { createClient } from "@/lib/supabase/server";
+import { readFriendInvites } from "@/lib/rooms/reads";
 import { addDays, localDate } from "../dates";
 import type { NoticeData } from "../notices";
 import { justFrozen, justGranted } from "../streak";
@@ -20,7 +21,7 @@ export const loadNoticeData = cache(async (): Promise<NoticeData> => {
   const now = Date.now();
   const timeZone = viewer.timezone || "UTC";
   const today = localDate(new Date(now), timeZone);
-  const [slots, revisions, session, streak, requests] = await Promise.all([
+  const [slots, revisions, session, streak, requests, roomInvites] = await Promise.all([
     supabase
       .from("plan_items")
       .select("id, title, kind, plan_date, start_time, duration_minutes")
@@ -37,6 +38,7 @@ export const loadNoticeData = cache(async (): Promise<NoticeData> => {
       .eq("addressee_id", viewer.id)
       .eq("status", "pending")
       .order("created_at", { ascending: false }),
+    readFriendInvites(supabase),
   ]);
   const frozen = streak ? justFrozen(streak.days) : 0;
   // One line per topic, however many of its rounds are due.
@@ -54,5 +56,7 @@ export const loadNoticeData = cache(async (): Promise<NoticeData> => {
     freeze: streak && frozen ? { today: streak.today, days: frozen, left: streak.freezes } : null,
     granted: streak && !frozen && justGranted(streak.days) ? { today: streak.today } : null,
     friendRequests: (requests.data ?? []).map((r) => ({ id: r.id, name: nameOf(r.requester, "Someone") })),
+    viewerId: viewer.id,
+    roomInvites,
   };
 });

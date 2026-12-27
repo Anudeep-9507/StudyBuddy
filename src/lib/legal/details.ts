@@ -4,18 +4,18 @@
  */
 export const LEGAL = {
   /** Change a page's date whenever its words change. */
-  privacyUpdated: "2026-12-27",
-  termsUpdated: "2026-12-25",
+  privacyUpdated: "2026-12-28",
+  termsUpdated: "2026-12-28",
   /** The person or company legally responsible for StudyBuddy. */
-  operator: null,
+  operator: "Anudeep",
   /** Where people write about privacy, their account or these pages. Has to be an inbox someone reads. */
-  contactEmail: null,
-  /** The youngest someone may be to have an account, such as "13". */
-  minimumAge: null,
+  contactEmail: "studybuddy.contactme@gmail.com",
+  /** The youngest someone may be to have an account. Under 18, both pages also ask for a parent or guardian. */
+  minimumAge: "13 years old",
   /** How soon a request to see, correct or delete data is answered, such as "30 days". */
-  responseTime: null,
+  responseTime: "30 days",
   /** The law the terms follow and the courts that decide, such as "India". */
-  governingLaw: null,
+  governingLaw: "India",
 } satisfies Record<string, string | null>;
 
 export type MissingDetail = "operator" | "contactEmail" | "minimumAge" | "responseTime" | "governingLaw";

@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { actionMs, Buddy, type BuddyAction, type BuddyMood } from "@/components/buddy/Buddy";
 import { FIDGETS, LINES } from "@/components/buddy/BuddyCompanion";
 import { useReducedMotion } from "@/components/buddy/useReducedMotion";
+import { Icon } from "@/components/ui";
 import { onCue, type GuideCue } from "./guide-bus";
 import { LANDING_STOPS } from "./stops";
 
@@ -24,7 +25,7 @@ const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const CORNER_MS = 7000;
 
 /** What a section last asked for. */
-type Desk = Pick<GuideCue, "hint" | "pose" | "strict">;
+type Desk = Pick<GuideCue, "hint" | "pose" | "feel" | "strict">;
 
 interface Bubble {
   text: string;
@@ -56,8 +57,9 @@ export function Guide() {
   const desk = desks[stop.id];
   const strict = desk?.strict === true && !flying;
   const pose = desk?.pose ?? null;
+  const feel = mood ?? desk?.feel ?? null;
 
-  const act = (cue: Omit<GuideCue, "stop" | "hint" | "pose" | "strict">) => {
+  const act = (cue: Omit<GuideCue, "stop" | "hint" | "pose" | "feel" | "strict">) => {
     if (cue.say) setBubble((b) => ({ text: cue.say!, key: (b?.key ?? 0) + 1 }));
     if (cue.mood) {
       window.clearTimeout(timers.current.mood);
@@ -71,11 +73,12 @@ export function Guide() {
     }
   };
   const onEvent = useEffectEvent((cue: GuideCue) => {
-    const { stop: from, hint, pose: held, strict: glasses } = cue;
+    const { stop: from, hint, pose: held, feel: felt, strict: glasses } = cue;
     setDesks((all) => {
       const next: Desk = { ...all[from] };
       if (hint !== undefined) next.hint = hint;
       if (held !== undefined) next.pose = held;
+      if (felt !== undefined) next.feel = felt;
       if (glasses !== undefined) next.strict = glasses;
       return { ...all, [from]: next };
     });
@@ -193,7 +196,7 @@ export function Guide() {
 
   /* Small signs of life between stops. */
   const fidget = useEffectEvent(() => {
-    if (!flying && !mood && !action && !pose && !strict) act({ action: pick(FIDGETS) });
+    if (!flying && !mood && !action && !pose && !desk?.feel && !strict) act({ action: pick(FIDGETS) });
   });
   useEffect(() => {
     if (reduce) return;
@@ -217,24 +220,24 @@ export function Guide() {
       >
         <Buddy
           size={DRAWN}
-          mood={strict ? "focused" : (mood ?? "happy")}
+          mood={strict ? "focused" : (feel ?? "happy")}
           strict={strict}
-          action={flying ? "leap" : mood ? null : (action ?? pose)}
+          action={flying ? "leap" : feel ? null : (action ?? pose)}
           flip={flip}
           trackPointer={!flying && !strict}
         />
       </button>
       {text && !flying && !quiet && (
-        <div key={text} className="ld-bubble">
-          <p>{text.split("*").map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : part))}</p>
+        <div key={stop.id === "top" ? "top" : text} className="ld-bubble">
+          <p key={text}>{text.split("*").map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : part))}</p>
           <div className="ld-bubble-row">
             {next ? (
               <a href={`#${next.id}`}>Next: {next.label}</a>
             ) : (
               <Link href="/signup">Start today</Link>
             )}
-            <button type="button" onClick={() => setQuiet(true)}>
-              Shh
+            <button type="button" aria-label={"Hide Buddy\u2019s messages"} onClick={() => setQuiet(true)}>
+              <Icon name="x" size={16} />
             </button>
           </div>
         </div>

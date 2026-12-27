@@ -1,5 +1,6 @@
 import type { IconName } from "@/components/ui";
 import { formatMinutes } from "@/lib/format";
+import { isDemo } from "./demo-id";
 import { ownPhase, SEAT_LABEL, type SeatStatus } from "./seats";
 import type { Cheer, RoomEvent, RoomFace, RoomListing, RoomMember, RoomSprint, StudyRoom } from "./types";
 
@@ -13,6 +14,19 @@ export const CHEERS: Record<Cheer, { icon: IconName; label: string }> = {
 };
 
 export const isCheer = (kind: RoomEvent["kind"]): kind is Cheer => kind in CHEERS;
+
+/** The cheers each person got here, by kind. The room keeps an hour of news, so it is what they got in the last hour. */
+export function cheersFor(events: RoomEvent[] = []): Map<string, Partial<Record<Cheer, number>>> {
+  const got = new Map<string, Partial<Record<Cheer, number>>>();
+  for (const { kind, actor, target } of events) {
+    // What a simulated person sent a real one shows, but isn't counted.
+    if (!target || !isCheer(kind) || (isDemo(actor.id) && !isDemo(target.id))) continue;
+    const mine = got.get(target.id) ?? {};
+    mine[kind] = (mine[kind] ?? 0) + 1;
+    got.set(target.id, mine);
+  }
+  return got;
+}
 
 // ---------------------------------------------------------------- time
 
@@ -105,8 +119,10 @@ export function commonPeople(room: RoomListing | null | undefined, shown: number
   const here = seated ? (room?.faces ?? []) : [];
   const count = (seated ? (room?.count ?? 0) : 0) + (room?.moved?.count ?? 0);
   const all = [...here.map((face) => ({ face, away: false })), ...(room?.moved?.faces ?? []).map((face) => ({ face, away: true }))];
-  const people = all.slice(0, Math.max(0, count > shown ? shown - 1 : shown));
-  return { people, more: count - people.length, count, focusing: (seated ? (room?.focusing ?? 0) : 0) + (room?.moved?.focusing ?? 0) };
+  // Simulated people come last and only fill what is left. The count has them already.
+  const demo = seated ? (room?.demo ?? []) : [];
+  const people = [...all, ...demo.map((face) => ({ face, away: false }))].slice(0, Math.max(0, count > shown ? shown - 1 : shown));
+  return { people, more: count - people.length, count, demo: demo.length, focusing: (seated ? (room?.focusing ?? 0) : 0) + (room?.moved?.focusing ?? 0) };
 }
 
 /** "3 people \u00b7 1 focusing". */
@@ -129,6 +145,8 @@ export interface NewsItem {
   at: number;
   icon: IconName;
   text: string;
+  /** A simulated person did it or got it. */
+  demo?: string;
   /** The one-tap answer that fits: a cheer for whoever did it. */
   reply: { kind: Cheer; label: string; to: string } | null;
 }
@@ -138,15 +156,21 @@ const REPLY: Partial<Record<RoomEvent["kind"], Cheer>> = { joined: "wave", focus
 const REPLY_MS = 15 * 60_000;
 const SAME_MS = 3 * 60_000;
 
-/** The room's news, the newest first, with what belongs together in one line. */
-export function news(room: StudyRoom, viewerId: string, now: number, limit = 6): NewsItem[] {
+/** The room's news, the newest first, with what belongs together in one line: up to `limit` lines of real people, and up to `demoLimit` of simulated ones. */
+export function news(room: StudyRoom, viewerId: string, now: number, limit = 6, demoLimit = 0): NewsItem[] {
   const events = room.events ?? [];
   const here = new Map(room.members.map((m) => [m.id, m]));
   const items: NewsItem[] = [];
   const skip = new Set<number>();
-  for (let i = events.length - 1; i >= 0 && items.length < limit; i--) {
+  // The simulated people bring hundreds of events, and this runs every second: only what is asked for is worked out.
+  const left = { real: limit, demo: demoLimit };
+  for (let i = events.length - 1; i >= 0 && left.real + left.demo > 0; i--) {
     const e = events[i];
     if (skip.has(e.id)) continue;
+    const demo = [e.actor.id, e.target?.id].find((id) => id !== undefined && isDemo(id));
+    const kin = demo ? "demo" : "real";
+    if (left[kin] === 0) continue;
+    left[kin] -= 1;
     const near = (other: RoomEvent) => Date.parse(e.at) - Date.parse(other.at) < SAME_MS;
     let sat = false;
     let times = 1;
@@ -174,6 +198,7 @@ export function news(room: StudyRoom, viewerId: string, now: number, limit = 6):
       at: Date.parse(e.at),
       icon: ICON[e.kind],
       text: say(e, viewerId, sat, times),
+      demo,
       reply:
         kind && !you && actor?.canCheer && !answered && now - Date.parse(e.at) < REPLY_MS
           ? { kind, label: isCheer(e.kind) ? "Cheer back" : CHEERS[kind].label, to: e.actor.id }
@@ -181,6 +206,29 @@ export function news(room: StudyRoom, viewerId: string, now: number, limit = 6):
     });
   }
   return items;
+}
+
+/** What shows for a moment at someone's desk when it happens: cheers, and what they just did. Null for the rest. */
+export function atDesk(e: RoomEvent): { at: string; icon: IconName; text: string } | null {
+  const at = e.actor.id;
+  const icon = ICON[e.kind];
+  if (isCheer(e.kind)) return { at: e.target?.id ?? at, icon, text: e.target ? `${CHEERS[e.kind].label}, ${e.actor.name}` : CHEERS[e.kind].label };
+  switch (e.kind) {
+    case "focus":
+      return { at, icon, text: e.value ? `Started ${e.value} min` : "Started focusing" };
+    case "break":
+      return { at, icon, text: "Taking a break" };
+    case "back":
+      return { at, icon, text: "Back at it" };
+    case "done":
+      return { at, icon, text: e.value ? `Finished ${e.value} min` : "Finished" };
+    case "day":
+      return e.value ? { at, icon, text: `${e.value}-day streak` } : null;
+    case "sprint":
+      return { at, icon, text: `${e.value} min sprint` };
+    default:
+      return null;
+  }
 }
 
 const ICON: Record<RoomEvent["kind"], IconName> = {

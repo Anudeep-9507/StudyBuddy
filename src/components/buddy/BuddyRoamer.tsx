@@ -10,7 +10,7 @@ import { listenBuddy, type BuddyCue } from "./buddyBus";
 import { COPTER_LINES } from "./copter-lines";
 import { downwards, fallMs, MISHAPS, nextMishap, sideways, type Mishap } from "./copter-mishaps";
 import { inspectThought } from "./inspect-thoughts";
-import { countPoke, isLate, milestoneLine, nextPoke, POKE_LINES, REMEMBERED, zoneOf } from "./pokes";
+import { countPoke, isLate, liftTold, liftUntold, milestoneLine, nextPoke, POKE_LINES, REMEMBERED, zoneOf } from "./pokes";
 import { CUES, SHOO_LINES, STRICT_CUE_LINES, STRICT_LINES, type CueReaction } from "./reactions";
 import { isBuddyAloft } from "./flight";
 import { useReducedMotion } from "./useReducedMotion";
@@ -41,7 +41,13 @@ export interface BuddyRoamerProps {
   /** React to what the student does (ticks, saves, errors...). Default true. */
   reactive?: boolean;
   /** Something to answer, with its buttons. Stays in his bubble, over anything else he says, until it is taken away. */
-  prompt?: { key: string; text: string; actions: ReactNode } | null;
+  prompt?: {
+    key: string;
+    text: string;
+    actions: ReactNode;
+    /** How he brings up something that isn't urgent, in place of his cheer. He stands still until it is answered. */
+    act?: BuddyAction;
+  } | null;
 }
 
 /** Where he stands: on the top edge of an element (a fraction of the way across it), or on the screen's floor. */
@@ -468,14 +474,15 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
 
   // A prompt gets his full attention.
   const promptKey = prompt?.key;
+  const promptAct = prompt?.act;
   useEffect(() => {
     if (!promptKey) return;
     const t = setTimeout(() => {
       wakeEvent();
-      reactEvent({ mood: "cheer", ms: 3000, lines: [], talk: 0 });
+      reactEvent({ mood: "cheer", acts: promptAct && [promptAct], ms: 3000, lines: [], talk: 0 });
     }, 0);
     return () => clearTimeout(t);
-  }, [promptKey]);
+  }, [promptKey, promptAct]);
 
   // Naps after idleTimeout without input; wakes curious.
   useEffect(() => {
@@ -643,7 +650,7 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
   // The life loop: wander, inspect, fidget, chat.
   const step = useEffectEvent(() => {
     const s = life.current;
-    if (s.trip || s.drag || s.reacting || s.asleep || reduce) return;
+    if (s.trip || s.drag || s.reacting || s.asleep || reduce || prompt?.act) return;
     const r = Math.random();
     if (strict) {
       // Parked somewhere else because his post was off screen? Go back once it shows again.
@@ -749,6 +756,11 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
       return startReaction({ mood: "celebrate", ms: 2000, lines: POKE_LINES.fived, talk: 1 });
     }
     if (s.trip && !halt(s.trip)) return enjoy(s.pokes === 1 ? LINES.pet : []);
+    // The first touch ever tells them he can be moved. Picking him up says it just as well.
+    if (liftUntold()) {
+      liftTold();
+      return play("giggle", POKE_LINES.lift);
+    }
     const milestone = milestoneLine(today);
     if (milestone) {
       playFinish();
@@ -881,6 +893,7 @@ export function BuddyRoamer({ mood: baseMood = "idle", event, size: roamSize, ho
       return;
     }
     if (!s.press || s.press.id !== e.pointerId || Math.hypot(e.clientX - s.press.x, e.clientY - s.press.y) < 5) return;
+    liftTold();
     // Lift off: he stops whatever he was doing and dangles from the pointer.
     hushBuddy();
     clearTimeout(shooTimer.current);

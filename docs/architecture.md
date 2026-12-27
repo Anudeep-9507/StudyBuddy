@@ -161,6 +161,8 @@ the owner can remove members.
 `today_minutes` and `goal_minutes`. It drives Study mates in Rooms
 and is published to Realtime.
 
+**announcements**: one line from the admins, readable by anyone signed in until `ends_at`.
+
 **study_rooms / study_room_members**: co-study rooms. A room has a name, `privacy`,
 `capacity` (2 to 20), `focus_minutes`, `break_minutes`, an invite code and its
 timer as timestamps (`timer_phase`, `timer_started_at`, `timer_paused_at`,
@@ -236,6 +238,9 @@ come back to a private room without its code. See "Study rooms" below.
 - Membership checks are `security definer` helpers in a `private` schema
   that the Data API doesn't expose, which avoids policy recursion.
 - `anon` has no access to any table or function.
+- Admins are the rows of `private.admins`. They have no extra table rights: everything goes through `admin_*` functions, which refuse
+  anyone else. A suspended account (`auth.users.banned_until`) is also refused by `profiles`, `study_sessions` and
+  `private.require_user()`, because an access token outlives the suspension by up to an hour.
 
 ### Postgres functions
 
@@ -250,12 +255,24 @@ come back to a private room without its code. See "Study rooms" below.
 | `join_any_study_room` | rooms | a seat in whichever room suits, and the running focus session counts again |
 | `my_streak` | streak | closes any past days, then returns the streak, freezes, today's study and the last seven days |
 | `set_streak_mode` | streak | sets what a day needs, 30 minutes or the daily goal, for a month |
+| `invite_friend(uuid)`, `my_room_invites()`, `answer_room_invite(text)` | rooms | a study mate's invite to the room its sender is in, for three hours. `room_invites` is only reached through these; the private topic `person:<id>` tells the friend's pages to read them again |
 | `study_room_invite(text)` | rooms | the room behind an invite code, before joining it |
 | `room_signal`, `ask_pair`, `answer_pair`, `end_pair` | rooms | cheers, nudges, and studying side by side |
 | `start_sprint`, `join_sprint`, `finish_sprint` | rooms | sprints in common rooms |
 | `set_room_rules`, `renew_room_code`, `remove_from_room`, `let_back_in`, `list_removed`, `hand_over_room` | rooms | what only the host can do |
 | `block_user`, `unblock_user`, `sent_friend_requests` | rooms | blocking, and requests waiting for an answer |
 | `my_study_room`, `list_study_rooms`, `list_study_mates` | rooms | the room you're in, the directory, friends and what they're doing |
+
+### Admin
+
+`is_admin()` says whether the caller is one. All others begin with `private.require_admin()`; those that change something write to
+`private.admin_log`, which points at people instead of naming them.
+
+| Functions | Purpose |
+| --- | --- |
+| `admin_overview`, `admin_students`, `admin_student`, `admin_rooms`, `admin_feedback`, `admin_announcements` | what the pages show |
+| `admin_update_student`, `admin_confirm_email`, `admin_set_suspended`, `admin_delete_student`, `admin_export_student` | one account |
+| `admin_rename_room`, `admin_close_room`, `admin_set_feedback_done`, `admin_delete_feedback`, `admin_announce`, `admin_end_announcement` | rooms, feedback, announcements |
 
 ### Streak mode
 

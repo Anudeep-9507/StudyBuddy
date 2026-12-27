@@ -109,17 +109,17 @@ select pg_temp.check(not exists (select 1 from routines), 'stop removes the rout
 select pg_temp.check((select count(*) from plan_items where plan_date = '2030-01-25') = 4, 'stop keeps today');
 
 -- Mandatory blocks left on a day, for the streak.
-insert into study_sessions (started_at, ended_at, focus_seconds) values ('2030-01-14 09:00+00', '2030-01-14 11:00+00', 7200);
+insert into study_sessions (started_at, ended_at, focus_seconds) values ('2025-01-14 09:00+00', '2025-01-14 11:00+00', 7200);
 insert into plan_items (kind, title, plan_date, mandatory, status, completed_at) values
-  ('session', 'Must do', '2030-01-14', true, 'planned', null),
-  ('session', 'Optional', '2030-01-14', false, 'planned', null);
-delete from plan_items where plan_date = '2030-01-14' and title = 'Algebra';
-select pg_temp.check((select mandatory_left = 1 and sessions = 1 and focus_minutes = 120 from daily_progress where day = '2030-01-14'),
+  ('session', 'Must do', '2025-01-14', true, 'planned', null),
+  ('session', 'Optional', '2025-01-14', false, 'planned', null);
+delete from plan_items where plan_date = '2025-01-14' and title = 'Algebra';
+select pg_temp.check((select mandatory_left = 1 and sessions = 1 and focus_minutes = 120 from daily_progress where day = '2025-01-14'),
   'an unfinished mandatory block is left');
 update plan_items set status = 'skipped' where title = 'Must do';
-select pg_temp.check((select mandatory_left = 1 from daily_progress where day = '2030-01-14'), 'skipping it does not count as done');
+select pg_temp.check((select mandatory_left = 1 from daily_progress where day = '2025-01-14'), 'skipping it does not count as done');
 update plan_items set status = 'done', completed_at = now() where title = 'Must do';
-select pg_temp.check((select mandatory_left = 0 from daily_progress where day = '2030-01-14'), 'done leaves none');
+select pg_temp.check((select mandatory_left = 0 from daily_progress where day = '2025-01-14'), 'done leaves none');
 
 -- A routine saved before blocks could be mandatory still fills.
 select set_routine('2030-01-10', '2030-01-10');

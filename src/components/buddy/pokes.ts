@@ -46,6 +46,8 @@ export function nextPoke(zone: PokeZone | null, recent: BuddyAction[], random: (
 }
 
 export const POKE_LINES = {
+  /** The first touch ever: he can be moved. */
+  lift: ["Hehe! You can drag and drop me, too!"],
   /** Poked again before he is done with the last one. */
   quick: ["Hehe\u2026 stop\u2026 hehe!", "Okay, okay, okay!", "That\u2019s a lot of pokes!", "I\u2019m not a button!"],
   /** Out cold after too many. */
@@ -71,6 +73,24 @@ export function milestoneLine(count: number): string | null {
 
 /** Late enough that he would rather see the student in bed. */
 export const isLate = (hour: number) => hour >= 23 || hour < 4;
+
+const LIFT_KEY = "sb-buddy-lift";
+/** Nobody on this device has been told, or found out, that he can be dragged. */
+export function liftUntold(): boolean {
+  try {
+    return window.localStorage.getItem(LIFT_KEY) === null;
+  } catch {
+    // Storage closed: better never than on every touch.
+    return false;
+  }
+}
+export function liftTold() {
+  try {
+    window.localStorage.setItem(LIFT_KEY, "1");
+  } catch {
+    // As above.
+  }
+}
 
 const KEY = "sb-pokes";
 /** Counts a poke and gives today's total on this device. */

@@ -1,7 +1,10 @@
 import { Suspense, type ReactNode } from "react";
 import type { Viewer } from "@/lib/auth/types";
+import { LiveAnnouncement } from "@/components/announcement/LiveAnnouncement";
 import { StreakMoments } from "@/components/streak/StreakMoments";
+import { FeedbackTab } from "@/components/feedback/FeedbackTab";
 import { RoomIntro } from "@/components/rooms/RoomIntro";
+import { ShareReminders } from "@/components/share/ShareReminders";
 import { TourGuide } from "@/components/tour/TourGuide";
 import { loadAimProgress } from "@/lib/study-loop/server/closer";
 import { loadGoalDays } from "@/lib/study-loop/server/goal-day";
@@ -26,6 +29,9 @@ export function AppShell({ viewer, children }: { viewer: Promise<Viewer>; childr
           Skip to content
         </a>
         <TopBar />
+        <Suspense fallback={null}>
+          <LiveAnnouncement />
+        </Suspense>
         {children}
         <TabBar
           revisionsDue={
@@ -34,6 +40,7 @@ export function AppShell({ viewer, children }: { viewer: Promise<Viewer>; childr
             </Suspense>
           }
         />
+        <FeedbackTab />
         <TimerAlarm />
         <RoomCues />
         <Suspense fallback={null}>
@@ -51,10 +58,15 @@ export function AppShell({ viewer, children }: { viewer: Promise<Viewer>; childr
   );
 }
 
-/** Buddy's pop-ups: the streak, and the snapshot of the day's goal. */
+/** Buddy's pop-ups (the streak, and the snapshot of the day's goal), and his now and then reminders to share. */
 async function LoadedMoments() {
   const [days, aim] = await Promise.all([loadGoalDays(), loadAimProgress()]);
-  return <StreakMoments days={days} aim={aim} />;
+  return (
+    <>
+      <StreakMoments days={days} aim={aim} />
+      <ShareReminders days={days} />
+    </>
+  );
 }
 
 /** The number on the Revision tab: topics due today or overdue. */

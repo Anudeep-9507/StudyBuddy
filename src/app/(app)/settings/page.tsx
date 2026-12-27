@@ -11,6 +11,7 @@ import { countMastered } from "@/lib/study-loop/server/mastered";
 import { loadStreak } from "@/lib/study-loop/server/streak";
 import { loadTestAnswer } from "@/lib/study-loop/server/test-tracker";
 import { AccountSettings } from "./AccountSettings";
+import { AdminSettings } from "./AdminSettings";
 import { AdvancedSettings } from "./AdvancedSettings";
 import { BuddySettings } from "./BuddySettings";
 import { GoalSettings } from "./GoalSettings";
@@ -47,6 +48,9 @@ export default function SettingsPage() {
                 <Part loading="Loading your username">
                   <UsernameSettings />
                 </Part>
+                <Suspense fallback={null}>
+                  <AdminSettings />
+                </Suspense>
                 <Suspense fallback={<Skeleton lines={1} label="Loading advanced settings" />}>
                   <LoadedAdvanced />
                 </Suspense>

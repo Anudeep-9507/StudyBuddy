@@ -390,7 +390,7 @@ Actions that appear on hover also appear on keyboard focus, and are always visib
 - **Celebrate progress, not perfection.** "3 days in a row. Nice." beats "Don't break your streak!". When a streak ends: "Start a new streak today", never "You failed".
 - **Deadlines are facts.** "Due Fri, 5:00 PM", "Overdue by 1 day". No alarmist copy, no exclamation marks.
 - **Errors say how to fix it:** "That date does not exist. Pick another day."
-- **Empty states** say what will appear and the next step: "Nothing to revise today. Your next one is Vectors, tomorrow."
+- **Empty states** say what will appear and the next step: "Nothing to revise today. Your next one is Vectors, tomorrow." An empty filter or search says which one it was and has a button back. Buddy waves once at a page with nothing on it yet (`useEmptyPage`).
 - Sentence case everywhere, including buttons and headings. Numbers as digits. Durations as "2h 05m", "50 min".
 - Emoji only when a person posts them in live chat; never in UI chrome or Buddy's lines.
 
@@ -438,15 +438,16 @@ Not in the code since no screen uses them (23 Dec 2026): Beads, DayHeader, Agend
 
 ### Live study rooms
 
-- **RoomPreview**: `name`, `privacy` (public | private, with a `globe` or `lock` icon), `phase` (focus = "Silent focus" | break), `phaseLeft`, `people`, `count`, `primary`, `onJoin`. A row with an AvatarStack and a soft "Join" (primary only for the room you're expected in). Two or three on Today, never a browsing grid.
+- **RoomPreview**: `name`, `privacy` (public | private, with a `globe` or `lock` icon), `phase` (focus = "Silent focus" | break), `phaseLeft`, `people`, `count`, `primary`, `onJoin`. A row with an AvatarStack and a soft "Join" (primary only for the room you're expected in). Not on Today, which shows The Common Room only; never a browsing grid.
 - **LiveBadge**: `label` (default "Live"), `viewers`. A `danger` pill with `surface-100` uppercase text and a pulsing dot, plus "8 studying". Only while actually live.
 
 ### States and feedback
 
-- **EmptyState**: `icon`, `title`, `body`, `action`. Dashed `border` outline, a 48px `primary-tint` icon disc, a 16px 700 title, an `ink-muted` body and one soft Button.
+- **EmptyState**: `icon`, `title`, `body`, `action`, `compact` (pop-ups and small cards: no outline, 40px disc). Dashed `border` outline, a 48px `primary-tint` icon disc, a 16px 700 title, an `ink-muted` body and one soft Button.
 - **Skeleton**: `lines`, `avatar`, `label`. `border`-coloured pills that pulse; the last line is 60% wide. Only for loads over about 300ms, with the section heading still visible.
 - **Dialog**: `title`, `body`, `confirmLabel`, `cancelLabel`, `tone` (default | danger), `onConfirm`, `onCancel`, `children` (what the question is about, under the body). An `alertdialog`, 400px wide; the title asks the question, the body states the consequence, the ghost safe action says what it keeps ("Keep going"), and the confirm names the action ("End session"), using danger when something is lost. Only for things that can't be undone.
 - **Toast**: `tone` (info | reminder | success | danger), `title`, `body`, `action`, `onClose`. One at a time, bottom-centre on mobile and bottom-right on desktop. Success and info dismiss after about 5s; reminders and errors stay. Session alarms and revision reminders use the reminder tone. Undo lives here, not in Dialogs.
+- **FeedbackTab**: a slab-coloured tab with the word Feedback, turned on its side, fixed to the middle of the right edge on every signed-in screen (34px wide, 24px on phones, so it stays off the controls). It opens a 400px side panel, a bottom sheet on phones: four types as cards, then an optional comment, the part of the app (already picked), a "Share my profile" tick that starts off, and one button. The line about privacy is always in sight and has to stay true.
 - **Completed** items stay in place for the day in `ink-muted` with a check. **Overdue** is `danger` text with an alert icon and a plain fact, grouped and collapsed.
 
 ### Buddy, the study companion
@@ -537,6 +538,11 @@ While the timer runs only `adjust`, `look`, `nod` and `read` play, because his h
 | streak goal picked | nod, hop, flap or startle by size, then `plant`: a flag with the number | "I'm writing that on my flag!" |
 | streak goal reached (pop-up) | curious, then `hoist`: a jump with a gold cup | "You said a week. You did it!" |
 | `plan-copied` (a day's schedule copied) | `flap` or `nod` | "Copied, page for page." |
+| a sharing reminder (his bubble, a corner card or a window, two buttons) | `wave` bookmark, `gift` week, `look` invite, `nod` tell a friend; he stands still | "I'm a book, so… would you bookmark me?" |
+| `reminder-no` ("Not now") | `nod` | "No problem. Back to the pages." |
+| `shared` | love, then `dance` or `flap` | "Two readers are better than one." |
+| `kept` (bookmarked or installed) | `spin` or `flap` | "See you on the next page!" |
+| feedback sent (in its panel) | love for praise, `flap` for an idea, `nod` for the rest | "Ooh, that goes in my margins!" |
 | daily goal reached (pop-up) | `snap`, then celebrate | "Hold still…", then "This one's for the album!" |
 | daily goal passed by a quarter or more (pop-up) | `snap`, then `cape` | "You flew right past it!", then "Now rest. You earned it." |
 | daily goal missed (pop-up, next day) | `jot` | "Let me check my notes…" |

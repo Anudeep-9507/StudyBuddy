@@ -3,12 +3,17 @@
 import Link from "next/link";
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { REMINDER } from "@/components/share/reminder-lines";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { useSheetDrag } from "@/lib/phone";
 import { markNotices, useNotificationPermission, useReadNotices } from "@/lib/preferences/notices";
+import { useFriendInvites } from "@/lib/rooms/friend-invites";
 import { readSettings, useSettings } from "@/lib/preferences/settings";
+import { openShare, useBellReminder } from "@/lib/share/store";
 import { everySecond, notify } from "@/lib/study-loop/alarm";
 import { serverClock, useServerClock } from "@/lib/study-loop/clock";
+import { localDate } from "@/lib/study-loop/dates";
 import { buildNotices, isOnBreak, type Notice, type NoticeData } from "@/lib/study-loop/notices";
 import { useDismiss } from "./useDismiss";
 
@@ -18,12 +23,17 @@ const ICON: Record<Notice["kind"], IconName> = { slot: "clock", revision: "later
  * The bell in the top bar. Opens the notification list and sends browser notifications when a slot is about to
  * start. It also leaves the marker that turns the page red during a break. The alarm is TimerAlarm's.
  */
-export function NotificationBell({ data }: { data: NoticeData }) {
+export function NotificationBell({ data: loaded }: { data: NoticeData }) {
+  const [roomInvites, readInvites] = useFriendInvites(loaded.viewerId, loaded.roomInvites);
+  const data = { ...loaded, roomInvites };
   const [settings] = useSettings();
   const read = useReadNotices();
   const now = useServerClock();
   const notices = now === null ? [] : buildNotices(data, now, settings.slotReminder);
   const unread = notices.filter((n) => !read.includes(n.id));
+  // One of Buddy's sharing reminders, for the rest of its day. No dot: it can wait.
+  const waiting = useBellReminder(data.viewerId);
+  const reminder = now !== null && settings.shareReminders && waiting?.day === localDate(new Date(now), data.timeZone) ? waiting.kind : null;
   const [open, setOpen] = useState(false);
   /** The ones that were new when the list was opened, which keep their dot while it is open. */
   const [fresh, setFresh] = useState<string[]>([]);
@@ -44,7 +54,7 @@ export function NotificationBell({ data }: { data: NoticeData }) {
       for (const n of due) if (send.includes(n.id)) notify(n.title, n.body, { tag: n.id, always: true });
     }
   });
-  const watching = data.slots.length > 0;
+  const watching = data.slots.length > 0 || roomInvites.length > 0;
   useEffect(() => {
     if (!watching) return;
     onTick();
@@ -58,6 +68,7 @@ export function NotificationBell({ data }: { data: NoticeData }) {
       const ids = unread.map((n) => n.id);
       setFresh(ids);
       markNotices("read", ids);
+      void readInvites();
     }
     setOpen(!open);
   };
@@ -82,7 +93,7 @@ export function NotificationBell({ data }: { data: NoticeData }) {
           <h2 className="sb-notice-heading" {...drag}>
             Notifications
           </h2>
-          {notices.length ? (
+          {notices.length || reminder ? (
             <ul className="sb-notice-list">
               {notices.map((n) => (
                 <li key={n.id}>
@@ -101,9 +112,29 @@ export function NotificationBell({ data }: { data: NoticeData }) {
                   </Link>
                 </li>
               ))}
+              {reminder && (
+                <li>
+                  <button
+                    type="button"
+                    className="sb-notice"
+                    onClick={() => {
+                      setOpen(false);
+                      openShare({ kind: reminder });
+                    }}
+                  >
+                    <span className="sb-notice-icon" aria-hidden="true">
+                      <Icon name={REMINDER[reminder].icon} size={16} />
+                    </span>
+                    <span className="sb-notice-text">
+                      <span className="sb-notice-title">{REMINDER[reminder].title}</span>
+                      <span className="sb-notice-body">{REMINDER[reminder].body}</span>
+                    </span>
+                  </button>
+                </li>
+              )}
             </ul>
           ) : (
-            <p className="sb-notice-empty">All caught up. Slots about to start and revisions due show up here, and friend requests.</p>
+            <EmptyState compact icon="bell" title="All caught up" body="Slots about to start, revisions due, friend requests and invites show up here." />
           )}
           <PermissionFoot onLeave={() => setOpen(false)} />
         </section>

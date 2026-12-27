@@ -1,0 +1,8 @@
+/* A line under the top bar, as wide as the bar. */
+.sb-announcement { display: flex; align-items: flex-start; gap: 12px; width: calc(100% - 32px); max-width: 1280px; margin: 12px auto 0; padding: 10px 12px 10px 20px; box-sizing: border-box; border-radius: var(--radius-lg); background: var(--st-streak-tint); color: var(--ink); font-size: 14px; line-height: 20px; font-weight: 600; }
+.sb-announcement > .sb-icon { flex: none; margin-top: 6px; }
+.sb-announcement p { flex: 1; min-width: 0; margin: 0; padding: 6px 0; overflow-wrap: anywhere; }
+.sb-announcement button { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius-pill); background: none; color: inherit; cursor: pointer; }
+.sb-announcement button:hover { background: color-mix(in srgb, var(--streak) 25%, transparent); }
+.sb-announcement button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+@media (max-width: 767px) { .sb-announcement { margin-top: 8px; padding: 6px 6px 6px 14px; gap: 10px; border-radius: var(--radius-md); } }

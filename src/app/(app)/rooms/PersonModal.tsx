@@ -1,10 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { DemoDot } from "@/components/rooms/DemoDot";
+import { StatusSign } from "@/components/rooms/StatusSign";
 import { Avatar, Button, Dialog, Icon, Modal } from "@/components/ui";
 import { formatMinutes } from "@/lib/format";
 import { hostApi, matesApi, privacyApi, roomsApi } from "@/lib/rooms/api";
 import { nextBadge, readBadge } from "@/lib/rooms/badges";
+import { isDemo } from "@/lib/rooms/demo-id";
 import { CHEERS, minutesIn, sinceRead } from "@/lib/rooms/lively";
 import { SEAT_LABEL, SEAT_RING, type SeatStatus } from "@/lib/rooms/seats";
 import { roomStore } from "@/lib/rooms/store";
@@ -57,9 +60,13 @@ export function PersonModal({
       <Modal open title={you ? "Your desk" : m.name} description={m.subject ?? undefined} size="sm" onClose={onClose}>
         <div className="rm-form">
           <div className="rm-person">
-            <Avatar name={m.name} src={m.avatarUrl ?? undefined} size="lg" presence={status ? SEAT_RING[status] : undefined} />
+            <span className="rm-seat">
+              <Avatar name={m.name} src={m.avatarUrl ?? undefined} size="lg" presence={status ? SEAT_RING[status] : undefined} />
+              <StatusSign status={status} />
+            </span>
             <div className="st-min0">
               <p className="rm-person-status">
+                <DemoDot id={m.id} />
                 {status ? SEAT_LABEL[status] : "Connecting"}
                 {minutes !== null && ` for ${minutes < 1 ? "less than a minute" : formatMinutes(minutes)}`}
               </p>
@@ -113,7 +120,7 @@ export function PersonModal({
                   </Button>
                 ))}
               </div>
-              {status === "focus" && <p className="sb-hint">They{"\u2019"}re focusing. They{"\u2019"}ll see it quietly, and hear about it at their break.</p>}
+              {status === "focus" && !isDemo(m.id) && <p className="sb-hint">They{"\u2019"}re focusing. They{"\u2019"}ll see it quietly, and hear about it at their break.</p>}
             </div>
           )}
           {!you && !m.blocked && room.events && (
@@ -161,7 +168,7 @@ export function PersonModal({
               <Icon name="eye" size={14} /> Choose what others see
             </button>
           )}
-          {!you && !m.blocked && room.events && (
+          {!you && !m.blocked && !isDemo(m.id) && room.events && (
             <div className="rm-person-more">
               {host && (
                 <>

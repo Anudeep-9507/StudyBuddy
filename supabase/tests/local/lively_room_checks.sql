@@ -24,6 +24,12 @@ begin
 end $$;
 grant execute on function pg_temp.fails(text, text) to authenticated, anon;
 
+-- Eleven minutes later, for invites only.
+create or replace function pg_temp.back_date() returns void language sql security definer as $$
+  update public.room_invites set created_at = created_at - interval '11 minutes';
+$$;
+grant execute on function pg_temp.back_date() to authenticated;
+
 -- Time passes by moving everything back, without the triggers.
 create or replace function pg_temp.pass(p interval) returns void
 language plpgsql security definer as $$
@@ -450,6 +456,50 @@ select pg_temp.act(:mia);
 select hand_over_room((select id from den), :oli);
 select pg_temp.check(my_study_room() ->> 'ownerId' = :oli and pg_temp.news('host') = 1, 'the room has a new host');
 select pg_temp.fails($$select renew_room_code((select id from den))$$, 'the old one isn''t any more');
+rollback;
+
+-- ------------------------------------------------------------------ inviting friends
+begin;
+insert into friendships (requester_id, addressee_id, status) values (:mia, :noa, 'accepted');
+set local role authenticated;
+select pg_temp.act(:mia);
+select pg_temp.fails(format('select invite_friend(%L)', :noa), 'nobody is invited to no room');
+create temp table party as select create_study_room('Party', 'private', 2, 25, 5) as id;
+select pg_temp.fails(format('select invite_friend(%L)', :oli), 'strangers aren''t invited');
+select pg_temp.fails(format('select invite_friend(%L)', :mia), 'nor are you');
+select invite_friend(:noa);
+select pg_temp.fails(format('select invite_friend(%L)', :noa), 'not twice in a row');
+select pg_temp.check(my_room_invites() = '[]', 'the sender has none');
+select pg_temp.fails($$select * from room_invites$$, 'nobody reads the table');
+select pg_temp.act(:oli);
+select pg_temp.check(my_room_invites() = '[]', 'nor does anyone else');
+select pg_temp.act(:noa);
+select pg_temp.check(jsonb_array_length(my_room_invites()) = 1 and my_room_invites() #>> '{0,room}' = 'Party' and my_room_invites() #>> '{0,from}' = 'Mia', 'the friend has the invite');
+select answer_room_invite(my_room_invites() #>> '{0,code}');
+select pg_temp.check(my_room_invites() = '[]', 'not now');
+select pg_temp.act(:mia);
+select pg_temp.fails(format('select invite_friend(%L)', :noa), 'and no asking again at once');
+select pg_temp.back_date();
+select invite_friend(:noa);
+select pg_temp.act(:noa);
+create temp table card as select my_room_invites() #>> '{0,code}' as code;
+select join_study_room(null, (select code from card));
+select pg_temp.check(pg_temp.room() = 'Party' and my_room_invites() = '[]', 'the invite opens a private room, and is gone');
+select pg_temp.fails(format('select invite_friend(%L)', :mia), 'someone who is there isn''t invited');
+select leave_study_room();
+select pg_temp.check(my_room_invites() = '[]', 'nor back after leaving');
+select pg_temp.act(:mia);
+select pg_temp.back_date();
+select invite_friend(:noa);
+select leave_study_room();
+select pg_temp.act(:noa);
+select pg_temp.check(my_room_invites() = '[]', 'no invite to a room its sender left');
+select pg_temp.act(:mia);
+select join_study_room((select id from party));
+select pg_temp.back_date();
+select set_room_rules((select id from party), true, true, 'host', 'host');
+select invite_friend(:noa);
+select pg_temp.check(true, 'who has been there can be invited to a locked room');
 rollback;
 
 set role anon;

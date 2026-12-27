@@ -1,5 +1,5 @@
 import { formatMinutes } from "@/lib/format";
-import { shortTime, timeToMinutes } from "./dates";
+import { localDate, localTime, shortTime, timeToMinutes, type ISODate } from "./dates";
 
 export type AgendaKind = "session" | "revision" | "task" | "break";
 export type AgendaStatus = "done" | "now" | "next" | "planned" | "skipped";
@@ -10,7 +10,10 @@ export interface PlanItem {
   kind: AgendaKind;
   title: string;
   note?: string | null;
+  /** When it is planned for. */
   startTime?: string | null;
+  /** When its timer really started, as "HH:MM", once it has (see actualStart). The plan keeps its own time. */
+  startedAt?: string | null;
   durationMinutes?: number | null;
   status: "planned" | "done" | "skipped";
   subjectId?: string | null;
@@ -57,6 +60,27 @@ export function buildDaySummary(input: {
     doneMinutes,
   };
 }
+
+/** A run of the timer on a slot. */
+export interface SlotRun {
+  started_at: string;
+  ended_at: string | null;
+  focus_seconds: number;
+}
+
+/**
+ * When a slot was really started, as "HH:MM" in the student's zone: its first run on its own day. A run stopped within
+ * its first minute was a slip and doesn't count, unless it is all a finished slot has. Null when it hasn't been started.
+ */
+export function actualStart(slot: Pick<PlanItem, "kind" | "status">, runs: readonly SlotRun[], day: ISODate | null, timeZone: string): string | null {
+  const own = runs.filter((r) => localDate(new Date(r.started_at), timeZone) === day).sort((a, b) => Date.parse(a.started_at) - Date.parse(b.started_at));
+  const counts = (r: SlotRun) => !r.ended_at || (slot.kind === "break" ? Date.parse(r.ended_at) - Date.parse(r.started_at) >= 60_000 : r.focus_seconds >= 60);
+  const first = own.find(counts) ?? (slot.status === "done" ? own.at(-1) : undefined);
+  return first ? localTime(new Date(first.started_at), timeZone) : null;
+}
+
+/** The time to show for a slot: when it was started, or else when it is planned for. */
+export const shownTime = (a: AgendaEntry): string => (a.planItem.startedAt ? shortTime(a.planItem.startedAt) : a.time);
 
 type SortKey = Pick<PlanItem, "startTime" | "position">;
 
@@ -125,6 +149,12 @@ export function nextFreeStart(slots: readonly Omit<OrderedSlot, "id">[], minutes
   }
   return at < 24 * 60 ? `${String(Math.floor(at / 60)).padStart(2, "0")}:${String(at % 60).padStart(2, "0")}` : null;
 }
+
+/** How far from the current time a slot can start and still be meant for now, in minutes. */
+const NOW_WITHIN = 5;
+
+/** Whether a slot at `start` ("HH:MM") is meant for right now, `now` being minutes since midnight. */
+export const startsNow = (start: string, now: number): boolean => Math.abs(timeToMinutes(start) - now) <= NOW_WITHIN;
 
 /** The first of `slots` that is on at the same time as one from `start` ("HH:MM") for `minutes`. Back to back is fine. */
 export function overlapping<T extends Omit<OrderedSlot, "id">>(slots: readonly T[], start: string, minutes: number): T | undefined {

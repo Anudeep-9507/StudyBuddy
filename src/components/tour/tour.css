@@ -33,6 +33,7 @@
 .tr.is-offer h2, .tr.is-done h2 { font-size: 24px; line-height: 32px; font-weight: 800; }
 .tr.is-offer .tr-card p { min-height: 44px; }
 .tr .tr-go { height: 48px; margin-top: 18px; font-size: 16px; }
+.tr-card .tr-tip { margin: 6px 0 8px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 13px; line-height: 18px; }
 .tr-go + .tr-skip { margin-top: 4px; }
 
 .tr-loop { display: flex; justify-content: space-between; margin: 18px 0 0; padding: 0; list-style: none; font-size: 12px; line-height: 16px; font-weight: 700; }

@@ -1,3 +1,5 @@
+import { LEGAL } from "@/lib/legal/details";
+
 export const ACCOUNT_EXISTS = "There's already an account with this email. Login instead.";
 
 /** Turns Supabase Auth errors into short copy that says how to fix it. */
@@ -7,6 +9,8 @@ export function authErrorMessage(error: { code?: string; message?: string; statu
       return "That email and password don't match. Try again or reset your password.";
     case "email_not_confirmed":
       return "Confirm your email first. Open the link we sent you, and look in your spam folder too.";
+    case "user_banned":
+      return `This account is suspended. If you think that's a mistake, write to ${LEGAL.contactEmail}.`;
     case "user_already_exists":
     case "email_exists":
       return ACCOUNT_EXISTS;

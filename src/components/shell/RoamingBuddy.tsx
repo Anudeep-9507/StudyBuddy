@@ -4,8 +4,11 @@ import { useEffect, useSyncExternalStore } from "react";
 import type { BuddyEvent } from "@/components/buddy/BuddyCompanion";
 import type { BuddyMood } from "@/components/buddy/Buddy";
 import { BuddyRoamer } from "@/components/buddy/BuddyRoamer";
+import { REMINDER } from "@/components/share/reminder-lines";
+import { ReminderActions } from "@/components/share/ReminderActions";
 import { BUDDY_SCALE, CHAT_GAP, useSettings } from "@/lib/preferences/settings";
 import { useBuddyPreference } from "@/lib/preferences/store";
+import { useReminder } from "@/lib/share/store";
 import { useRingingBreak } from "@/lib/study-loop/break-alarm";
 import { useTour } from "@/lib/tour/state";
 import { announceBuddy, BreakOverActions, useBreakOverLine } from "./TimerAlarm";
@@ -36,6 +39,8 @@ export function RoamingBuddy({ mood: ownMood, event: ownEvent, home }: { mood?: 
   useEffect(() => (talks ? announceBuddy() : undefined), [talks]);
   const ringing = useRingingBreak();
   const line = useBreakOverLine(ringing);
+  // Now and then, a reminder to share or bookmark (ShareReminders). The alarm goes first.
+  const reminder = useReminder();
   // On the tour he is already on screen, showing the way.
   const touring = useTour() !== null;
   if (pref === "hidden" || touring) return null;
@@ -44,5 +49,13 @@ export function RoamingBuddy({ mood: ownMood, event: ownEvent, home }: { mood?: 
       roam={settings.buddyRoam}
       reactive={settings.buddyReact}
       chattiness={CHAT_GAP[settings.buddyChat]} muted={pref === "muted"}
-      prompt={talks && ringing ? { key: ringing.key, text: line, actions: <BreakOverActions alarm={ringing} /> } : null} />;
+      prompt={
+        !talks
+          ? null
+          : ringing
+            ? { key: ringing.key, text: line, actions: <BreakOverActions alarm={ringing} /> }
+            : reminder?.look === "bubble"
+              ? { key: reminder.key, text: reminder.text, act: REMINDER[reminder.kind].act, actions: <ReminderActions reminder={reminder} /> }
+              : null
+      } />;
 }

@@ -24,7 +24,7 @@ html:has(.ld) { scroll-behavior: smooth; }
 .ld-hero { position: relative; min-height: 100svh; box-sizing: border-box; padding: 88px var(--gut) 28px; display: flex; overflow: clip; background: radial-gradient(120% 90% at 78% 8%, #ffffff 0%, transparent 62%), var(--sky-day); }
 .ld-hero-in { position: relative; width: 100%; max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; }
 /* Sized by whichever runs out first, width or height, so the whole opening fits one screen. */
-.ld-hero-top { --fs: min(16.4vw, 29.5svh, 300px); position: relative; margin: auto 0; }
+.ld-hero-top { --fs: min(10vw, 20.4svh, 168px); position: relative; margin: auto 0; }
 .ld-words { position: relative; width: fit-content; margin: 0; font-size: var(--fs); line-height: .92; font-weight: 800; letter-spacing: -0.06em; color: var(--ink); white-space: nowrap; }
 .ld-words-line { display: block; }
 .ld-words.is-drawn [data-line] { color: transparent; }
@@ -32,7 +32,7 @@ html:has(.ld) { scroll-behavior: smooth; }
 .ld-words.is-drawn canvas { opacity: 1; }
 /* Buddy, a step away from the full stop, and the button he points at. */
 .ld-call { position: absolute; right: clamp(0px, 14vw - 95px, 130px); bottom: calc(var(--fs) * .13); display: flex; align-items: flex-end; gap: 38px; }
-.ld-call-perch { width: min(190px, calc(var(--fs) * .84)); height: 1px; }
+.ld-call-perch { width: min(190px, calc(var(--fs) * 1.15)); height: 1px; }
 .ld-revise.sb-btn { min-width: 140px; height: 56px; margin-bottom: calc(var(--fs) * .1); padding: 0 26px; border-radius: 18px; font-size: 18px; }
 .ld-revise.sb-btn:disabled { opacity: 1; background: transparent; border: 2px dashed var(--sky); color: var(--ink-muted); }
 .ld-revise.ld-ask, .ld-revise.ld-ask:hover { background: var(--streak); color: var(--on-streak); }
@@ -315,13 +315,21 @@ html:has(.ld) { scroll-behavior: smooth; }
 [data-side="right"] .ld-bubble { left: calc(var(--size) + 6px); border-bottom-left-radius: 4px; }
 /* The name of the thing to press: white on the button blue. */
 .ld-bubble mark { padding: 1px 5px 2px; border-radius: 6px; background: var(--primary); color: var(--on-primary); font-weight: 800; white-space: nowrap; }
-.ld-bubble-row { display: flex; justify-content: space-between; gap: 16px; margin-top: 6px; font-size: 13px; }
+.ld-bubble-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 6px; font-size: 13px; }
 .ld-bubble-row a, .ld-bubble-row button { padding: 4px 0; border: 0; background: none; font: inherit; font-weight: 700; color: var(--primary); text-decoration: none; cursor: pointer; }
-.ld-bubble-row button { color: var(--ink-muted); }
-.ld-bubble-row a:hover, .ld-bubble-row button:hover { text-decoration: underline; }
+.ld-bubble-row button { display: grid; place-items: center; width: 28px; height: 28px; margin: -2px -8px -4px 0; padding: 0; border-radius: 50%; color: var(--ink-muted); }
+.ld-bubble-row a:hover { text-decoration: underline; }
+.ld-bubble-row button:hover { color: var(--primary); background: var(--primary-tint); }
 
-/* Next to the headline he talks above the button he points at. */
-.ld-guide[data-stop="top"]:not([data-docked]) .ld-bubble { bottom: calc(var(--size) * -.42); }
+/* Next to the headline he talks above the Revise button, never over it. One size for every message, and only the words change. */
+.ld-guide[data-stop="top"] .ld-bubble { width: min(300px, var(--room)); }
+.ld-guide[data-stop="top"] .ld-bubble p { min-height: 42px; animation: ld-words-in 260ms ease-out; }
+.ld-guide[data-stop="top"]:not([data-docked]) .ld-bubble { bottom: max(calc(var(--size) * -.42), calc(66px - var(--size) * .873)); }
+/* Clear of his raised hand. */
+@media (min-width: 720px) {
+  .ld-guide[data-stop="top"]:not([data-docked]) .ld-bubble { left: calc(var(--size) + 16px); width: min(300px, calc(var(--room) - 10px)); }
+}
+@keyframes ld-words-in { from { opacity: 0; transform: translateY(4px); } }
 
 /* ---------- One section, one screen ---------- */
 @media (min-width: 1024px) {
@@ -343,6 +351,11 @@ html:has(.ld) { scroll-behavior: smooth; }
   .ld-plot { height: 184px; }
 }
 
+/* Where the longest caption takes two lines, all of them do, so nothing moves when it changes. */
+@media (max-width: 389px), (min-width: 720px) and (max-width: 1023px) {
+  .ld-ladder > p { min-height: 2lh; }
+}
+
 /* ---------- Smaller screens ---------- */
 @media (max-width: 1023px) {
   /* The headings take the full width here, so Buddy needs a row of his own. */
@@ -361,9 +374,6 @@ html:has(.ld) { scroll-behavior: smooth; }
   .ld-feature, .ld-feature.is-exam, .ld-feature.is-month, .ld-feature.is-notes, .ld-feature.is-break { grid-column: span 6; }
   .ld-plot { height: clamp(260px, 44svh, 420px); }
 }
-@media (min-width: 720px) and (max-width: 1023px) {
-  .ld-guide[data-stop="top"]:not([data-docked]) .ld-bubble { bottom: calc(var(--size) * -.12); }
-}
 @media (max-width: 719px) {
   .ld-focus, .ld-building, .ld-memory { margin-top: 104px; }
   .ld-studies { margin-top: 104px !important; }
@@ -376,10 +386,12 @@ html:has(.ld) { scroll-behavior: smooth; }
   .ld-nav .sb-round-btn { display: none; }
   .ld-login { padding: 8px 10px; }
   .ld-hero { padding: 80px var(--gut) 20px; }
-  .ld-hero-top { --fs: min(20.5vw, 17svh); }
+  .ld-hero-top { --fs: min(17vw, 8.5svh); }
   .ld-words canvas { left: -20px; top: -40px; width: calc(100% + 120px); height: calc(100% + 80px); }
   .ld-call { position: relative; right: auto; bottom: auto; height: 132px; margin-top: 36px; gap: 26px; }
   .ld-call-perch { width: 104px; }
+  /* His longest line takes three rows here and grows upwards, towards the headline. */
+  @media (max-width: 389px) { .ld-call { margin-top: 54px; } }
   .ld-revise.sb-btn { height: 44px; margin-bottom: 8px; font-size: 16px; }
   .ld-hero-foot { grid-template-columns: minmax(0, 1fr); gap: 22px; }
   .ld-pitch { gap: 16px; }
@@ -410,6 +422,7 @@ html:has(.ld) { scroll-behavior: smooth; }
   .ld-questions-perch { margin-top: 108px; }
   .ld-foot { grid-template-columns: minmax(0, 1fr); justify-items: start; }
   .ld-foot nav { justify-self: start; }
+  .ld-guide[data-stop="top"]:not([data-docked]) .ld-bubble { bottom: calc(60px - var(--size) * .96); }
   .ld-bubble { font-size: 14px; line-height: 19px; padding: 10px 13px; }
   [data-docked][data-stale] .ld-bubble { display: none; }
 }

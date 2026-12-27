@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { DemoDot } from "@/components/rooms/DemoDot";
+import { StatusSign } from "@/components/rooms/StatusSign";
 import { Avatar, Button, Dialog, Icon, Modal } from "@/components/ui";
 import { matesApi, privacyApi } from "@/lib/rooms/api";
+import { isDemo } from "@/lib/rooms/demo-id";
 import { whatTheyDo } from "@/lib/rooms/lively";
 import { readRequests } from "@/lib/rooms/reads";
 import { SEAT_RING } from "@/lib/rooms/seats";
@@ -35,7 +38,7 @@ export function FaceModal({
   const [asking, setAsking] = useState(false);
   const you = f.id === viewerId;
   // Someone who keeps their name to themselves isn't asked to be friends.
-  const canAsk = !you && !mate && f.room !== null && f.name !== "Someone";
+  const canAsk = !you && !isDemo(f.id) && !mate && f.room !== null && f.name !== "Someone";
   /** The request between the two of you. Undefined until it is read, null when there is none. */
   const [request, setRequest] = useState<Pick<FriendRequest, "id" | "incoming"> | null | undefined>();
   const [asked, setAsked] = useState(false);
@@ -59,9 +62,17 @@ export function FaceModal({
       <Modal open title={you ? "Your desk" : f.name} size="sm" onClose={onClose}>
         <div className="rm-form">
           <div className="rm-person">
-            <Avatar name={f.name} src={f.avatarUrl ?? undefined} size="lg" presence={status ? SEAT_RING[status] : undefined} />
+            <span className="rm-seat">
+              <Avatar name={f.name} src={f.avatarUrl ?? undefined} size="lg" presence={status ? SEAT_RING[status] : undefined} />
+              <StatusSign status={status} />
+            </span>
             <div className="st-min0">
-              {text && <p className="rm-person-status">{text}</p>}
+              {text && (
+                <p className="rm-person-status">
+                  <DemoDot id={f.id} />
+                  {text}
+                </p>
+              )}
               <p className="rm-inv-line">In {room}</p>
               {mate && <p className="rm-inv-line">Your study mate</p>}
             </div>
@@ -95,11 +106,13 @@ export function FaceModal({
                   )}
                 </div>
               )}
-              <div className="rm-person-more">
-                <button type="button" className="rm-quiet-link is-danger" onClick={() => setAsking(true)}>
-                  Block
-                </button>
-              </div>
+              {!isDemo(f.id) && (
+                <div className="rm-person-more">
+                  <button type="button" className="rm-quiet-link is-danger" onClick={() => setAsking(true)}>
+                    Block
+                  </button>
+                </div>
+              )}
             </>
           )}
         </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Icon, Modal, type IconName } from "@/components/ui";
+import { EmptyState, Icon, Modal, type IconName } from "@/components/ui";
 import { daysBetween, relativeDay, type ISODate } from "@/lib/study-loop/dates";
 import type { StoryEntry, StoryKind } from "@/lib/study-loop/day-story";
 import { reach } from "@/lib/study-loop/reach";
@@ -118,7 +118,12 @@ export function ScheduleHistory({
           ))}
         </ol>
       ) : (
-        <p className="st-history-empty">{n > 0 ? "Nothing has changed." : n < 0 ? "Nothing happened on this day." : "Nothing yet. Your focus, breaks and changes to the plan show up here."}</p>
+        <EmptyState
+          compact
+          icon="clock"
+          title={n > 0 ? "No changes yet" : n < 0 ? "Nothing happened on this day" : "Nothing yet today"}
+          body={n > 0 ? "Slots you add, move or remove for this day show up here." : n < 0 ? undefined : "Start a slot or change the plan, and it is noted here."}
+        />
       )}
     </Modal>
   );

@@ -61,7 +61,7 @@ export const GOAL_CUES: Record<number, Cue> = {
   60: { say: "One good hour a day. I like how you think.", action: "nod" },
   120: { say: "Two focused hours! You\u2019ll feel this one.", mood: "cheer" },
   240: { say: "Four hours! Let\u2019s make every one count.", mood: "cheer" },
-  360: { say: "All in! I\u2019ll be in charge of the breaks.", mood: "celebrate" },
+  360: { say: "All in! That\u2019s top 1% effort. I\u2019ll guard the breaks.", mood: "celebrate" },
 };
 
 /** What he makes of the streak being tried out: a day studied, then a day missed. */

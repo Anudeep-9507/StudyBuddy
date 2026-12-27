@@ -97,6 +97,13 @@ export function filterRows(rows: readonly RevisionRow[], f: RevisionFilter): Rev
   );
 }
 
+/** The topic that comes back first after today, for a day with nothing due. */
+export function nextUpcoming(rows: readonly RevisionRow[]): (RevisionRow & { nextDueOn: ISODate }) | null {
+  let next: (RevisionRow & { nextDueOn: ISODate }) | null = null;
+  for (const r of rows) if (r.status === "upcoming" && r.nextDueOn && (!next || r.nextDueOn < next.nextDueOn)) next = { ...r, nextDueOn: r.nextDueOn };
+  return next;
+}
+
 export const dueCount = (rows: readonly RevisionRow[]) => rows.filter((r) => r.status === "due" || r.status === "overdue").length;
 
 /** "Dec 08": the design's short date. */

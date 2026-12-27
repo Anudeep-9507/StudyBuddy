@@ -28,6 +28,8 @@ export interface Settings {
   buddyChat: BuddyChat;
   /** Hops over and reacts to ticks, saves, errors and the like. */
   buddyReact: boolean;
+  /** Buddy's now and then reminders to share, invite and bookmark (lib/share/reminders.ts). */
+  shareReminders: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -41,6 +43,7 @@ export const DEFAULT_SETTINGS: Settings = {
   buddyRoam: true,
   buddyChat: "normal",
   buddyReact: true,
+  shareReminders: true,
 };
 
 /** 200%: twice the normal level. */

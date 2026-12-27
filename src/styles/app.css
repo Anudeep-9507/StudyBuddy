@@ -211,10 +211,13 @@ a.sb-btn { text-decoration: none; }
 .sb-outside > p { flex: 1 1 180px; margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink); }
 .sb-display-name { display: flex; align-items: flex-start; gap: 8px; width: 100%; max-width: 360px; }
 .sb-display-name .sb-field { flex: 1; min-width: 0; }
-.sb-room-intro-name { margin-bottom: 18px; }
-.sb-room-intro { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
-.sb-room-intro li { display: flex; gap: 12px; font-size: 15px; line-height: 22px; color: var(--ink); }
-.sb-room-intro svg { flex: none; margin-top: 2px; color: var(--primary); }
+.sb-room-calm { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; padding: 14px 16px; border-radius: var(--radius-md); background: var(--primary-tint); color: var(--ink); font-size: 14px; line-height: 20px; }
+.sb-room-calm p { margin: 0; }
+.sb-room-calm .sb-room-calm-title { font-size: 16px; line-height: 22px; font-weight: 800; }
+.sb-room-calm-icons { flex: none; display: flex; gap: 8px; color: var(--primary); }
+.sb-room-intro-name { margin-bottom: 8px; }
+.sb-room-intro { margin: 0 0 10px; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
+.sb-room-intro .sb-icon { display: inline-block; vertical-align: -3px; color: var(--streak); }
 .sb-privacy-done { display: flex; margin-top: 20px; }
 button.sb-link { padding: 0; border: 0; background: none; font-family: inherit; font-size: inherit; line-height: inherit; text-align: left; cursor: pointer; }
 .sb-room-intro-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }

@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { RevisionCheck } from "@/components/study-loop/RevisionCheck";
 import { useToaster } from "@/components/study-loop/Toaster";
+import { useEmptyPage } from "@/components/buddy/useEmptyPage";
 import { Button, Dialog, EmptyState, Modal, Select } from "@/components/ui";
 import {
   dayTitle,
@@ -22,6 +23,7 @@ import {
   shortDay,
   type CalendarEntry,
 } from "@/lib/study-loop/calendar";
+import { relativeDay } from "@/lib/study-loop/dates";
 import { reach } from "@/lib/study-loop/reach";
 import { nextAfterToday } from "@/lib/study-loop/revision-table";
 import { completeRevision } from "@/lib/study-loop/server/actions";
@@ -59,6 +61,7 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
     setEntries(data.entries);
   }
 
+  useEmptyPage("calendar", !entries.length);
   const [month, setMonth] = useState(monthOf(today));
   const [selected, setSelected] = useState(today);
   const [subjectFilter, setSubjectFilter] = useState("all");
@@ -90,6 +93,16 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
   const dueToday = entries.filter((e) => !e.done && e.date === today).length;
   const overdue = visible.filter((e) => entryTone(e, today) === "overdue");
   const dayEntries = byDay.get(selected) ?? [];
+
+  /** What an empty day says: how the days around it look, so it is never a dead end. */
+  const subjectName = subjects.find((s) => s.id === subjectFilter)?.name;
+  const comingUp = visible.filter((e) => !e.done && e.date > selected && e.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const emptyDay =
+    selected < today
+      ? `What you ${w.review.verb} stays on the day you did it.`
+      : comingUp
+        ? `${selected === today ? "Your next one is" : "The next one after it is"} ${comingUp.topic}, ${relativeDay(comingUp.date, today)}.`
+        : `Add ${w.topic.many} to bring them back on this day.`;
 
   /** When the topic comes back once this round is revised, or null after its last one. */
   const nextOn = (e: CalendarEntry) => {
@@ -332,15 +345,15 @@ export function CalendarStudio({ data }: { data: CalendarData }) {
                     body={`Add ${w.subject.a} ${w.subject.one} and its ${w.topic.many} in ${w.plan}, then schedule them here.`}
                     action={
                       <Link href="/syllabus" className="st-btn st-btn-tint st-btn-h9">
-                        Open Syllabus
+                        Open {w.plan}
                       </Link>
                     }
                   />
                 ) : (
                   <EmptyState
                     icon="calendar"
-                    title={`Nothing to ${w.review.verb} on ${shortDay(selected)}`}
-                    body={`Add ${w.topic.many} to bring them back on this day.`}
+                    title={`${selected < today ? `Nothing ${w.review.done}` : `Nothing to ${w.review.verb}`}${subjectName ? ` in ${subjectName}` : ""} ${selected === today ? "today" : `on ${shortDay(selected)}`}`}
+                    body={emptyDay}
                     action={addButton}
                   />
                 )

@@ -6,6 +6,69 @@ import { formatClock } from "@/lib/format";
 import { roomClock } from "@/lib/rooms/timer";
 import type { RoomListing } from "@/lib/rooms/types";
 
+/** Rooms in the sidebar's short list. */
+const LISTED = 3;
+
+/** Brings the whole directory at the bottom of the page into view. */
+export function toDirectory() {
+  document.getElementById("explore-rooms")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+
+/** The first few rooms next to the people, for whoever doesn't scroll down to the directory (Anudeep). Wide screens only. */
+export function ExploreCard({ rooms, now, myRoomId, busy, onJoin }: { rooms: RoomListing[]; now: number | null; myRoomId: string | null; busy: boolean; onJoin: (id: string) => void }) {
+  const others = rooms.filter((r) => r.id !== myRoomId);
+  return (
+    <section className="rm-card rm-explore-card" aria-label="Rooms to explore">
+      <div className="rm-row">
+        <h2 className="rm-card-title rm-sm">Explore study rooms</h2>
+        {others.length > 0 && (
+          <button type="button" className="rm-quiet-link" onClick={toDirectory}>
+            {others.length > LISTED ? `See all ${rooms.length}` : "See all"}
+          </button>
+        )}
+      </div>
+      {others.length === 0 ? (
+        <p className="rm-mate-empty">No other rooms are open. Create one and others can join you.</p>
+      ) : (
+        <ul>
+          {others.slice(0, LISTED).map((r) => {
+            const { full, phase } = stateOf(r, now);
+            return (
+              <li key={r.id}>
+                <div className="st-min0">
+                  <div className="rm-explore-name">
+                    <Icon name={r.privacy === "private" ? "lock" : "globe"} size={12} className="rm-muted" />
+                    <p className="rm-mate-name" title={r.name}>
+                      {r.name}
+                    </p>
+                  </div>
+                  <p className="rm-mate-note">
+                    {r.count} of {r.capacity} seats{phase && ` \u00b7 ${phase}`}
+                  </p>
+                </div>
+                {r.hall ? (
+                  <span className="rm-meta">Focus to join</span>
+                ) : (
+                  <button type="button" className="rm-join" disabled={busy || full || r.locked} aria-label={`${r.known ? "Rejoin" : "Join"} ${r.name}`} onClick={() => onJoin(r.id)}>
+                    {r.locked ? "Locked" : full ? "Full" : r.known ? "Rejoin" : "Join"}
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Whether a room is full, and what its shared timer does. */
+function stateOf(room: RoomListing, now: number | null) {
+  const clock = now !== null && room.count > 0 ? roomClock(room.timer, now) : null;
+  const phase = !clock || clock.state === "idle" ? null : clock.state === "paused" ? "Paused" : `${clock.phase === "break" ? "Break" : "Focus"} ${formatClock(clock.left)}`;
+  return { full: room.count >= room.capacity, phase };
+}
+
 /** Every room the student can walk into: public ones, and private ones they know. */
 export function Directory({
   rooms,
@@ -28,9 +91,10 @@ export function Directory({
   onCreate: () => void;
   onCode: () => void;
 }) {
+  const onlyHalls = rooms.length > 0 && rooms.every((r) => r.hall);
   const people = rooms.reduce((n, r) => n + r.count, 0);
   return (
-    <section aria-label="Explore study rooms" className="rm-explore">
+    <section id="explore-rooms" aria-label="Explore study rooms" className="rm-explore">
       <div className="rm-explore-head">
         <div className="rm-explore-title">
           <h2 className="rm-h2">Explore study rooms</h2>
@@ -73,6 +137,11 @@ export function Directory({
           {rooms.map((r) => (
             <RoomCard key={r.id} room={r} now={now} active={r.id === myRoomId} busy={busy} onJoin={() => onJoin(r.id)} />
           ))}
+          {onlyHalls && (
+            <li className="rm-room-none">
+              <EmptyState icon="users" title="No other rooms are open" body="Create one and others can join you from here." />
+            </li>
+          )}
         </ul>
       )}
     </section>
@@ -80,9 +149,7 @@ export function Directory({
 }
 
 function RoomCard({ room, now, active, busy, onJoin }: { room: RoomListing; now: number | null; active: boolean; busy: boolean; onJoin: () => void }) {
-  const clock = now !== null && room.count > 0 ? roomClock(room.timer, now) : null;
-  const full = room.count >= room.capacity;
-  const phase = !clock || clock.state === "idle" ? null : clock.state === "paused" ? "Paused" : `${clock.phase === "break" ? "Break" : "Focus"} ${formatClock(clock.left)}`;
+  const { full, phase } = stateOf(room, now);
   return (
     <li className={cx("rm-room", active && "is-active")}>
       <div className="rm-room-top">

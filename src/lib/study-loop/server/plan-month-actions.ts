@@ -18,7 +18,8 @@ export async function loadPlanMonth(month: string): Promise<ActionResult<{ month
   const [first, last] = [days[0], days[days.length - 1]];
   try {
     const [viewer, supabase] = await Promise.all([getViewer(), createClient()]);
-    const today = localDate(new Date(), viewer.timezone || "UTC");
+    const timeZone = viewer.timezone || "UTC";
+    const today = localDate(new Date(), timeZone);
     const reach = addDays(today, PLAN_REACH);
     // As on Today: the slots that repeat daily are laid onto the days about to be shown.
     if (last >= addDays(today, PLAN_DAYS) && first <= reach) await fillRoutine(supabase, today, last < reach ? last : reach);
@@ -28,7 +29,7 @@ export async function loadPlanMonth(month: string): Promise<ActionResult<{ month
       loadRoutine(supabase).catch(() => null),
     ]);
     if (before.error) throw new Error(before.error.message);
-    const items = Map.groupBy(toPlanItems(rows, routine?.blocks ?? []), (p) => p.planDate!);
+    const items = Map.groupBy(toPlanItems(rows, routine?.blocks ?? [], timeZone), (p) => p.planDate!);
     return {
       ok: true,
       month: { days: [...items].map(([date, day]) => ({ date, agenda: buildAgenda(day) })), before: before.data?.plan_date ?? null },

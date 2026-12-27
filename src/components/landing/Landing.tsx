@@ -39,7 +39,7 @@ export function Landing() {
 
         <section id="syllabus" className="ld-scene ld-split">
           <div className="ld-say">
-            <h2>See all of it. Then finish it.</h2>
+            <h2>Your syllabus, made manageable.</h2>
             <p>Put in your subjects, chapters and topics. Each tick makes the mountain smaller, and you always know what&rsquo;s left.</p>
           </div>
           <SyllabusScene />
@@ -61,12 +61,9 @@ export function Landing() {
           <MemoryScene />
         </section>
 
-        <section id="research" className="ld-scene ld-research">
-          <div className="ld-say">
-            <h2>Built on methods that have been tested.</h2>
-            <p>Three large reviews of other people&rsquo;s research, and what each one changed here. They tested the methods, not StudyBuddy itself.</p>
-          </div>
-          <Research />
+        <section id="more" className="ld-scene ld-more">
+          <h2>Also on your desk</h2>
+          <Features />
         </section>
 
         <Dusk />
@@ -97,9 +94,12 @@ export function Landing() {
           </div>
         </section>
 
-        <section id="more" className="ld-scene ld-more">
-          <h2>Also on your desk</h2>
-          <Features />
+        <section id="research" className="ld-scene ld-research">
+          <div className="ld-say">
+            <h2>Built on methods that have been tested.</h2>
+            <p>Three large reviews of other people&rsquo;s research, and what each one changed here. They tested the methods, not StudyBuddy itself.</p>
+          </div>
+          <Research />
         </section>
 
         <section id="questions" className="ld-scene ld-questions">

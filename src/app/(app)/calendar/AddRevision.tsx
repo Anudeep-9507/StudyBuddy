@@ -123,7 +123,7 @@ export function AddRevision({
           })}
         </div>
       ) : (
-        <p className="stc-topics-none">No topics in this subject yet. Type the first one below.</p>
+        <p className="stc-topics-none">No {w.topic.many} in this {w.subject.one} yet. Type the first one below.</p>
       )}
 
       <input

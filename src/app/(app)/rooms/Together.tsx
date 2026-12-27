@@ -10,7 +10,7 @@ import type { StudyRoom } from "@/lib/rooms/types";
 const CHEER_MS = 6000;
 
 /** What the room has done together today. It counts up with everyone who is focusing, and marks 1, 2, 5, 10... hours. */
-export function Together({ room, viewerId, focusing, now }: { room: StudyRoom; viewerId: string; focusing: ReadonlySet<string>; now: number | null }) {
+export function Together({ room, real, viewerId, focusing, now }: { room: StudyRoom; /** The room without simulated people, when it has some. */ real: StudyRoom | null; viewerId: string; focusing: ReadonlySet<string>; now: number | null }) {
   const total = now === null ? (room.today ?? 0) : togetherSeconds(room, focusing.size, now);
   const mark = milestone(total);
   const passed = useMark(room.id, mark.reached);
@@ -28,7 +28,7 @@ export function Together({ room, viewerId, focusing, now }: { room: StudyRoom; v
           <span className="rm-together-next" role="status">
             {passed !== null ? (
               <>
-                <Icon name="trophy" size={16} /> {hoursLabel(passed)} together. That was all of you.
+                <Icon name="trophy" size={16} /> {hoursLabel(passed)} together.{!real && " That was all of you."}
               </>
             ) : (
               <>
@@ -41,7 +41,7 @@ export function Together({ room, viewerId, focusing, now }: { room: StudyRoom; v
         <div className="rm-together-track" role="progressbar" aria-label={`Progress to ${hoursLabel(mark.next)}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(mark.progress)}>
           <div style={{ width: `${mark.progress}%` }} />
         </div>
-        <p className="rm-together-line">{greeting(room, viewerId, focusing)}</p>
+        <p className="rm-together-line">{!real ? greeting(room, viewerId, focusing) : real.members.length > 1 ? greeting(real, viewerId, focusing) : "The others here are demo people for now."}</p>
       </div>
     </section>
   );

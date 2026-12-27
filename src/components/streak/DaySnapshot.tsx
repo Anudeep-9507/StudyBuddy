@@ -11,6 +11,8 @@ import { Icon } from "@/components/ui/Icon";
 import { playCape, playFinish, playHello, playPaper, playPencil, playShutter, playVoice, type VoiceMood } from "@/lib/buddy-sounds";
 import { cx } from "@/lib/cx";
 import { formatMinutes } from "@/lib/format";
+import { cardOfDay } from "@/lib/share/card";
+import { openShare } from "@/lib/share/store";
 import { addDays, shortTime } from "@/lib/study-loop/dates";
 import { dayLine, dayName, dayStarted, goalMet, photoDate, wentOver, type GoalDay, type GoalDays, type LeftSlot } from "@/lib/study-loop/goal-day";
 import { planDay } from "@/lib/study-loop/plan-request";
@@ -201,6 +203,19 @@ export function DaySnapshot({ days, day, follows, sample, onClose }: {
         <Button data-primary fullWidth className="sk-go sb-next" onClick={isToday ? onClose : go}>
           {isToday ? "Thanks, Buddy" : "Start today"}
         </Button>
+      )}
+      {met && !leftOver.length && (
+        <button
+          type="button"
+          className="sk-later ds-share"
+          onClick={() => {
+            onClose();
+            openShare({ kind: "stats", card: cardOfDay(day) });
+          }}
+        >
+          <Icon name="share" size={16} />
+          Share this day
+        </button>
       )}
       {/* The goal is still open to change: a day keeps it only once it has begun. */}
       {!isToday && !dayStarted(days.today) && (

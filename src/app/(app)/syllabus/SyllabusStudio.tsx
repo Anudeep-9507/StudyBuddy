@@ -7,6 +7,7 @@ import { reach } from "@/lib/study-loop/reach";
 import { playTimerSound } from "@/lib/study-loop/timer-sounds";
 import { useToaster } from "@/components/study-loop/Toaster";
 import { AddSubjectModal } from "@/components/syllabus/AddSubjectModal";
+import { useEmptyPage } from "@/components/buddy/useEmptyPage";
 import { Button, Dialog, EmptyState, Modal } from "@/components/ui";
 import { ClickWord } from "@/components/ui/ClickWord";
 import { useAimWords } from "@/components/shell/useAimWords";
@@ -77,6 +78,7 @@ export function SyllabusStudio({ subjects, today, belowSubjects }: {
 }) {
   const toaster = useToaster();
   const w = useAimWords();
+  useEmptyPage("syllabus", !subjects.length);
   const [activeId, setActiveId] = useState<string | null>(subjects[0]?.id ?? null);
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
@@ -184,6 +186,18 @@ export function SyllabusStudio({ subjects, today, belowSubjects }: {
   };
 
   const q = query.trim().toLowerCase();
+  /** The chapters on show, with the topics that fit the filter and the search. */
+  const matching = (active?.chapters ?? []).map((c) => {
+    const named = !q || c.name.toLowerCase().includes(q);
+    return {
+      chapter: c,
+      named,
+      topics: c.topics.filter((t) => (filter === "all" || t.progress === filter) && (named || t.name.toLowerCase().includes(q))),
+    };
+  });
+  const anyTopic = matching.some((c) => c.topics.length > 0);
+  // A filter keeps the other chapters in place, a search leaves them out. With nothing to show at all, one message says so.
+  const shown = matching.filter((c) => c.topics.length > 0 || (filter === "all" ? c.named && !c.chapter.topics.length : !q && anyTopic));
 
   return (
     <div className={cx("sy", editing && "is-editing")}>
@@ -259,6 +273,7 @@ export function SyllabusStudio({ subjects, today, belowSubjects }: {
                 })}
               </div>
             )}
+            {view.length === 0 && <p className="sy-meta">Each {w.subject.one} lines up here with its progress.</p>}
           </aside>
           {belowSubjects}
         </div>
@@ -301,41 +316,31 @@ export function SyllabusStudio({ subjects, today, belowSubjects }: {
                   }
                 />
               ) : (
-                q &&
-                !active.chapters.some((c) => c.name.toLowerCase().includes(q) || c.topics.some((t) => t.name.toLowerCase().includes(q))) && (
-                  <EmptyState
-                    icon="search"
-                    title={`No ${w.topic.many} match your search`}
-                    body={`Nothing in ${active.name} matches \u201c${query.trim()}\u201d.`}
-                    action={
-                      <Button size="sm" variant="soft" onClick={() => setQuery("")}>
-                        Clear search
-                      </Button>
-                    }
+                !shown.length && (
+                  <NothingShown
+                    subject={active}
+                    filter={filter}
+                    query={query.trim()}
+                    onClear={() => {
+                      setQuery("");
+                      setFilter("all");
+                    }}
                   />
                 )
               )}
               <div className="sy-chapters">
-                {active.chapters.map((c) => {
-                  const topics = c.topics.filter((t) => {
-                    const matchesFilter = filter === "all" || t.progress === filter;
-                    const matchesSearch = !q || t.name.toLowerCase().includes(q) || c.name.toLowerCase().includes(q);
-                    return matchesFilter && matchesSearch;
-                  });
-                  if (q && topics.length === 0) return null;
-                  return (
-                    <ChapterCard
-                      key={c.id}
-                      chapter={c}
-                      topics={topics}
-                      expanded={isExpanded(c)}
-                      onToggle={() => toggleChapter(c.id)}
-                      onCycle={cycle}
-                      onRename={(kind, id, name) => setRenaming({ kind, id, name })}
-                      onDelete={(kind, id, name) => setDeleting({ kind, id, name })}
-                    />
-                  );
-                })}
+                {shown.map(({ chapter: c, topics }) => (
+                  <ChapterCard
+                    key={c.id}
+                    chapter={c}
+                    topics={topics}
+                    expanded={isExpanded(c)}
+                    onToggle={() => toggleChapter(c.id)}
+                    onCycle={cycle}
+                    onRename={(kind, id, name) => setRenaming({ kind, id, name })}
+                    onDelete={(kind, id, name) => setDeleting({ kind, id, name })}
+                  />
+                ))}
               </div>
             </>
           )}
@@ -366,6 +371,34 @@ export function SyllabusStudio({ subjects, today, belowSubjects }: {
         onConfirm={() => void confirmDelete()}
       />
     </div>
+  );
+}
+
+/** In place of the chapters when the filter or the search leaves nothing: what that means, and the way back. */
+function NothingShown({ subject, filter, query, onClear }: { subject: SyllabusSubject; filter: Filter; query: string; onClear: () => void }) {
+  const w = useAimWords();
+  const label = filters(w).find((f) => f.id === filter)?.label;
+  const hasTopics = subject.chapters.some((c) => c.topics.length > 0);
+  const [title, body]: [string, ReactNode] = query
+    ? [`No ${w.topic.many} match your search`, `Nothing in ${subject.name} matches \u201c${query}\u201d${filter === "all" ? "" : ` under ${label}`}.`]
+    : !hasTopics
+      ? [`No ${w.topic.many} yet`, `Open ${w.chapter.a} ${w.chapter.one} and add its first ${w.topic.one}.`]
+      : filter === "todo"
+        ? ["Nothing left to start", `Every ${w.topic.one} in ${subject.name} is started or ${w.done.toLowerCase()}.`]
+        : filter === "in-progress"
+          ? ["Nothing in progress", <><ClickWord /> {w.topic.a} {w.topic.one}&rsquo;s circle once when you start it, and it shows up here.</>]
+          : [`Nothing ${w.done.toLowerCase()} yet`, <><ClickWord /> {w.topic.a} {w.topic.one}&rsquo;s circle again when you finish it, and it shows up here.</>];
+  return (
+    <EmptyState
+      icon={query ? "search" : filter === "todo" && hasTopics ? "check" : "book"}
+      title={title}
+      body={body}
+      action={
+        <Button size="sm" variant="soft" onClick={onClear}>
+          {query && filter === "all" ? "Clear search" : query ? "Clear search and filter" : `Show all ${w.chapter.many}`}
+        </Button>
+      }
+    />
   );
 }
 

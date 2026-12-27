@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cleanUsername, usernameProblem } from "./api";
+import { lobbyQuiet } from "./lobby";
 import { canRunTimer, choiceOf, ownPhase, readChoice, seatStatus } from "./seats";
 import { newerTimer, roomClock, type RoomTimer } from "./timer";
 import { inviteCodeFrom, roomProblem, type RoomMember } from "./types";
@@ -102,5 +103,15 @@ describe("usernames", () => {
     expect(cleanUsername(" @Maya4821 ")).toBe("maya4821");
     expect(usernameProblem(cleanUsername("@maya4821"))).toBeNull();
     expect(usernameProblem("a b")).toMatch(/3 to 24/);
+  });
+});
+
+describe("reading the room list again", () => {
+  it("is quick for a few people and spread out for many", () => {
+    expect(lobbyQuiet(0)).toBe(2000);
+    expect(lobbyQuiet(20)).toBe(2000);
+    expect(lobbyQuiet(100, 0)).toBe(6960);
+    expect(lobbyQuiet(100, 1)).toBe(11600);
+    expect(lobbyQuiet(5000, 1)).toBe(20000);
   });
 });

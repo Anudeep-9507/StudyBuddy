@@ -5,7 +5,7 @@ import { changeTimer, pomodoroPlan, type TimerChange } from "./timer";
 
 const at = (time: string) => Date.parse(`2026-12-22T${time}:00Z`);
 const slot = (id: string, startTime: string, date = "2026-12-22") => ({ id, title: `Slot ${id}`, date, startTime, durationMinutes: 50 });
-const base: NoticeData = { timeZone: "UTC", serverNow: 0, slots: [], revisions: [], session: null, freeze: null, granted: null, friendRequests: [] };
+const base: NoticeData = { timeZone: "UTC", serverNow: 0, slots: [], revisions: [], session: null, freeze: null, granted: null, friendRequests: [], viewerId: "me", roomInvites: [] };
 const session = (over: Partial<OpenSession["timer"]> = {}): OpenSession => ({
   id: "s1",
   timer: {
@@ -147,6 +147,13 @@ describe("timer cues", () => {
     expect(isOnBreak(session(), at("09:10"))).toBe(false);
     expect(isOnBreak(session(), at("09:27"))).toBe(true);
     expect(isOnBreak(session({ pausedAt: at("09:10"), breakMinutes: 5 }), at("09:40"))).toBe(true);
+  });
+
+  it("lists a friend's invite, and keeps quiet about it during focus", () => {
+    const invited = { ...base, roomInvites: [{ id: "i1", from: "Maya", room: "Club", code: "abc" }] };
+    expect(buildNotices(invited, at("09:00"), 5)[0]).toMatchObject({ id: "invite:i1", title: "Maya invites you to Club", href: "/rooms?invite=abc&from=i1", push: true });
+    expect(buildNotices({ ...invited, session: session() }, at("09:10"), 5)[0]).toMatchObject({ id: "invite:i1", push: false });
+    expect(buildNotices({ ...invited, session: session() }, at("09:27"), 5).find((n) => n.id === "invite:i1")?.push).toBe(true);
   });
 
   it("lists a friend request until it is answered", () => {

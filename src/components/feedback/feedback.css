@@ -1,0 +1,44 @@
+/* The Feedback tab on the right edge, and its side panel. Over the page and Buddy, under every sheet and pop-up. */
+.fb-tab { position: fixed; right: 0; top: 50%; z-index: 31; display: grid; place-items: center; width: 34px; height: 104px; padding: 0; border: 0; border-radius: var(--radius-md) 0 0 var(--radius-md); background: var(--st-slab); color: var(--st-slab-ink); box-shadow: var(--shadow-card); font-family: inherit; font-size: 14px; line-height: 20px; font-weight: 700; cursor: pointer; transform: translateY(-50%); transition: width 150ms ease-out, background-color 150ms; }
+.fb-tab > span { writing-mode: vertical-rl; transform: rotate(180deg); }
+.fb-tab:hover { width: 40px; background: var(--primary-deep); color: var(--on-primary); }
+.fb-tab:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* The panel is a Modal that stands against the right edge at full height. */
+@media (min-width: 768px) {
+  .sb-modal-scrim:has(> .fb-panel) { place-items: stretch end; padding: 0; overflow: hidden; }
+  .sb-modal.fb-panel { max-width: 400px; max-height: none; border-radius: var(--radius-lg) 0 0 var(--radius-lg); animation: fb-in 220ms cubic-bezier(.2, .9, .3, 1); }
+}
+@keyframes fb-in { from { transform: translateX(100%); } }
+
+.fb-form { display: flex; flex-direction: column; gap: 20px; }
+.fb-kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.fb-kind { position: relative; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; min-height: 84px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-100); color: var(--ink); font-size: 14px; line-height: 20px; font-weight: 700; cursor: pointer; transition: background-color 150ms, border-color 150ms, color 150ms; }
+.fb-kind .sb-icon { color: var(--primary); }
+.fb-kind:hover { background: var(--surface-200); }
+.fb-kind:has(:checked) { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); background: var(--primary-tint); color: var(--primary); }
+.fb-kind:has(:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+.fb-more { display: flex; flex-direction: column; gap: 16px; animation: sb-modal-fade 160ms ease-out; }
+.fb-optional { margin-left: 4px; font-weight: 600; color: var(--ink-muted); }
+.fb-comment { height: auto; min-height: 104px; padding: 10px 12px; line-height: 22px; resize: vertical; }
+.fb-share { display: flex; align-items: center; gap: 10px; font-size: 14px; line-height: 20px; color: var(--ink-muted); cursor: pointer; }
+.fb-share strong { font-weight: 700; color: var(--ink); }
+.fb-private { display: flex; align-items: center; gap: 10px; margin: 0; padding: 12px; border-radius: var(--radius-md); background: var(--surface-200); font-size: 13px; line-height: 18px; font-weight: 700; color: var(--ink); }
+.fb-private .sb-icon { flex: none; color: var(--success); }
+
+.fb-thanks { display: flex; flex-direction: column; gap: 24px; }
+.fb-buddy { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 24px 0 8px; }
+.fb-says { margin: 0; padding: 10px 14px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-100); box-shadow: var(--shadow-raised); font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink); }
+
+/* Phones: slim enough to stay in the page's own margin and the cards' padding. */
+@media (max-width: 767px) {
+  .fb-tab { width: 24px; height: 84px; border-radius: 10px 0 0 10px; font-size: 12px; line-height: 16px; }
+  .fb-tab:hover { width: 24px; }
+  .fb-form { gap: 16px; }
+  .fb-kind { min-height: 74px; padding: 12px; gap: 8px; }
+  .fb-comment { min-height: 92px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fb-tab { transition: none; }
+  .sb-modal.fb-panel, .fb-more { animation: none; }
+}

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Avatar, Button, Icon, Modal } from "@/components/ui";
 import { formatClock } from "@/lib/format";
+import { roomsApi } from "@/lib/rooms/api";
 import { peopleNames } from "@/lib/rooms/lively";
 import { readInvite } from "@/lib/rooms/reads";
 import { roomClock } from "@/lib/rooms/timer";
@@ -25,7 +26,7 @@ export function InviteModal({
   busy,
   onAccept,
   onCode,
-  onClose,
+  onClose: close,
 }: {
   opened: OpenedInvite;
   viewer: { name: string; avatarUrl?: string };
@@ -39,6 +40,12 @@ export function InviteModal({
   onClose: () => void;
 }) {
   const { code } = opened;
+  /** Takes it out of the bell, too. Best effort: it goes by itself after a while. */
+  const answered = () => void roomsApi.answerInvite(code).catch(() => {});
+  const onClose = () => {
+    answered();
+    close();
+  };
   const [room, setRoom] = useState(opened.room);
 
   // People come and go while the invite is open; the lobby says when.

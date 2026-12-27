@@ -53,8 +53,8 @@ export const STOPS: readonly TourStop[] = [
     href: "/today",
     target: [".sb-streak-pill"],
     icon: "flame",
-    title: "30 minutes lights the flame",
-    text: "Study 30 minutes a day. Press start, and you\u2019re in a room.",
+    title: "30 minutes a day earns your streak",
+    text: "That\u2019s the minimum. Press start, and you\u2019re in a room.",
     mood: "cheer",
   },
   {

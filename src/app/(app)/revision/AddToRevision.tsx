@@ -148,7 +148,7 @@ export function AddToRevision({
 
       <div className="rv-pick-list">
         {chapters.length === 0 && (
-          <p className="rv-pick-empty">This subject has no chapters yet. Add one in Syllabus, or type a new topic below.</p>
+          <p className="rv-pick-empty">This {w.subject.one} has no {w.chapter.many} yet. Add one in {w.plan}, or type a new {w.topic.one} below.</p>
         )}
         {chapters.map((c) => (
           <ChapterPick
@@ -250,9 +250,10 @@ function ChapterPick({
       {expanded && (
         <div className="rv-chapter-body" id={bodyId}>
           {all.length === 0 ? (
-            <p className="rv-pick-empty">No topics yet. Add them in Syllabus.</p>
+            <p className="rv-pick-empty">No {w.topic.many} yet. Add them in {w.plan}, or type a new one below.</p>
           ) : (
             <>
+              {open.length === 0 && <p className="rv-pick-empty">Everything here is in {w.review.page.toLowerCase()} already.</p>}
               {open.length > 1 && (
                 <label className="rv-pick-row rv-pick-all">
                   <input

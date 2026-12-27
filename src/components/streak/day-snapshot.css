@@ -67,3 +67,6 @@
 @media (prefers-reduced-motion: reduce) {
   .ds-flash { display: none; }
 }
+
+/* A day worth showing: quiet, under what comes next */
+.ds-share { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }

@@ -7,6 +7,8 @@ import { emitBuddy } from "@/components/buddy/buddyBus";
 import { EmptyState, Icon, type IconName } from "@/components/ui";
 import { cap } from "@/lib/aim-words";
 import { cx } from "@/lib/cx";
+import { cardOfAnalysis } from "@/lib/share/card";
+import { openShare } from "@/lib/share/store";
 import {
   analysisHref,
   bestPart,
@@ -69,7 +71,15 @@ export function AnalysisStudio({ data }: { data: Analysis }) {
               <p className="an-total">{formatMinutes(data.totalMinutes)}</p>
               {!empty && <Facts data={data} />}
             </div>
-            <GoalChip data={data} />
+            <div className="an-focus-side">
+              {!empty && (
+                <button type="button" className="st-btn st-btn-h8 st-btn-tint" onClick={() => openShare({ kind: "stats", card: cardOfAnalysis(data) })}>
+                  <Icon name="share" size={16} />
+                  Share
+                </button>
+              )}
+              <GoalChip data={data} />
+            </div>
           </div>
           {empty ? (
             <EmptyState
@@ -81,7 +91,11 @@ export function AnalysisStudio({ data }: { data: Analysis }) {
                   <Link href="/today" className="st-btn st-btn-h9 st-btn-tint">
                     Go to Today
                   </Link>
-                ) : undefined
+                ) : (
+                  <Link href={analysisHref(data.view, data.today, data.today)} scroll={false} className="st-btn st-btn-h9 st-btn-tint">
+                    {data.view === "day" ? "Back to today" : `Back to this ${data.view}`}
+                  </Link>
+                )
               }
             />
           ) : (

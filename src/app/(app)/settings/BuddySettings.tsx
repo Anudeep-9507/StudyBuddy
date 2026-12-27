@@ -33,7 +33,8 @@ export function BuddySettings() {
     settings.buddySize === DEFAULT_SETTINGS.buddySize &&
     settings.buddyRoam === DEFAULT_SETTINGS.buddyRoam &&
     settings.buddyChat === DEFAULT_SETTINGS.buddyChat &&
-    settings.buddyReact === DEFAULT_SETTINGS.buddyReact;
+    settings.buddyReact === DEFAULT_SETTINGS.buddyReact &&
+    settings.shareReminders === DEFAULT_SETTINGS.shareReminders;
 
   return (
     <Card
@@ -53,6 +54,7 @@ export function BuddySettings() {
                 buddyRoam: DEFAULT_SETTINGS.buddyRoam,
                 buddyChat: DEFAULT_SETTINGS.buddyChat,
                 buddyReact: DEFAULT_SETTINGS.buddyReact,
+                shareReminders: DEFAULT_SETTINGS.shareReminders,
               });
             }}
           >
@@ -135,6 +137,17 @@ export function BuddySettings() {
               On
             </Button>
             <Button variant="ghost" size="sm" disabled={off} selected={!settings.buddyReact} onClick={() => update({ buddyReact: false })}>
+              Off
+            </Button>
+          </div>
+        </SettingRow>
+
+        <SettingRow label="Sharing reminders" hint="Now and then he suggests sharing your week, inviting a friend or bookmarking StudyBuddy." id="buddy-sharing">
+          <div className="sb-option-row">
+            <Button variant="ghost" size="sm" selected={settings.shareReminders} onClick={() => update({ shareReminders: true })}>
+              On
+            </Button>
+            <Button variant="ghost" size="sm" selected={!settings.shareReminders} onClick={() => update({ shareReminders: false })}>
               Off
             </Button>
           </div>

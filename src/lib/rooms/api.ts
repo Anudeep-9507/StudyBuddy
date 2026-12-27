@@ -57,6 +57,10 @@ export const roomsApi = {
   askPair: (person: string) => call<void>(createClient().rpc("ask_pair", { p_target: person })),
   answerPair: (id: string, accept: boolean) => call<void>(createClient().rpc("answer_pair", { p_id: id, p_accept: accept })),
   endPair: () => call<void>(createClient().rpc("end_pair")),
+  /** Puts an invite to the room they are in into a friend's bell. */
+  inviteFriend: (person: string) => call<void>(createClient().rpc("invite_friend", { p_friend: person })),
+  /** Takes friends' invites to this room out of the bell. */
+  answerInvite: (code: string) => call<void>(createClient().rpc("answer_room_invite", { p_invite_code: code })),
   startSprint: (minutes: number) => call<string>(createClient().rpc("start_sprint", { p_minutes: minutes })),
   joinSprint: (id: string) => call<string>(createClient().rpc("join_sprint", { p_id: id })),
   finishSprint: (id: string) => call<void>(createClient().rpc("finish_sprint", { p_id: id })),

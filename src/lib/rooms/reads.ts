@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { readPrivacyRow, type RoomPrivacySettings } from "./privacy";
 import { readChoice, type SeatChoice } from "./seats";
-import type { FriendRequest, RoomInvite, RoomPerson, RoomListing, StudyMate, StudyRoom } from "./types";
+import type { FriendInvite, FriendRequest, RoomInvite, RoomPerson, RoomListing, StudyMate, StudyRoom } from "./types";
 
 type Client = SupabaseClient<Database>;
 
@@ -35,6 +35,12 @@ export async function readInvite(supabase: Client, code: string): Promise<RoomIn
   return data<RoomInvite | null>(await supabase.rpc("study_room_invite", { p_invite_code: code }));
 }
 
+/** Rooms friends invite the student to now. None when they can't be read: the bell still has the rest. */
+export async function readFriendInvites(supabase: Client): Promise<FriendInvite[]> {
+  const { data: rows, error } = await supabase.rpc("my_room_invites");
+  return error ? [] : (rows as unknown as FriendInvite[]);
+}
+
 export interface Directory {
   rooms: RoomListing[];
   now: number;
@@ -43,6 +49,12 @@ export interface Directory {
 export async function readDirectory(supabase: Client): Promise<Directory> {
   const row = data<{ rooms: RoomListing[]; now: string }>(await supabase.rpc("list_study_rooms"));
   return { rooms: row.rooms, now: Date.parse(row.now) };
+}
+
+/** Whether an admin has the simulated people on (demo.ts). Not when it can't be read, as before the demo_people migration. */
+export async function readDemo(supabase: Client): Promise<boolean> {
+  const { data: row } = await supabase.from("demo_people").select("shown").maybeSingle();
+  return row?.shown === true;
 }
 
 export async function readMates(supabase: Client): Promise<StudyMate[]> {

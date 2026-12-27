@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { nextBadge, readBadge } from "./badges";
-import { ago, commonRoom, focusProgress, formatTotal, greeting, milestone, minutesIn, news, peopleNames, roundCompany, seatOrder, sprintNames, sprintNow, sprintResult, togetherSeconds, whatTheyDo, whatToSay } from "./lively";
+import { ago, atDesk, cheersFor, commonRoom, focusProgress, formatTotal, greeting, milestone, minutesIn, news, peopleNames, roundCompany, seatOrder, sprintNames, sprintNow, sprintResult, togetherSeconds, whatTheyDo, whatToSay } from "./lively";
 import { allows, cleanDisplayName, displayNameProblem, PRIVACY_DEFAULTS, seenBy } from "./privacy";
 import type { RoomEvent, RoomFace, RoomListing, RoomMember, RoomSprint, StudyRoom } from "./types";
 
@@ -65,6 +65,12 @@ describe("people", () => {
   it("tells how long ago something was in hours once it is that long", () => {
     expect([0, 4, 59, 125].map((m) => ago(NOW - m * 60_000, NOW))).toEqual(["now", "4 min", "59 min", "2h 05m"]);
   });
+  it("shows what someone just did at their own desk, and a cheer at the desk it is for", () => {
+    expect(atDesk(event(1, "focus", "asha", null, 0, 25))).toMatchObject({ at: "asha", text: "Started 25 min" });
+    expect(atDesk(event(2, "break", "asha"))).toMatchObject({ at: "asha", text: "Taking a break" });
+    expect(atDesk(event(3, "clap", "asha", "ravi"))).toMatchObject({ at: "ravi", text: "Nice work, Asha" });
+    expect(atDesk(event(4, "joined", "asha"))).toBeNull();
+  });
   it("seats you first, then your pair, then study mates", () => {
     const r = room({ members: [person("asha"), person("kai", { friend: "friends" }), person("ravi"), person("me")], pair: { id: "p", with: "ravi", seconds: 0 } });
     expect(seatOrder(r, "me").map((m) => m.id)).toEqual(["me", "ravi", "kai", "asha"]);
@@ -99,6 +105,14 @@ describe("the room's news", () => {
     expect(news(room({ events: [event(1, "done", "asha", null, -20, 25)] }), "me", NOW)[0].reply).toBeNull();
     expect(news(room({ events: [done], members: [person("me")] }), "me", NOW)[0].reply).toBeNull();
     expect(news(room({ events: [done], members: [person("me"), person("asha", { canCheer: false })] }), "me", NOW)[0].reply).toBeNull();
+  });
+
+  it("counts the cheers each person got, by kind", () => {
+    const cheer = (kind: RoomEvent["kind"], to: string | null) => event(1, kind, "ravi", to);
+    const got = cheersFor([cheer("clap", "me"), cheer("clap", "me"), cheer("fire", "me"), cheer("wave", "asha"), cheer("wave", null), cheer("nudge", "me")]);
+    expect(got.get("me")).toEqual({ clap: 2, fire: 1 });
+    expect(got.get("asha")).toEqual({ wave: 1 });
+    expect(cheersFor(undefined).size).toBe(0);
   });
   it("speaks to you", () => {
     const said = (e: RoomEvent) => news(room({ events: [e] }), "me", NOW)[0].text;
@@ -185,7 +199,7 @@ describe("the common room", () => {
     const until = "2026-12-25T11:00:00Z";
     expect(whatTheyDo(face({ phase: "focus", since: "2026-12-25T10:06:00Z", until }), now).text).toBe("Focusing \u00b7 24 min");
     expect(whatTheyDo(face({ phase: "break", until }), now).text).toBe("On break");
-    expect(whatTheyDo(face(null), now).text).toBe("Not focusing");
+    expect(whatTheyDo(face(null), now).text).toBe("Not started yet");
     expect(whatTheyDo(face(undefined), now).text).toBeNull();
   });
 });

@@ -138,6 +138,8 @@ export interface RoomListing {
   faces: RoomFace[];
   /** Who is in another room but belongs to this common room, in the same way. Missing before the common_room_default migration, null for other rooms. */
   moved?: { count: number; focusing: number; /** You are one of them. */ you: boolean; faces: RoomFace[] } | null;
+  /** Simulated people, added on this page (demo.ts), who are part of the counts here. */
+  demo?: RoomFace[];
 }
 
 /** The room behind an invite, before the student has a seat in it. */
@@ -154,6 +156,17 @@ export interface OpenedInvite {
   code: string;
   room: RoomInvite | null | undefined;
 }
+
+/** A friend's invite to the room they are in. */
+export interface FriendInvite {
+  id: string;
+  from: string;
+  room: string;
+  code: string;
+}
+
+/** Where it opens. Its id makes a second invite to the same room a new address, which the router would otherwise show from memory. */
+export const inviteHref = (i: FriendInvite): string => `/rooms?invite=${i.code}&from=${i.id}`;
 
 export interface StudyMate {
   id: string;

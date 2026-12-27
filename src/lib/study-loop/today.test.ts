@@ -1,5 +1,47 @@
 import { describe, expect, it } from "vitest";
-import { afterBreak, breakPlace, buildAgenda, buildDaySummary, makeRoom, nextFreeStart, overlapping, passedBreaks, reorderSlots, stepWindow, type PlanItem } from "./today";
+import { actualStart, afterBreak, breakPlace, buildAgenda, buildDaySummary, makeRoom, nextFreeStart, overlapping, passedBreaks, reorderSlots, shownTime, startsNow, stepWindow, type PlanItem } from "./today";
+
+describe("the time a slot was started", () => {
+  const run = (start: string, minutes: number | null, focus = (minutes ?? 0) * 60) => ({
+    started_at: `2026-12-27T${start}:00Z`,
+    ended_at: minutes === null ? null : new Date(Date.parse(`2026-12-27T${start}:00Z`) + minutes * 60_000).toISOString(),
+    focus_seconds: focus,
+  });
+  const of = (runs: ReturnType<typeof run>[], slot: Pick<PlanItem, "kind" | "status"> = { kind: "session", status: "planned" }) => actualStart(slot, runs, "2026-12-27", "Asia/Kolkata");
+
+  it("is the first real run, in the student's zone", () => {
+    expect(of([])).toBeNull();
+    expect(of([run("05:02", null)])).toBe("10:32");
+    expect(of([run("09:00", 50), run("05:02", 20)])).toBe("10:32");
+  });
+  it("leaves out a run stopped within a minute", () => {
+    expect(of([run("05:02", 0.5)])).toBeNull();
+    expect(of([run("05:02", 0.5), run("06:00", null)])).toBe("11:30");
+  });
+  it("goes by the length of a break, which has no focus", () => {
+    expect(of([run("05:02", 5, 0)], { kind: "break", status: "done" })).toBe("10:32");
+    expect(of([run("05:02", 0.5, 0)], { kind: "break", status: "planned" })).toBeNull();
+  });
+  it("always has one for a finished slot that was run, and none from another day", () => {
+    expect(of([run("05:02", 0.98)], { kind: "session", status: "done" })).toBe("10:32");
+    expect(of([run("19:00", 50)])).toBeNull();
+  });
+  it("is shown instead of the planned time, and leaves the order alone", () => {
+    const [a, b] = buildAgenda([
+      { id: "b", kind: "session", title: "B", startTime: "10:00", status: "planned" },
+      { id: "a", kind: "session", title: "A", startTime: "09:00", startedAt: "10:32", status: "done" },
+    ]);
+    expect([a.id, shownTime(a), a.time]).toEqual(["a", "10:32 AM", "9:00 AM"]);
+    expect(shownTime(b)).toBe("10:00 AM");
+  });
+});
+
+describe("a slot for right now", () => {
+  it("starts within five minutes, either way", () => {
+    const nine = 9 * 60;
+    expect(["08:54", "08:55", "09:00", "09:05", "09:06"].map((t) => startsNow(t, nine))).toEqual([false, true, true, true, false]);
+  });
+});
 
 describe("day summary", () => {
   it("sums today's sessions", () => {

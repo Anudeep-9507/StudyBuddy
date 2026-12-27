@@ -1,0 +1,60 @@
+/* What someone is doing, at a glance: a small moving picture at their avatar, and the light on their tile.
+   Focusing is warm and pulses, a break is red and still, everything else has no light. Only transform and opacity move. */
+
+:root, [data-theme="light"] { --sg-rest: #cf4650; }
+[data-theme="dark"] { --sg-rest: #f58a92; }
+
+/* ---------- The light ---------- */
+.sg-wash::before { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 900ms; pointer-events: none; }
+.sg-wash.sg-focus::before { background: radial-gradient(ellipse 85% 95% at 50% 0, color-mix(in srgb, var(--streak) 30%, transparent), transparent 72%); opacity: 1; animation: sg-lamp 5s ease-in-out infinite; }
+.sg-wash.sg-break::before { background: linear-gradient(to top, color-mix(in srgb, var(--sg-rest) 20%, transparent), transparent 85%); opacity: 1; }
+.sg-wash:is(.sg-away, .sg-offline)::before { background: color-mix(in srgb, var(--ink-muted) 10%, transparent); opacity: 1; }
+.sg-wash:is(.sg-away, .sg-offline) .sb-avatar { opacity: .6; filter: grayscale(1); }
+
+:is(.sg-wash, .rm-seat) .sb-presence-break { outline-color: var(--sg-rest); }
+
+/* ---------- Signs of life around whoever focuses ---------- */
+.sg-alive { position: absolute; inset: 0; pointer-events: none; }
+.sg-pulse { position: absolute; inset: -4px; border: 2px solid var(--streak); border-radius: var(--radius-pill); opacity: 0; animation: sg-pulse 3.6s cubic-bezier(.2, .6, .4, 1) infinite; }
+.sg-pulse + .sg-pulse { animation-delay: 1.8s; }
+.sg-spark { position: absolute; bottom: 20%; left: -34%; width: 4px; height: 4px; border-radius: var(--radius-pill); background: var(--streak); opacity: 0; animation: sg-spark 4.8s ease-out infinite; }
+.sg-spark ~ .sg-spark { left: 126%; width: 3px; height: 3px; animation-delay: 1.7s; }
+.sg-spark ~ .sg-spark ~ .sg-spark { left: -14%; animation-delay: 3.1s; }
+/* Desks don't move in step. */
+li:nth-child(3n + 2) :is(.sg-alive > i, .sg svg, .sg svg *) { animation-delay: -1.3s; }
+li:nth-child(3n + 2) :is(.sg-pulse + .sg-pulse, .sg-spark ~ .sg-spark, .sg-steam.is-late) { animation-delay: -3.1s; }
+li:nth-child(3n) :is(.sg-alive > i, .sg svg, .sg svg *) { animation-delay: -.6s; }
+li:nth-child(3n) :is(.sg-pulse + .sg-pulse, .sg-spark ~ .sg-spark, .sg-steam.is-late) { animation-delay: -2.4s; }
+
+/* ---------- The sign ---------- */
+.sg-seat { position: relative; display: grid; }
+.sg { position: absolute; right: -14px; bottom: -8px; display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--surface-100); border-radius: var(--radius-pill); background: var(--surface-200); color: var(--ink-muted); animation: sg-in 420ms cubic-bezier(.2, .9, .3, 1.3); }
+.sg svg { width: 16px; height: 16px; overflow: visible; }
+.rm-seat .sg { right: -20px; bottom: -10px; width: 32px; height: 32px; }
+.rm-seat .sg svg { width: 22px; height: 22px; }
+.sg-fill { fill: currentColor; }
+.sg.sg-here { background: color-mix(in srgb, var(--ink-muted) 22%, var(--surface-100)); color: var(--ink); }
+.sg.sg-focus { background: var(--streak); color: #2b1a02; }
+.sg.sg-break { background: var(--sg-rest); color: var(--surface-100); }
+.sg.sg-paused { background: var(--ink-muted); color: var(--surface-100); }
+
+.sg-page { fill: currentColor; stroke: none; opacity: .55; transform-box: view-box; transform-origin: 12px 12px; animation: sg-turn 3.2s ease-in-out infinite; }
+.sg-steam { animation: sg-steam 2.4s ease-in-out infinite; }
+.sg-steam.is-late { animation-delay: -1.2s; }
+.sg-zed { transform-box: fill-box; transform-origin: center; animation: sg-zed 3.6s ease-in-out infinite; }
+.sg-paused svg { animation: sg-blink 2s ease-in-out infinite; }
+
+@keyframes sg-in { from { opacity: 0; transform: scale(.4); } }
+@keyframes sg-pulse { 0% { opacity: .55; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.7); } }
+@keyframes sg-spark { 0% { opacity: 0; transform: translateY(0); } 25% { opacity: .9; } 100% { opacity: 0; transform: translateY(-46px); } }
+@keyframes sg-lamp { 50% { opacity: .62; } }
+@keyframes sg-turn { 0%, 30% { transform: scaleX(1); opacity: .55; } 62% { transform: scaleX(-1); opacity: .55; } 80%, 100% { transform: scaleX(-1); opacity: 0; } }
+@keyframes sg-steam { 0% { opacity: 0; transform: translateY(2px); } 45% { opacity: 1; } 100% { opacity: 0; transform: translateY(-2.5px); } }
+@keyframes sg-zed { 0% { opacity: 0; transform: translate(-2px, 2px) scale(.6); } 45% { opacity: 1; } 100% { opacity: 0; transform: translate(2px, -3px) scale(1.1); } }
+@keyframes sg-blink { 50% { opacity: .4; } }
+@media (prefers-reduced-motion: reduce) {
+  .sg, .sg *, .sg-alive > i, .sg-wash.sg-focus::before { animation: none; }
+  .sg-wash::before { transition: none; }
+  .sg-page { opacity: 0; }
+}
+.rm-person .rm-seat { margin-right: 14px; }

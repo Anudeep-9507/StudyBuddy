@@ -55,6 +55,18 @@ export const CUES: Record<BuddyStimulus, CueReaction> = {
     then: { mood: "happy", acts: ["dance", "nod"], ms: 0, talk: 0, lines: [] },
   },
   "report-empty": { mood: "curious", ms: 2000, talk: 0.6, lines: ["A clean page. I like the smell.", "Pencil\u2019s ready when you are."] },
+  // A page with nothing on it yet (useEmptyPage): he waves, and leaves the asking to the page.
+  "empty-page": { mood: "happy", acts: ["wave", "look"], ms: 0, talk: 0.7, lines: ["A fresh page! I\u2019ll hold it open.", "Blank pages are my favourite.", "Start anywhere. I\u2019ll keep your place.", "Room for a first line, right here."] },
+  // They passed something on, bookmarked the site, or said "Not now" to one of his reminders (components/share).
+  shared: {
+    mood: "love",
+    ms: 2600,
+    talk: 1,
+    lines: ["Off it goes! Thank you.", "Thanks for passing the page on.", "Two readers are better than one."],
+    then: { mood: "happy", acts: ["dance", "flap"], ms: 0, talk: 0, lines: [] },
+  },
+  kept: { mood: "happy", acts: ["spin", "flap"], ms: 0, talk: 1, lines: ["See you on the next page!", "Now I\u2019m easy to find."] },
+  "reminder-no": { mood: "happy", acts: ["nod"], ms: 0, talk: 1, lines: [] },
   "revision-undone": { mood: "curious", ms: 1400, talk: 0.3, go: true, lines: ["Unticked. We\u2019ll get it later."] },
 };
 

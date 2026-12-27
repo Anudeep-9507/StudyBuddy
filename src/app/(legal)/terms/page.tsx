@@ -36,8 +36,8 @@ const SECTIONS: LegalSection[] = [
     body: (
       <ul>
         <li>
-          You must be at least <Detail name="minimumAge" />. If the law where you live says you need a parent or guardian&rsquo;s
-          permission, you must have it.
+          You must be at least <Detail name="minimumAge" />. If you&rsquo;re under 18, a parent or guardian must read these terms and agree to
+          them for you.
         </li>
         <li>You can sign up with an email address and password{GOOGLE_LOGIN && ", or with Google"}.</li>
         <li>Give accurate details and an email address you can receive mail at. Temporary email addresses aren&rsquo;t accepted.</li>

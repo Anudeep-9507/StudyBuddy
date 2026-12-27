@@ -349,6 +349,7 @@ select pg_temp.act(:noa);
 select create_study_room('Club', 'public', 8, 25, 5);
 select pg_temp.act(:mia);
 select join_study_room((select id from study_rooms where name = 'Club'));
+select pg_temp.check(pg_temp.room() = 'Club' and not exists (select 1 from study_sessions where ended_at is null), 'a public room is open without a timer');
 select pg_temp.pass('14 hours');
 select pg_temp.focus(10);
 select pg_temp.check(pg_temp.room() = 'The Common Room', 'a new day starts in the common room, whatever rooms they sat in before');

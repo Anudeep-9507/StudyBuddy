@@ -119,6 +119,7 @@ export function SlotForm({
   const firstMoved = moves.length ? daySlots.find((s) => s.id === moves[0].id) : undefined;
   /** Another slot on at the same time, which only a time picked by hand can cause. */
   const clash = startTime && length ? overlapping(daySlots.filter((s) => !moves.some((m) => m.id === s.id)), startTime, length) : undefined;
+  const plannedFor = startTime && `${shortTime(startTime)}${length ? ` to ${endTime(startTime, length)}` : ""}`;
   // With no time to suggest there is nothing to fold away.
   const showTime = timeOpen || !startTime;
 
@@ -271,8 +272,9 @@ export function SlotForm({
           <span className="st-when-text">
             <strong>
               {dayLabel(planDate, days[0])}
-              {startTime && `, ${shortTime(startTime)}${length ? ` to ${endTime(startTime, length)}` : ""}`}
+              {item?.startedAt ? `, started ${shortTime(item.startedAt)}` : startTime && `, ${plannedFor}`}
             </strong>
+            {item?.startedAt && startTime && <span>{`Planned for ${plannedFor}`}</span>}
             {ownTime === null && <span>{startTime ? "Your next free time" : "Pick a start time"}</span>}
           </span>
           {startTime && (

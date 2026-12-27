@@ -1,0 +1,37 @@
+/* The share windows: the picture of someone's focus, an invite to send, and how to keep StudyBuddy close. */
+.sh-form { display: flex; flex-direction: column; gap: 16px; }
+.sh-form p, .sh-form ol { margin: 0; }
+.sh-actions { display: flex; flex-direction: column; gap: 8px; }
+.sh-actions a.sb-btn { box-sizing: border-box; text-decoration: none; }
+.sh-pair { display: flex; gap: 8px; width: 100%; }
+
+.sh-picture { align-self: center; display: grid; align-content: center; width: min(100%, 45dvh, 300px); box-sizing: border-box; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-200); overflow: hidden; }
+.sh-picture > :not(img) { margin: 24px; }
+.sh-picture img { display: block; width: 100%; height: 100%; }
+/* On the page, so his styles can be read, but out of sight. */
+.sh-model { position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: hidden; }
+.sh-check { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 32px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink); cursor: pointer; }
+
+.sh-message { border-radius: var(--radius-md); }
+.sh-message .sb-input { display: block; width: 100%; box-sizing: border-box; height: auto; min-height: 104px; padding: 12px; line-height: 22px; resize: vertical; }
+.sh-link { margin-top: 8px !important; font-size: 13px; line-height: 18px; font-weight: 700; color: var(--primary); overflow-wrap: anywhere; }
+
+.sh-buddy { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.sh-says { padding: 10px 14px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-100); box-shadow: var(--shadow-raised); font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink); text-align: center; }
+.sh-steps { display: flex; flex-direction: column; gap: 12px; padding: 0; list-style: none; }
+.sh-steps li { display: flex; align-items: center; gap: 12px; font-size: 14px; line-height: 20px; color: var(--ink); }
+.sh-step-icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--primary-tint); color: var(--primary); }
+.sh-steps kbd { display: inline-block; min-width: 14px; padding: 1px 7px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 6px; background: var(--surface-200); font: inherit; font-size: 13px; font-weight: 700; text-align: center; }
+
+/* A reminder as a card: bottom left, across from the toasts, and over the tab bar on smaller screens. */
+.sh-source { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-muted); text-underline-offset: 2px; }
+.sh-corner { position: fixed; z-index: 32; left: var(--space-8); bottom: var(--space-8); display: flex; align-items: flex-start; gap: 12px; width: 380px; max-width: calc(100vw - 2 * var(--space-4)); box-sizing: border-box; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-100); box-shadow: var(--shadow-raised); animation: sh-rise 260ms cubic-bezier(.2, .9, .3, 1); }
+.sh-corner-text { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
+.sh-corner-text p { margin: 0; text-wrap: pretty; }
+.sh-corner-text .sh-corner-title { font-size: 15px; line-height: 22px; font-weight: 700; color: var(--ink); }
+.sh-corner-text .sh-corner-title { padding-right: 28px; }
+.sh-corner .sl-toast-actions { align-self: flex-start; margin-top: 8px; }
+.sh-corner .sb-toast-close { position: absolute; top: 12px; right: 12px; }
+@keyframes sh-rise { from { opacity: 0; transform: translateY(16px); } }
+@media (max-width: 1099px) { .sh-corner { left: 0; right: 0; bottom: calc(72px + var(--space-4) + env(safe-area-inset-bottom, 0px)); margin: 0 auto; } }
+@media (prefers-reduced-motion: reduce) { .sh-corner { animation: none; } }

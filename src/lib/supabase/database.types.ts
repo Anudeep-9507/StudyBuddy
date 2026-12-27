@@ -47,6 +47,33 @@ export type Database = {
           },
         ]
       }
+      announcements: {
+        Row: {
+          id: string
+          message: string
+          created_at: string
+          ends_at: string
+        }
+        Insert: {
+          id?: string
+          message: string
+          created_at?: string
+          ends_at: string
+        }
+        Update: {
+          id?: string
+          message?: string
+          created_at?: string
+          ends_at?: string
+        }
+        Relationships: []
+      }
+      demo_people: {
+        Row: { only_row: boolean; shown: boolean }
+        Insert: { only_row?: boolean; shown?: boolean }
+        Update: { only_row?: boolean; shown?: boolean }
+        Relationships: []
+      }
       chapters: {
         Row: {
           id: string
@@ -1198,6 +1225,82 @@ export type Database = {
       }
     }
     Functions: {
+      is_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      admin_overview: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      admin_students: {
+        Args: { p_search?: string; p_show?: string; p_page?: number }
+        Returns: Json
+      }
+      admin_student: {
+        Args: { p_id: string }
+        Returns: Json
+      }
+      admin_update_student: {
+        Args: { p_id: string; p_name: string; p_username: string; p_room_name: string }
+        Returns: undefined
+      }
+      admin_confirm_email: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
+      admin_set_suspended: {
+        Args: { p_id: string; p_suspended: boolean }
+        Returns: undefined
+      }
+      admin_delete_student: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
+      admin_export_student: {
+        Args: { p_id: string }
+        Returns: Json
+      }
+      admin_rooms: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      admin_rename_room: {
+        Args: { p_id: string; p_name: string }
+        Returns: undefined
+      }
+      admin_close_room: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
+      admin_feedback: {
+        Args: { p_done?: boolean; p_page?: number }
+        Returns: Json
+      }
+      admin_set_feedback_done: {
+        Args: { p_id: string; p_done: boolean }
+        Returns: undefined
+      }
+      admin_delete_feedback: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
+      admin_announcements: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      admin_announce: {
+        Args: { p_message: string; p_days: number }
+        Returns: undefined
+      }
+      admin_show_demo_people: {
+        Args: { p_shown: boolean }
+        Returns: undefined
+      }
+      admin_end_announcement: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       close_study_room: {
         Args: { p_room_id: string }
         Returns: undefined
@@ -1214,6 +1317,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      send_feedback: {
+        Args: { p_kind: string; p_place: string; p_comment?: string | null; p_share?: boolean }
+        Returns: undefined
+      }
       is_temporary_email: {
         Args: { p_email: string }
         Returns: boolean
@@ -1225,6 +1332,18 @@ export type Database = {
       keep_study_seat: {
         Args: { p_room_id: string; p_announce?: boolean; p_status?: string }
         Returns: string
+      }
+      invite_friend: {
+        Args: { p_friend: string }
+        Returns: undefined
+      }
+      my_room_invites: {
+        Args: never
+        Returns: Json
+      }
+      answer_room_invite: {
+        Args: { p_invite_code: string }
+        Returns: undefined
       }
       room_signal: {
         Args: { p_kind: string; p_target?: string }

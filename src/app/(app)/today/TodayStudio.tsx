@@ -516,6 +516,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
 
   return (
     <main id="main" className={`st-main st-today${session ? " is-running" : ""}`}>
+      <h1 className="sr-only">Today</h1>
       {/* While focus runs his post is beside the timer's buttons; otherwise the timer card's top edge. */}
       <RoamingBuddy
         mood={view?.status === "running" && view.mode === "focus" ? "focused" : "idle"}
@@ -689,24 +690,27 @@ export function TodayStudio({ data }: { data: TodayData }) {
                 <div className="st-timer-actions">
                   <div className="st-actions-buddy" aria-hidden="true" />
                   {session ? (
-                    <button type="button" className="st-tbtn st-tbtn-dark" onClick={onRestart} disabled={busy}>
-                      <Icon name="restart" size={16} />
-                      <span>Restart</span>
-                    </button>
+                    <>
+                      <button type="button" className="st-tbtn st-tbtn-dark" onClick={onRestart} disabled={busy}>
+                        <Icon name="restart" size={16} />
+                        <span>Restart</span>
+                      </button>
+                      <button type="button" className="st-tbtn st-tbtn-soft" onClick={() => void change("break")} disabled={busy}>
+                        <Icon name="coffee" size={16} />
+                        <span className="st-semibold">Break</span>
+                      </button>
+                      <button type="button" className="st-tbtn st-tbtn-finish" onClick={onFinish} disabled={busy}>
+                        <Icon name="stop" size={16} />
+                        <span className="st-semibold">Finish</span>
+                      </button>
+                    </>
                   ) : (
+                    // Nothing is running, so there is nothing to pause or finish.
                     <button type="button" className="st-tbtn st-tbtn-dark" onClick={() => void startNext()} disabled={busy}>
                       <Icon name={noSlots ? "plus" : "play"} size={16} />
                       <span>{noSlots ? "Add slot" : "Start"}</span>
                     </button>
                   )}
-                  <button type="button" className="st-tbtn st-tbtn-soft" onClick={() => void change("break")} disabled={!session || busy}>
-                    <Icon name="coffee" size={16} />
-                    <span className="st-semibold">Break</span>
-                  </button>
-                  <button type="button" className="st-tbtn st-tbtn-finish" onClick={onFinish} disabled={!session || busy}>
-                    <Icon name="stop" size={16} />
-                    <span className="st-semibold">Finish</span>
-                  </button>
                 </div>
               )}
             </div>

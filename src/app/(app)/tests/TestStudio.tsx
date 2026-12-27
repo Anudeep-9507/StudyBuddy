@@ -2,6 +2,7 @@
 
 import { Check, Pencil, Plus } from "lucide-react";
 import { useState } from "react";
+import { useEmptyPage } from "@/components/buddy/useEmptyPage";
 import { TestModals, tickTest, type OpenTest } from "@/components/tests/TestModals";
 import { Button, EmptyState } from "@/components/ui";
 import { cx } from "@/lib/cx";
@@ -16,6 +17,7 @@ import "@/components/tests/tests.css";
 export function TestStudio({ data }: { data: TestTrackerData }) {
   const [open, setOpen] = useState<OpenTest>(null);
   const { rows, today } = data;
+  useEmptyPage("tests", !rows.length);
   const toTake = rows.filter((t) => !t.taken).length;
 
   return (

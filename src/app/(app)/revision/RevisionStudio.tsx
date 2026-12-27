@@ -4,12 +4,14 @@ import { Check, Clock, NotebookPen, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useOptimistic, useState, useTransition } from "react";
 import { emitBuddy } from "@/components/buddy/buddyBus";
+import { useEmptyPage } from "@/components/buddy/useEmptyPage";
 import { useToaster } from "@/components/study-loop/Toaster";
 import { RevisionCheck } from "@/components/study-loop/RevisionCheck";
 import { Button, EmptyState, Modal } from "@/components/ui";
 import { useAimWords } from "@/components/shell/useAimWords";
 import { cap } from "@/lib/aim-words";
 import { cx } from "@/lib/cx";
+import { relativeDay } from "@/lib/study-loop/dates";
 import { reach } from "@/lib/study-loop/reach";
 import {
   dueCount,
@@ -17,6 +19,7 @@ import {
   ladderCaption,
   nextAfterToday,
   nextRepLabel,
+  nextUpcoming,
   repAction,
   shortDate,
   withReps,
@@ -48,6 +51,7 @@ export function RevisionStudio({ data, prefill }: { data: RevisionTableData; pre
     ),
   );
 
+  useEmptyPage("revision", !data.rows.length);
   const [subjectId, setSubjectId] = useState<string>("all");
   const [dueOnly, setDueOnly] = useState(false);
   const [query, setQuery] = useState("");
@@ -64,6 +68,10 @@ export function RevisionStudio({ data, prefill }: { data: RevisionTableData; pre
   const [asking, setAsking] = useState<RepAsk | null>(null);
 
   const shown = filterRows(rows, { subjectId, dueOnly, query });
+  /** What the picked subject has in revision, whatever else is filtered. */
+  const inSubject = filterRows(rows, { subjectId, dueOnly: false, query: "" });
+  const subjectName = data.subjects.find((s) => s.id === subjectId)?.name;
+  const comingUp = nextUpcoming(inSubject);
   // Each subject has its own schedule, so the header shows one only when a subject is picked.
   const ladder = subjectId !== "all" ? data.subjects.find((s) => s.id === subjectId)?.ladder : null;
 
@@ -195,11 +203,25 @@ export function RevisionStudio({ data, prefill }: { data: RevisionTableData; pre
                         body={`Pick ${w.topic.many} from your ${w.plan.toLowerCase()} and choose how often they come back.`}
                         action={<Button size="sm" variant="soft" icon="plus" onClick={() => setAdding(true)}>Add {w.topic.one}</Button>}
                       />
+                    ) : !inSubject.length ? (
+                      <EmptyState
+                        icon="restart"
+                        title={`Nothing from ${subjectName} yet`}
+                        body={`Pick its ${w.topic.many} to ${w.review.verb} and choose how often they come back.`}
+                        action={<Button size="sm" variant="soft" icon="plus" onClick={() => setAdding(true)}>Add {w.topic.one}</Button>}
+                      />
+                    ) : dueOnly && !query.trim() ? (
+                      <EmptyState
+                        icon="check"
+                        title={`Nothing to ${w.review.verb} today`}
+                        body={comingUp ? `Your next one is ${comingUp.topic}, ${relativeDay(comingUp.nextDueOn, data.today)}.` : `You\u2019ve finished every ${w.review.one} here.`}
+                        action={<Button size="sm" variant="soft" onClick={() => setDueOnly(false)}>Show all {w.topic.many}</Button>}
+                      />
                     ) : (
                       <EmptyState
                         icon="search"
                         title={`No ${w.topic.many} match`}
-                        body={`Try another ${w.subject.one} or search.`}
+                        body={`Nothing${subjectName ? ` in ${subjectName}` : ""} matches \u201c${query.trim()}\u201d${dueOnly ? " and is due today" : ""}.`}
                         action={
                           <Button
                             size="sm"

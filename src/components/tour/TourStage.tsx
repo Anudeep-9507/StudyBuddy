@@ -368,6 +368,7 @@ export function TourStage({ tour }: { tour: TourState }) {
               <button type="button" className="tr-skip" onClick={stopTour}>
                 I&rsquo;ll look around first
               </button>
+              <p className="tr-tip">Touch me any time. You can drag me around, too.</p>
             </>
           )}
         </div>

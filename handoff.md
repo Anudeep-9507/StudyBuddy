@@ -84,7 +84,7 @@ npm run build
 | Screen | Route | State |
 | --- | --- | --- |
 | Landing page | `/` | Signed out only; signed in, `/` goes to Today. `/?landing=1` shows it while signed in |
-| Today | `/today` | Focus timer that runs the next slot for that slot's length (no slot, no timer), with restart, breaks and alarms, study slots for any day up to 30 days ahead that can be reordered, past days to look back on, copying a day's schedule to an empty one, daily goal, what is left for today's streak. Its room panel shows the room you're in, or rooms to join |
+| Today | `/today` | Focus timer that runs the next slot for that slot's length (no slot, no timer), with restart, breaks and alarms, study slots for any day up to 30 days ahead that can be reordered, past days to look back on, copying a day's schedule to an empty one, daily goal, what is left for today's streak. Its room panel shows The Common Room only, never another public room (Anudeep, 2026-12-27); whoever sits in one gets its name and "Open room". A private room you're in shows first |
 | Syllabus | `/syllabus` | Add and delete subjects, chapters and topics; topics move through To Study, In progress and Done |
 | Revision | `/revision` | Table of studied topics and their revision rounds, with filters, search and Add Topic |
 | Calendar | `/calendar` | Month view of revision rounds; mark as revised or schedule a round. `/planner` redirects here |
@@ -162,7 +162,7 @@ Behaviour to preserve:
   them, open a page with `?buddy=falls` (all in turn) or `?buddy=chute` (that one only).
 - Poking Buddy (`components/buddy/pokes.ts`, played by `poke` in `BuddyRoamer.tsx`, Anudeep, 25 Dec 2026): the answer depends on where he is
   poked and is never one of the last five. Quick pokes tickle; the fifth is too much, and he huffs off, faints or hides. Sometimes he
-  offers a high five, and the next poke takes it. While focus runs he stays stern and silent. A new answer is an entry in `POKES`, with its
+  offers a high five, and the next poke takes it. The first touch on a device says he can be dragged (`sb-buddy-lift`). While focus runs he stays stern and silent. A new answer is an entry in `POKES`, with its
   act in `Buddy.tsx`, its moves in `buddy.css` and its sound in `POKED` (`buddy-sounds.ts`). Settings > Buddy > Buddy's sounds is the same
   mute as the speaker button in the tour, welcome screens and streak pop-ups.
 - A slot stopped within its first minute stays planned, so a slip doesn't use it up. More time on a finished slot that is stopped
@@ -183,6 +183,11 @@ Behaviour to preserve:
   (`DayGrid.tsx`, Anudeep, 26 Dec 2026). Past days are view only. Yesterday to the sixth day ahead come with the page; other days load a month at a
   time (`usePlanMonths.ts`, `server/plan-month-actions.ts`), which also lays the daily routine onto them. `PLAN_REACH` (30 days) stays
   under the 31 days `fill_routine` allows.
+- Saving a slot for right now (its start within 5 minutes of the clock, `startsNow` in `today.ts`) asks whether to start its timer, because
+  students add it and forget to start (Anudeep, 27 Dec 2026). The slot is saved first. Not while a timer runs, and not for breaks.
+- A slot that was started shows when its timer really started, not when it was planned for (Anudeep, 27 Dec 2026). That time is read from
+  `study_sessions` (`actualStart` in `today.ts`, `PlanItem.startedAt`); `plan_items.start_time` stays the plan, because the day's order,
+  the daily repeat and copying go by it. A run stopped within its first minute doesn't count.
 - An empty day offers "Copy a schedule" (`CopySchedule.tsx`, `copySchedule` in `routine-actions.ts`; Anudeep, 26 Dec 2026). It starts on the last planned
   day before it (`copySource` in `plan-days.ts`), keeps the times, makes every slot planned again, and can be undone from the toast. On today
   mandatory slots come over as optional, since they would be locked at once.
@@ -216,6 +221,7 @@ Behaviour to preserve:
 - A topic has one note, a title and a description, on `/revision/notes?topic=<id>`, opened from the Revision table's
   Notes column.
 - Focus always belongs to a slot of today: `startSession(planItemId)` reads its length, subject and topic on the server. With no slot left, Today offers "Add slots to focus".
+- Break and Finish show only while the timer runs; before that the card has just Start or Add slot (Anudeep, 27 Dec 2026).
 - Restart starts over the clock on show, and always asks first: the time on it doesn't count toward today's goal.
 - Mandatory asks first and is locked on its own day only: that day the form disables it, and `savePlanItem` and `deletePlanItem` refuse to take it off, delete it, move it to another day or make it shorter (reordering within the day is fine). Before its day comes it can still be changed or deleted. On any day `finishSession` marks it done only after its full time; ending early logs the time and leaves it planned (Anudeep, 22 Dec 2026).
 - While the alarm rings, a click anywhere in the timer ring turns it off; the speaker then shows crossed out.
@@ -327,8 +333,13 @@ Asked for by Anudeep, 25 December 2026. Migration `20261225154209_focus_rooms.sq
   their privacy choices, with the name of the room they went to, private ones too (Anudeep, `20261226133125_moved_room_name.sql`; not for someone who can't see their name). The same goes for someone who opened another room
   first (`20261226133917_everyone_in_common_room.sql`), timer or not. The first common room is never tidied away.
 - **Empty rooms are deleted** a day after the last person left (Anudeep, `20261226200113_empty_rooms.sql`), private ones too, by a job every ten minutes. Study time and streaks stay.
+- **What someone is doing** shows at their avatar (`StatusSign`) and as the light on their tile (`washOf`), on Rooms, Today and the cards: a turning book, warm light and a soft pulse for focus, a steaming cup and red for a break, a closed book (not started yet), pause or a moon for the rest. The words stay next to it.
+- What someone just did (started, took a break, came back, finished, gained a day) shows for a moment on their tile, from the room's real news (`atDesk`).
+- **Public rooms are open to everyone**, timer or not (Anudeep, 2026-12-27: no hard constraints). Whoever has no timer running shows as "Not started yet". Migration `20261227084113_open_public_rooms.sql` undoes `20261227083612_focus_to_join.sql`; both are applied to the hosted database.
+- **Invite friends** (sidebar button and the free tile, wherever the room's code shows): study mates get the invite in their bell on any page (`useFriendInvites`, private topic `person:<id>`), with a toast unless they are focusing, and it opens the invite screen. It lasts 3 hours while the sender stays in the room; the same friend can be asked again after 10 minutes. The link and code are below the friends. Migration `20261227094032_invite_friends.sql`, applied to the hosted database.
 - Whoever focuses always finds their seat: until the page knows about it, Rooms and Today show loading tiles (`known` in the room store), and a page that lost sight of it looks again (`findSeat`, `RoomSync`). People who are not in your room have a card too (`FaceModal`).
 - Rooms forms follow the room: settings, host tools and "Close room" only work on a room you host right now, and shut if you lose it. A card shuts when its person leaves. "Leave room" asks only while a timer or break is running, because only then you move to the common room.
+- The Common Room on Today always has eight tiles on a wide screen, two rows of four, free seats included. On Rooms, people in your room have tiny floating Hi, Nice work, Keep going and On fire buttons on their tile (`rm-tile-cheers`), unless they don't want cheers (`canCheer`). Each shows how often they got it in the last hour (`cheersFor`, from the room's events); your own tile shows only the counts.
 - Today shows who is in The Common Room by default, also to someone who isn't in a room (`CommonPeople`), as video-call style tiles with pictures, as on Rooms; never a camera.
 - Every other room, a student's own public one too, can be left. While the timer runs that asks first and leads back to The Common Room.
 - Settings > Study rooms > "Focus in a study room" turns the automatic seat off (`profiles.auto_room`) and takes them out of The
@@ -336,7 +347,7 @@ Asked for by Anudeep, 25 December 2026. Migration `20261225154209_focus_rooms.sq
   streak panel.
 - Nothing else costs a streak: not a locked phone, a lost connection, a full room or a room that closes. Everything
   studied before the migration stays counted.
-- `RoomIntro` explains it once per device (`sb-room-told:` in localStorage), when a timer first seats someone.
+- `RoomIntro` explains it at the first focus of each day, until "Don't show again" (`sb-room-intro:` in localStorage, per device: the day it was shown, or `never`).
 - **A locked phone is not a closed app** (Anudeep, for people who study from books, migration `20261226130821_quiet_phones.sql`). It goes quiet
   without a goodbye, so it keeps its seat while the room's round goes on, through the break they set (5 minutes more for both), and for 15 minutes
   after their timer is over. The room's focus counts to the end of that round, never more, and the others see them focusing
@@ -364,12 +375,16 @@ Asked for by Anudeep, 25 December 2026. Migration `20261225164335_lively_rooms.s
 - **Privacy** ("What others see" in the room, `PrivacyModal`, and the same `PrivacyControls` in Settings): who sees name, subject, time, and streak, who can cheer and ask, and
   whether study mates see you studying. It is enforced in the database, for friends and hosts too. The room's total counts everyone.
 - **Display name** (Anudeep, 27 December 2026, migration `20261226185855_room_display_name.sql`): `room_privacy.room_name`, edited at the top of
-  "What others see" and in the first-time pop-up (`RoomIntro`). Rooms show it instead of the first name, everywhere `private.view_of()` gives a name.
+  "What others see" and in the room pop-up (`RoomIntro`). Rooms show it instead of the first name, everywhere `private.view_of()` gives a name.
   Empty goes back to the first name. The list of study mates and friend requests keep the account's name.
 - **Host** (`HostTools`): lock, who invites, who runs the timer, cheers on or off, new invite code, remove and let back in, make
   someone else host. Blocking someone in a room you host also takes them out.
 - The app also works without the migration: the new parts are then hidden.
 - Tests: `supabase/tests/local/lively_room_checks.sql` and `src/lib/rooms/lively.test.ts`.
+- From 1024px the Rooms sidebar lists up to three other rooms (`ExploreCard` in `Directory.tsx`) above "Join with a code" and "Create room", because the
+  whole directory is at the bottom of the page. "See all" scrolls there; below 1024px an "Explore rooms" button by the title does.
+- Tiles off the screen hold still (`pauseOffScreen` in `src/lib/rooms/on-screen.ts`), and a tile redraws only when something on it changed. Buddy moves in every
+  frame, so each running animation costs him: more than twenty animated tiles made him stutter here. A new kind of tile needs both.
 
 ## Settings sections
 
@@ -389,12 +404,95 @@ a new option in the section that fits, or add a section there.
 
 Under 860px the sections show as columns above the open one, so none is out of sight.
 
+## Sharing reminders
+
+Asked for by Anudeep on 27 December 2026: now and then StudyBuddy suggests sharing, inviting or bookmarking, and it must never feel like
+spam. No migration. Rules: `src/lib/share/reminders.ts` (tested). When and where: `src/components/share/ShareReminders.tsx`.
+
+| Reminder | Comes when | Again after acting on it | Opens |
+| --- | --- | --- | --- |
+| `keep` | From the second day of use, not when opened from its own icon | Never, once they said it is there | Steps for their device to bookmark, pin or install |
+| `stats` | 3 days and an hour of focus this week | 7 days | A picture of the week to share, copy or save |
+| `mate` | Focus on 3 days in the last 60, with or without study mates | 14 days | An invite with their username |
+| `tell` | Focus on 7 days in the last 60 | 21 days | A message about StudyBuddy |
+
+- 2 days between any two, 4 once two in a row led to nothing. A kind rests 7 days when it was opened but not used, 14 when it was
+  ignored, and 30 after "Not now". Nothing but a confirmed bookmark ends for good. Except for the bookmark they come after some focus that day.
+- The page can't see bookmarks. After "I've added it" or Ctrl/Cmd+D it asks them to look, and only "Yes, it's there" ends it. Left without
+  an answer, the next reminder asks about it. An install the browser reports needs no question.
+- Three looks take turns: Buddy's bubble, a card in the corner (over the tab bar on smaller screens) and a window
+  (`ReminderPopup.tsx`). The bubble and the card go after 25 seconds, the window stays until it is answered or closed. What wasn't
+  answered stays in the bell that day, without a dot, and is never a browser alert. Buddy hidden or muted: always the card.
+- One waits for 20 calm seconds: no focus (their own or a room's shared timer), and nothing open on the screen: a
+  form, pop-up, the tour, a ringing break alarm or typing. Never on Settings. Breaks, pauses, rooms and the other pages are fine
+  (Anudeep). Its 25 seconds stop while the tab is hidden, and one that was taken away within 5 seconds doesn't count as shown.
+- Lines are picked at random, never the same twice in a row (`reminder-lines.ts`). `mate` and `tell` each have one that quotes real
+  research, linked in the card and the window. Don't claim more than those papers do.
+- Off: Settings, Buddy, "Sharing reminders". What was shown is kept per account on this device.
+- Always there without a reminder: Share on Analysis, "Share this day" on the reached goal's snapshot, "Share and keep" in Settings, Account.
+- The picture is drawn in the browser (`src/lib/share/draw.ts`), has no name on it, and subjects only when ticked. It never mentions the
+  streak; keep it so. Its link is `NEXT_PUBLIC_SITE_URL`, or the open address without one.
+- To look at one: `/today?remind=keep`, `stats`, `mate` or `tell`, with `&look=bubble`, `card` or `window`, and `&line=0`, `1` or `2`.
+  It comes even during focus or in a room, and only waits for an open window to close.
+
+## Feedback
+
+Asked for by Anudeep on 27 December 2026. `FeedbackTab` (`src/components/feedback`) sits on the right edge of every signed-in
+screen and opens a side panel: pick a type, then an optional comment. The current screen is picked under "Where in StudyBuddy?".
+
+- The panel says "Your profile isn't shared. Only your feedback is." **Keep that true**: without the
+  "Share my profile" tick (off by default) nothing says who sent it, and there is only the day, never an exact time. With it, `shared_by`
+  points at the account until that is deleted. Don't log who sends. The limit of 500 a day is for everyone together, because a limit
+  per person would have to remember who sent something.
+- Admins read it in the dashboard (`/admin/feedback`), with a name and email only where shared. It is also in Supabase: Table Editor, `feedback_inbox`.
+- A new type or place goes in `src/lib/feedback/feedback.ts` and in the two checks on the table.
+- Migration `20261227083924_feedback.sql`, applied to the hosted project with Anudeep's OK on 27 December 2026; the tick is `20261227094144_feedback_sharing.sql`. Checks: `supabase/tests/local/feedback_checks.sql`.
+
+## Admin dashboard
+
+Asked for by Anudeep on 27 December 2026: simple, minimal, understood at a glance. `/admin`, or Settings, Account, "Open dashboard"
+(only admins see it; for everyone else the address is "not found"). Code: `src/app/admin`, `src/lib/admin`.
+
+| Page | Shows | Does |
+| --- | --- | --- |
+| Overview | What needs a look, four numbers, 30 days of students and focus time, how far students get, the latest admin actions | Links to the rest |
+| Students | Search and filters; one page per student | Correct names, confirm an email by hand, download their data, suspend or let back in, delete |
+| Rooms | Open rooms, and how many are in them | Rename a public room, close a room (not The Common Room) |
+| Feedback | To read, and done | Done, delete, reply by email where the profile was shared |
+| Announcements | The line showing now, and earlier ones | Post one line for 1 to 30 days, take it down |
+
+- **Add an admin** in the Supabase SQL editor. Never put a real address in a migration, this repository is public:
+  `insert into private.admins (user_id) select id from auth.users where email = '...';` Delete the row to remove them.
+- The app has no service key. Every read and change is a `public.admin_*` function that starts with `private.require_admin()`.
+  A new one must too, and must write what it changes with an entry in `private.admin_log`.
+- Admins never see subjects, topics, notes, tests, or a private room's name and people. The privacy page says so: **keep that true**, and
+  change it first if an admin gets to see more. An admin's account can't be suspended or deleted from the dashboard.
+- A suspended account can't log in, and the database refuses pages it still has open.
+- The announcement is `src/components/announcement`, under the top bar. Closing it is remembered on that device.
+- Migration `20261227115353_admin.sql`, applied to the hosted project with Anudeep's OK on 27 December 2026; Anudeep's account is the admin.
+  Checks: `supabase/tests/local/admin_checks.sql`.
+
+## Demo people for product videos
+
+Asked for by Anudeep on 27 December 2026: 16 to 22 simulated people in The Common Room, a different number each day.
+
+- Settings, Account, Admin, "Demo people in The Common Room". Off by default. On shows them to **every student** (Anudeep's choice), within seconds
+  on open pages. The switch is the one row of `public.demo_people`, changed by `admin_show_demo_people()`.
+- Each simulated person has a blue dot at their name (`DemoDot`).
+- `src/lib/rooms/demo.ts` works everyone out from the clock, so all students see the same: names that change every day (India time), focus, breaks,
+  subjects, notes, streaks and cheers. `demo-mode.ts` puts them at the tiles and in the news, after the real people.
+- The numbers on Rooms and Today include them (Anudeep). They bring their own seats, so as many stay free.
+  A student's own cheer counts and everything the database counts (streaks, study time, admin pages) don't. No accounts, no rows. Friend requests, side by side and Block are left out on their cards.
+- Migration `20261227165911_demo_people.sql`, applied to the hosted project with Anudeep's OK on 27 December 2026.
+
 ## Landing page
 
 - `/` (`src/app/page.tsx`, `src/components/landing`) is a static page for signed-out visitors, told as one study day:
   morning, dusk, night in a study room, and the next morning. No library was added; the hero is plain WebGL.
 - `HeroFade` and `dissolve.ts`: the headline crumbles and each Revise brings it back for longer. Without WebGL or with
   reduced motion the words stay whole.
+- Buddy's hero messages, his look at each step and the day captions are the `FADING`, `BACK` and `CAPTIONS` lists in
+  `HeroFade.tsx` (Anudeep's wording). Revise and the day light up only after the words have faded.
 - `Guide.tsx` is Buddy. He stands on the current section's `[data-perch]` (size and place in its data attributes) and
   waits in the corner when it is off screen, still saying what to press. His greeting (`say`) shows once; the `hint` shows
   until the demo is used, with the button's name between `*stars*` to highlight it. Both are in `stops.ts`, and the
@@ -425,7 +523,9 @@ Under 860px the sections show as columns above the open one, so none is out of s
 - `/privacy` and `/terms` (`src/app/(legal)`) are static and share `src/components/legal/LegalPage.tsx`. Each is a list of
   sections; the contents list and numbers follow from it.
 - `src/lib/legal/details.ts` holds the last updated dates and the facts only the owner knows (operator, contact email,
-  minimum age, response time, governing law). A missing one shows as a marked placeholder on the page.
+  minimum age, response time, governing law). A missing one shows as a marked placeholder on the page. Filled in on 28 December 2026: Anudeep
+  gave the name and email; 13 years, 30 days and India were chosen for them. India's DPDP rules want a parent's consent **verified**
+  for everyone under 18 from May 2027. The app doesn't ask for an age or check consent yet.
 - They say what the code does. When a feature starts keeping, sharing or sending something new, change the policy and its date.
 - Settings > Account ends with a closed Advanced section (`AdvancedSettings.tsx`) holding Log out and Delete account; Anudeep
   asked for both there (2026-12-25). Delete account (`DeleteAccount.tsx`) opens Buddy's
@@ -456,7 +556,7 @@ To resume, once there is a domain:
 1. Add the domain to the Vercel project and set `NEXT_PUBLIC_SITE_URL` there to it.
 2. In Supabase, under Authentication > URL Configuration, make it the Site URL and add `https://<domain>/**` to the redirect
    URLs. Keep `http://localhost:3100/**`.
-3. Fill in the placeholders in `src/lib/legal/details.ts`: Google checks the privacy policy.
+3. Check that `src/lib/legal/details.ts` is still right: Google checks the privacy policy.
 4. Verify the domain in Google Search Console with an account that is an owner or editor of the Google Cloud project.
 5. In Google Cloud, under Google Auth Platform > Branding, set the authorized domain, homepage, `/privacy` and `/terms`. Check
    under Audience that the app is published, not in Testing. The OAuth client keeps
@@ -479,7 +579,7 @@ To resume, once there is a domain:
 - It saves the name, the usual daily goal, the subjects, and the exam when it has a name and date. Today's own goal is left
   open because it locks for the day. The aim (`{ kind, target, by }`) is kept in the auth user's metadata; no screen
   reads it yet.
-- Before the questions the person meets Buddy (`MeetBuddy.tsx`): wake him, high five him, fly him to the three things he does, hand him four things he loves or
+- Before the questions the person meets Buddy (`MeetBuddy.tsx`): wake him, high five him, fly him to the three things he does (then the mitten points at him once, touching him says he can be dragged, and a drop brings the copter out), hand him four things he loves or
   can't stand, focus with him for five seconds, and shake on it. "Skip intro" goes to the questions. Saves nothing.
 - The order is introduction, questions, tour, and Buddy flies between them on his head copter (`components/buddy/flight.tsx`):
   `liftBuddy` takes off from the Buddy on screen, `landBuddy` comes down on the next one. He hangs on the body, so the
@@ -510,6 +610,20 @@ Asked for by Anudeep on 23 Dec 2026. Only widths under 768px change; the rules a
 - A form in a `Modal` gives its button row `sb-sheet-actions`, and its buttons `sb-sheet-main` and `sb-sheet-cancel`.
 - Leaving something out on phones is done in CSS, with a comment saying where else it can be found. `RevisionsDue` in `AppShell.tsx` is the number on the Revision tab.
 - `src/app/manifest.ts` lets people add StudyBuddy to the home screen, where it opens without browser bars.
+
+## Launch hardening
+
+Asked for by Anudeep on 28 Dec 2026 (tests, stress tests and a security check before launch).
+
+- `next.config.ts` sends a content security policy and a few more headers on every page. A new outside service (analytics,
+  payments, pictures from another site) is blocked until its address is added there. When Google login comes back, check
+  that its redirect gets through `form-action`.
+- Migration `launch_hardening`: a student writes straight to the database, so it refuses impossible times, long plans, pictures
+  that aren't Google's, and more rows per account than anyone needs (`private.limit_rows`). Before it, one bad focus session
+  stopped the room list for everyone.
+- Migration `faster_rooms`: same answers, less work for `session_now`, `view_of` and `seat_taken`, which run for every person on
+  the room list. `lobbyQuiet` in `src/lib/rooms/lobby.ts` spreads the reads out when many people are studying.
+- `src/app/robots.ts`, `sitemap.ts` and `global-error.tsx` (when even the layout fails).
 
 ## Not built yet
 

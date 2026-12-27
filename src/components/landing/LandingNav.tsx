@@ -26,9 +26,9 @@ export function LandingNav() {
       </a>
       <nav aria-label="On this page">
         <a href="#syllabus">How it works</a>
-        <a href="#research">Research</a>
+        <a href="#more">Features</a>
         <a href="#rooms">Rooms</a>
-        <a href="#questions">Questions</a>
+        <a href="#research">Research</a>
       </nav>
       <div className="ld-nav-end">
         <SoundToggle />

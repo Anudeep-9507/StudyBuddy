@@ -70,7 +70,9 @@ export const MISHAPS: Mishap[] = [
 
 /** What goes wrong this time: anything there is room for, but never the same thing twice running. */
 export function nextMishap(drop: number, last: Mishap["id"] | null, random: () => number = Math.random): Mishap {
-  const options = MISHAPS.filter((m) => m.id !== last && drop >= m.minDrop);
+  // What he lands on can be a little higher than he is. That is no room at all, not a reason to find nothing.
+  const room = Math.max(0, drop);
+  const options = MISHAPS.filter((m) => m.id !== last && room >= m.minDrop);
   return options[Math.floor(random() * options.length)];
 }
 

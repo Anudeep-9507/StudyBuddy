@@ -16,7 +16,7 @@ import type { FocusChoice, Routine, TodayData } from "@/lib/study-loop/server/qu
 import { copySchedule, undoCopy } from "@/lib/study-loop/server/routine-actions";
 import { DEFAULT_SLOT_MINUTES } from "@/lib/study-loop/timer";
 import { playTimerSound } from "@/lib/study-loop/timer-sounds";
-import { breakPlace, nextFreeStart, overlapping, reorderAgenda, type AgendaEntry, type BreakPlace } from "@/lib/study-loop/today";
+import { breakPlace, nextFreeStart, overlapping, reorderAgenda, shownTime, startsNow, type AgendaEntry, type BreakPlace } from "@/lib/study-loop/today";
 import { AddBreak } from "./AddBreak";
 import { CopySchedule } from "./CopySchedule";
 import { DayGrid } from "./DayGrid";
@@ -131,6 +131,8 @@ export function Schedule({
   /** Where a new break would go, while its lengths are on show. */
   const [breakAt, setBreakAt] = useState<BreakPlace | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  /** A slot just saved for right now, while asking whether to start its timer. */
+  const [startAsked, setStartAsked] = useState<NewSlot | null>(null);
   /** A slot deleted from its row, without opening its form. */
   const [deleting, setDeleting] = useState<AgendaEntry | null>(null);
   /** The slot a quick change is saving for. */
@@ -154,6 +156,7 @@ export function Schedule({
     setPicked(today);
     setPickMonth(null);
     setCopying(null);
+    setStartAsked(null);
   }
 
   const [seenRequest, setSeenRequest] = useState(request);
@@ -359,6 +362,10 @@ export function Schedule({
       title: editing ? (input.kind === "break" ? "Break saved." : "Slot saved.") : `Added ${on === today ? "to today" : relativeDay(on, today).replace(/^tomorrow$/, "for tomorrow")}.`,
       body: madeRoom || (input.repeatDaily ? `${input.title}, repeats daily` : input.title),
     });
+    // Saving a slot for the current time is easily taken for starting it, so its timer is offered.
+    const retimed = !editing || (editing.planItem.status === "planned" && editing.planItem.startTime?.slice(0, 5) !== input.startTime);
+    if (onStartNow && retimed && on === today && input.kind !== "break" && input.startTime && startsNow(input.startTime, timeToMinutes(localTime(new Date(serverClock.now()), timeZone))))
+      setStartAsked({ ...input, id: res.id });
   };
 
   /** Where a break of `minutes` would go on the day on show, right now. */
@@ -760,7 +767,9 @@ export function Schedule({
                       <Icon name="grip" size={16} />
                     </button>
                   )}
-                  <span className="st-slot-time">{preview[at]?.time ?? a.time}</span>
+                  <span className="st-slot-time" title={a.planItem.startedAt && a.time && shownTime(a) !== a.time ? `Planned for ${a.time}` : undefined}>
+                    {shownTime(preview[at] ?? a)}
+                  </span>
                   <div className="st-slot-rail">
                     {at > 0 && <span aria-hidden="true" className={prev === "done" ? "st-rail-up is-lit" : "st-rail-up"} />}
                     {at < agenda.length - 1 && (
@@ -879,7 +888,7 @@ export function Schedule({
       <div className="st-schedule-foot">
         <span className={drag ? "st-sort-hint" : undefined}>
           {drag
-            ? `Drop at ${drag.to + 1} of ${agenda.length}${preview[drag.to]?.time ? `, starts ${preview[drag.to].time}` : ""}`
+            ? `Drop at ${drag.to + 1} of ${agenda.length}${preview[drag.to]?.time && !preview[drag.to].planItem.startedAt ? `, starts ${preview[drag.to].time}` : ""}`
             : study.length
             ? `${done} of ${study.length} slots completed · ${total ? `${formatMinutes(total)} total` : "no durations set"}`
             : agenda.length ? "No study slots yet" : isReady ? (isPast ? "No slots" : "No slots yet") : ""}
@@ -923,6 +932,19 @@ export function Schedule({
         today={today}
         version={planned.map((a) => `${a.id}:${a.status}:${a.time}`).join(",") + `|${runningId ?? ""}|${onBreak}`}
         onClose={() => setHistoryOpen(false)}
+      />
+
+      <Dialog
+        open={!!startAsked && !!onStartNow}
+        title={`Start ${startAsked?.title} now?`}
+        body={`It\u2019s on your schedule for ${startAsked?.startTime ? shortTime(startAsked.startTime) : "now"}, but its timer isn\u2019t running yet.`}
+        cancelLabel="Not yet"
+        confirmLabel="Start now"
+        onCancel={() => setStartAsked(null)}
+        onConfirm={() => {
+          if (startAsked) onStartNow?.(startAsked);
+          setStartAsked(null);
+        }}
       />
 
       <Dialog

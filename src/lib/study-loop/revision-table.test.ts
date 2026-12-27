@@ -5,6 +5,7 @@ import {
   nextAfterToday,
   nextRep,
   nextRepLabel,
+  nextUpcoming,
   repAction,
   shortDate,
   sortRows,
@@ -66,6 +67,15 @@ describe("revision table", () => {
     expect(nextRepLabel({ status: "due", nextDueOn: "2026-12-20" })).toBe("Due today");
     expect(nextRepLabel({ status: "upcoming", nextDueOn: "2026-12-24" })).toBe("Dec 24");
     expect(subjectTone(5)).toBe("streak");
+  });
+});
+
+describe("nextUpcoming", () => {
+  const row = (topic: string, status: RevisionRow["status"], nextDueOn: string | null) => ({ topic, status, nextDueOn }) as RevisionRow;
+  it("finds the topic that comes back first, leaving out what is due or finished", () => {
+    const rows = [row("Late", "overdue", "2026-12-01"), row("Far", "upcoming", "2026-12-30"), row("Vectors", "upcoming", "2026-12-28"), row("Known", "mastered", null)];
+    expect(nextUpcoming(rows)?.topic).toBe("Vectors");
+    expect(nextUpcoming(rows.slice(3))).toBeNull();
   });
 });
 

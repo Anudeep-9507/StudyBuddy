@@ -4,7 +4,7 @@ import type { RoomMember, StudyRoom } from "./types";
 
 /** What a person says about themselves, shared through Realtime Presence. "auto" goes with the room's timer. */
 export type SeatChoice = "auto" | "break" | "away";
-export type SeatStatus = "focus" | "break" | "paused" | "ready" | "here" | "away" | "offline";
+export type SeatStatus = "focus" | "break" | "paused" | "here" | "away" | "offline";
 
 /** Reads a presence payload. It comes from another browser, so anything unknown counts as "auto". */
 export function readChoice(status: unknown): SeatChoice {
@@ -24,8 +24,7 @@ export function seatStatus(choice: SeatChoice | undefined, clock: RoomClock, own
   if (choice && choice !== "auto") return choice;
   if (own) return own;
   if (!choice) return "offline";
-  if (hall) return "here";
-  if (clock.state === "idle") return "ready";
+  if (hall || clock.state === "idle") return "here";
   if (clock.state === "paused") return "paused";
   return clock.phase;
 }
@@ -34,8 +33,7 @@ export const SEAT_LABEL: Record<SeatStatus, string> = {
   focus: "Focusing",
   break: "On break",
   paused: "Timer paused",
-  ready: "Ready to start",
-  here: "Not focusing",
+  here: "Not started yet",
   away: "Away",
   offline: "Offline",
 };
@@ -45,7 +43,6 @@ export const SEAT_RING: Record<SeatStatus, Presence | undefined> = {
   focus: "studying",
   break: "break",
   paused: undefined,
-  ready: undefined,
   here: undefined,
   away: "away",
   offline: "away",
