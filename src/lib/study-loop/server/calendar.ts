@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { CalendarEntry } from "../calendar";
 import { localDate, type ISODate } from "../dates";
 import { DEFAULT_LADDER } from "../ladder";
-import { must, selectAll } from "./read";
+import { alongside, must, selectAll } from "./read";
 
 export interface CalendarTopic {
   id: string;
@@ -39,11 +39,8 @@ interface RevisionRow {
 
 /** Every revision round of the student (open ones on their due day, revised ones on the day they were revised). */
 export async function loadCalendar(): Promise<CalendarData> {
-  const [viewer, supabase] = await Promise.all([getViewer(), createClient()]);
-  const timeZone = viewer.timezone || "UTC";
-  const today = localDate(new Date(), timeZone);
-
-  const [subjects, chapters, topics, revisions] = await Promise.all([
+  const supabase = await createClient();
+  const reads = Promise.all([
     supabase.from("subjects").select("id, name, revision_ladder").is("archived_at", null).order("position").order("created_at"),
     selectAll((from, to) => supabase.from("chapters").select("id, subject_id, name").order("position").order("created_at").order("id").range(from, to)),
     selectAll((from, to) =>
@@ -59,6 +56,9 @@ export async function loadCalendar(): Promise<CalendarData> {
         .range(from, to),
     ),
   ]);
+  const [viewer, [subjects, chapters, topics, revisions]] = await alongside(getViewer(), reads);
+  const timeZone = viewer.timezone || "UTC";
+  const today = localDate(new Date(), timeZone);
 
   const subjectRows = must(subjects) ?? [];
   const liveSubjects = new Set(subjectRows.map((s) => s.id));

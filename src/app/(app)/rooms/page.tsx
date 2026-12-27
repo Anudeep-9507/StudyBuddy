@@ -8,6 +8,9 @@ import { RoomsStudio } from "./RoomsStudio";
 
 export const metadata: Metadata = { title: "Rooms" };
 
+/** Always read again: rooms and friends are saved from the browser, which doesn't empty the router's memory (see next.config.ts). */
+export const unstable_dynamicStaleTime = 0;
+
 /**
  * Rooms, in the layout of the Stitch "StudyBuddy — Rooms" screen: the room you sit in, its shared timer, your desk
  * and study mates, and the room directory. An invite link is /rooms?invite=<code>.

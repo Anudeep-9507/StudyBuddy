@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { localDate, type ISODate } from "../dates";
 import { subjectTone, type RevisionSubject } from "../revision-table";
 import { sortTests, type TestRow } from "../test-tracker";
-import { must, selectAll } from "./read";
+import { alongside, must, selectAll } from "./read";
 
 /** Whether the student takes tests, for Settings. Null when it couldn't be read. */
 export type TestAnswer = "unasked" | "yes" | "no" | null;
@@ -36,11 +36,11 @@ export async function loadTestTracker(): Promise<TestTrackerData> {
 
 /** The student's tests, for the card on Syllabus; "unasked" to ask whether they take any, null to show nothing. Best effort: Syllabus still loads. */
 export async function loadTestCard(): Promise<TestTrackerData | "unasked" | null> {
-  // Outside the try: signing in again is a redirect, which must get through.
-  await getViewer();
   try {
     return await loadTests();
   } catch (e) {
+    // Signing in again is a redirect, which must get through: this throws it again.
+    await getViewer();
     console.warn("test card read failed:", e instanceof Error ? e.message : e);
     return null;
   }
@@ -48,12 +48,9 @@ export async function loadTestCard(): Promise<TestTrackerData | "unasked" | null
 
 /** Null when the student said they take none. */
 async function loadTests(): Promise<TestTrackerData | "unasked" | null> {
-  const [viewer, supabase] = await Promise.all([getViewer(), createClient()]);
-  const settings = must(await supabase.from("test_settings").select("takes_tests").maybeSingle());
-  if (!settings) return "unasked";
-  if (!settings.takes_tests) return null;
-
-  const [subjectRows, tests] = await Promise.all([
+  const supabase = await createClient();
+  const reads = Promise.all([
+    supabase.from("test_settings").select("takes_tests").maybeSingle(),
     supabase.from("subjects").select("id, name, archived_at").order("position").order("created_at"),
     selectAll((from, to) =>
       supabase
@@ -64,6 +61,10 @@ async function loadTests(): Promise<TestTrackerData | "unasked" | null> {
         .range(from, to),
     ),
   ]);
+  const [viewer, [answer, subjectRows, tests]] = await alongside(getViewer(), reads);
+  const settings = must(answer);
+  if (!settings) return "unasked";
+  if (!settings.takes_tests) return null;
   // The same colours as Revision: by place among the live subjects.
   const all = must(subjectRows) ?? [];
   const subjects = all.filter((s) => !s.archived_at).map((s, i) => ({ id: s.id, name: s.name, tone: subjectTone(i) }));

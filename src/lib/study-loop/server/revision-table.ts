@@ -2,7 +2,7 @@ import "server-only";
 import { getViewer } from "@/lib/auth/viewer";
 import { createClient } from "@/lib/supabase/server";
 import { localDate, type ISODate } from "../dates";
-import { must, selectAll } from "./read";
+import { alongside, must, selectAll } from "./read";
 import { nextRep, sortRows, subjectTone, type RevisionRow, type RevisionSubject } from "../revision-table";
 
 type Embedded<T> = T | T[] | null | undefined;
@@ -35,10 +35,8 @@ export interface RevisionTableData {
 
 /** Every studied topic with its spaced reps, for the Revision table. */
 export async function loadRevisionTable(): Promise<RevisionTableData> {
-  const [viewer, supabase] = await Promise.all([getViewer(), createClient()]);
-  const today = localDate(new Date(), viewer.timezone || "UTC");
-
-  const [subjectsRes, chaptersRes, topicsRes] = await Promise.all([
+  const supabase = await createClient();
+  const reads = Promise.all([
     supabase.from("subjects").select("id, name, revision_ladder").is("archived_at", null).order("position").order("created_at"),
     selectAll((from, to) =>
       supabase.from("chapters").select("id, subject_id, name").order("position").order("created_at").order("id").range(from, to),
@@ -53,6 +51,8 @@ export async function loadRevisionTable(): Promise<RevisionTableData> {
         .range(from, to),
     ),
   ]);
+  const [viewer, [subjectsRes, chaptersRes, topicsRes]] = await alongside(getViewer(), reads);
+  const today = localDate(new Date(), viewer.timezone || "UTC");
 
   const subjects = (must(subjectsRes) ?? []).map((s, i) => ({
     id: s.id,

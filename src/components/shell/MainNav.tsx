@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
 import { DESTINATIONS, isCurrent } from "@/lib/navigation";
+import { TabLink } from "./TabLink";
 import { useAimWords } from "./useAimWords";
 
 /** Syllabus and Revision go by the person's own words (a project plan, practice); until those load, the usual names. */
@@ -24,9 +24,9 @@ function AimName({ href, label }: { href: string; label: string }) {
 export function MainNav() {
   const pathname = usePathname();
   const tab = (d: (typeof DESTINATIONS)[number]) => (
-    <Link key={d.href} href={d.href} className="sb-tab" aria-current={isCurrent(pathname, d.href) ? "page" : undefined}>
+    <TabLink key={d.href} href={d.href} className="sb-tab" aria-current={isCurrent(pathname, d.href) ? "page" : undefined}>
       <Named href={d.href} label={d.label} />
-    </Link>
+    </TabLink>
   );
   const items: ReactNode[] = [];
   for (let i = 0; i < DESTINATIONS.length; i++) {
@@ -56,7 +56,7 @@ export function TabBar({ revisionsDue }: { revisionsDue?: ReactNode }) {
   return (
     <nav className="sb-tabbar" aria-label="Main">
       {DESTINATIONS.map((d) => (
-        <Link
+        <TabLink
           key={d.href}
           href={d.href}
           className="sb-tab"
@@ -72,7 +72,7 @@ export function TabBar({ revisionsDue }: { revisionsDue?: ReactNode }) {
             {d.href === "/revision" && revisionsDue}
           </span>
           <Named href={d.href} label={d.label} />
-        </Link>
+        </TabLink>
       ))}
     </nav>
   );

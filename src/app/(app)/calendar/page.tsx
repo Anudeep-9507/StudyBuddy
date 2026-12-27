@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cacheLife, prefetch } from "next/cache";
 import { Suspense } from "react";
 import { RoamingBuddy } from "@/components/shell/RoamingBuddy";
 import { Toaster } from "@/components/study-loop/Toaster";
@@ -20,8 +21,20 @@ export default function CalendarPage() {
   );
 }
 
+/**
+ * The calendar, kept only in the student's own browser for a minute. That lets a tab about to be opened load
+ * it first (TabLink), so the click finds it there. Every action that changes it calls revalidatePath(), which empties it.
+ */
+async function readCalendar() {
+  "use cache: private";
+  cacheLife({ stale: 60 });
+  return loadCalendar();
+}
+
 async function CalendarLoaded() {
-  const data = await loadCalendar();
+  // Not in the shell every tab loads by itself, only for a tab about to be opened.
+  await prefetch();
+  const data = await readCalendar();
   return <CalendarStudio data={data} />;
 }
 

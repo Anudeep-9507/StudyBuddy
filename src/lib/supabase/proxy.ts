@@ -29,10 +29,15 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  // Validates the JWT and refreshes it when needed. Don't put code between createServerClient and this call.
-  const { data } = await supabase.auth.getClaims();
-  const signedIn = Boolean(data?.claims?.sub);
   const { pathname, search } = request.nextUrl;
+  // Both refresh the session when needed. Don't put other Supabase calls between createServerClient and this one.
+  // App screens only need to know that there is a session: getViewer() validates it before anything is read, and
+  // row security checks it again. Validating it here too would hold up every click on a tab. Login screens and "/"
+  // validate, so a session that getViewer() turned down isn't sent straight back to the app.
+  const validate = isAuthPath(pathname) || isLanding(pathname);
+  const signedIn = validate
+    ? Boolean((await supabase.auth.getClaims()).data?.claims?.sub)
+    : Boolean((await supabase.auth.getSession()).data.session);
 
   // A login that failed after its request expired comes back to the site's address, not to /auth/callback.
   if (GOOGLE_LOGIN && isLanding(pathname) && !signedIn && request.nextUrl.searchParams.has("error")) {

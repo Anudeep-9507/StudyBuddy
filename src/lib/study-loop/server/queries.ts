@@ -7,7 +7,7 @@ import { timerFromRow, type OpenSession } from "../session";
 import { loadExam, type ExamData } from "./exam";
 import { matchDaily, type DailyBlock } from "../daily";
 import { loadRoutine, PLAN_DAYS } from "./daily-slot";
-import { must, selectAll } from "./read";
+import { alongside, must, selectAll } from "./read";
 import { buildAgenda, buildDaySummary, type AgendaEntry, type DaySummary, type PlanItem } from "../today";
 
 type Client = SupabaseClient<Database>;
@@ -165,23 +165,32 @@ export function toPlanItems(rows: readonly PlanItemRow[], blocks: readonly Daily
   }));
 }
 
+/**
+ * The slots Today shows, from yesterday to a week ahead, and the daily routine. The routine is only laid onto the days
+ * it hasn't reached yet, about once a day, and the slots are then read again; on every other visit one read is enough.
+ */
+async function loadDays(supabase: Client, today: string) {
+  const through = addDays(today, PLAN_DAYS - 1);
+  const readPlan = () => supabase.from("plan_items").select(PLAN_ITEM_COLUMNS).gte("plan_date", addDays(today, -1)).lte("plan_date", through);
+  // Best effort: without the routine no slot shows as repeating. Undefined when it couldn't be read.
+  const [plan, stored] = await Promise.all([readPlan(), loadRoutine(supabase).catch(() => undefined)]);
+  const blocks = stored?.blocks ?? [];
+  if (stored === null) return { plan, routine: null, blocks };
+  if (stored && stored.filledThrough >= through) return { plan, routine: { startsOn: stored.startsOn, slots: blocks.length }, blocks };
+  const routine = await fillRoutine(supabase, today, through);
+  return { plan: await readPlan(), routine, blocks };
+}
+
 /** Everything the Today screen shows, read in parallel as the signed-in student. */
 export async function loadToday(): Promise<TodayData> {
-  const [viewer, supabase] = await Promise.all([getViewer(), createClient()]);
+  const supabase = await createClient();
+  const signedIn = getViewer();
   const now = new Date();
-  const timeZone = viewer.timezone || "UTC";
-  const today = localDate(now, timeZone);
-  const yesterday = addDays(today, -1);
-  // Before the plan is read, so the routine's slots show on the days it just reached.
-  const routine = await fillRoutine(supabase, today, addDays(today, PLAN_DAYS - 1));
+  const localDay = signedIn.then((v) => localDate(now, v.timezone || "UTC"));
 
-  const [plan, sessions, subjectRows, openSession, topicRows, target, exam, daily] = await Promise.all([
-    supabase
-      .from("plan_items")
-      .select(PLAN_ITEM_COLUMNS)
-      .gte("plan_date", yesterday)
-      .lte("plan_date", addDays(today, PLAN_DAYS - 1)),
-    supabase.from("study_sessions").select("focus_seconds, ended_at, plan_item_id").eq("local_date", today),
+  const reads = Promise.all([
+    localDay.then((today) => loadDays(supabase, today)),
+    localDay.then((today) => supabase.from("study_sessions").select("focus_seconds, ended_at, plan_item_id").eq("local_date", today)),
     supabase.from("subjects").select("id, name, position").is("archived_at", null).order("position").order("created_at"),
     loadOpenSession(supabase),
     selectAll((from, to) =>
@@ -193,15 +202,17 @@ export async function loadToday(): Promise<TodayData> {
         .order("id")
         .range(from, to),
     ),
-    supabase.from("daily_targets").select("goal_minutes").eq("day", today).maybeSingle(),
+    localDay.then((today) => supabase.from("daily_targets").select("goal_minutes").eq("day", today).maybeSingle()),
     loadExam(),
-    // Best effort, like filling it: without it no slot shows as repeating.
-    routine ? loadRoutine(supabase).catch(() => null) : null,
   ]);
+  const [viewer, [{ plan, routine, blocks }, sessions, subjectRows, openSession, topicRows, target, exam]] = await alongside(signedIn, reads);
+  const timeZone = viewer.timezone || "UTC";
+  const today = localDate(now, timeZone);
+  const yesterday = addDays(today, -1);
   const ownGoal = must(target);
   const goalMinutes = ownGoal?.goal_minutes ?? viewer.dailyGoalMinutes;
 
-  const planItems = toPlanItems(must(plan) ?? [], daily?.blocks ?? []);
+  const planItems = toPlanItems(must(plan) ?? [], blocks);
 
   const day = buildDaySummary({
     goalMinutes,

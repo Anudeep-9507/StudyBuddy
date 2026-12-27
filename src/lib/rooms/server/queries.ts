@@ -1,6 +1,7 @@
 import "server-only";
 import { getViewer } from "@/lib/auth/viewer";
 import { createClient } from "@/lib/supabase/server";
+import { alongside } from "@/lib/study-loop/server/read";
 import { readBlocked, readDirectory, readInvite, readMates, readMyRoom, readMyStatus, readPrivacy, readRequests } from "../reads";
 import type { RoomPrivacySettings } from "../privacy";
 import type { SeatChoice } from "../seats";
@@ -28,13 +29,15 @@ export interface RoomsData {
 }
 
 export async function loadRooms(): Promise<RoomsData> {
-  const [viewer, supabase] = await Promise.all([getViewer(), createClient()]);
-  const [directory, mates, requests, subjects] = await Promise.all([
+  const supabase = await createClient();
+  const signedIn = getViewer();
+  const reads = Promise.all([
     readDirectory(supabase),
     readMates(supabase),
-    readRequests(supabase, viewer.id),
+    signedIn.then((v) => readRequests(supabase, v.id)),
     supabase.from("subjects").select("name").is("archived_at", null).order("position").order("created_at"),
   ]);
+  const [viewer, [directory, mates, requests, subjects]] = await alongside(signedIn, reads);
   return {
     viewer: { id: viewer.id, name: viewer.name, avatarUrl: viewer.avatarUrl, username: viewer.username },
     rooms: directory.rooms,

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { cache, Suspense, type ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Screen } from "@/components/shell/Screen";
 import { ExamSettings } from "@/components/exam/ExamSettings";
 import { Toaster } from "@/components/study-loop/Toaster";
@@ -25,6 +25,9 @@ import { TourSettings } from "./TourSettings";
 import { UsernameSettings } from "./UsernameSettings";
 
 export const metadata: Metadata = { title: "Settings" };
+
+/** Always read again: settings are saved from the browser, which doesn't empty the router's memory (see next.config.ts). */
+export const unstable_dynamicStaleTime = 0;
 
 export default function SettingsPage() {
   return (
@@ -143,11 +146,8 @@ async function LoadedRooms() {
   );
 }
 
-/** Two sections read it. */
-const readExam = cache(loadExam);
-
 async function LoadedExamAndTests() {
-  const [exam, answer] = await Promise.all([readExam(), loadTestAnswer()]);
+  const [exam, answer] = await Promise.all([loadExam(), loadTestAnswer()]);
   if (!exam.plan && !answer) return <NotLoaded title="Exam and tests" />;
   return (
     <>
@@ -159,6 +159,6 @@ async function LoadedExamAndTests() {
 
 /** What Buddy brings up if they ask to delete their account. */
 async function LoadedAdvanced() {
-  const [{ today, plan }, mastered] = await Promise.all([readExam(), countMastered()]);
+  const [{ today, plan }, mastered] = await Promise.all([loadExam(), countMastered()]);
   return <AdvancedSettings together={{ today, exam: plan?.status === "set" ? plan.exam : null, mastered }} />;
 }

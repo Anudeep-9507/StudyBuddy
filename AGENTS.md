@@ -26,6 +26,10 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
   with a fitting emotion, action, message and animation (Anudeep, 25 Dec 2026).
 - `cacheComponents` is on: keep navigation hooks, `Date.now()` and `Math.random()` out of render in client components
   (use effects, event handlers or a Suspense boundary).
+- Opened screens are reused for up to 60 seconds (`staleTimes` in `next.config.ts`, `use cache: private` on Syllabus, Revision
+  and Calendar). Every Server Action that saves must call `revalidatePath()` or `refresh()`; a screen that saves straight from
+  the browser sets `unstable_dynamicStaleTime = 0`. Start independent reads together (`alongside()` in
+  `src/lib/study-loop/server/read.ts`), not one after another.
 - Supabase clients belong in `src/lib/supabase` (see its README). Never deploy to production without the owner's approval.
 - Google login is built but switched off (`GOOGLE_LOGIN` in `src/lib/auth/google.ts`) until Anudeep buys a domain. Don't
   delete it, rebuild it or turn it on before then; the steps to resume are in `handoff.md`, "Google login".

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cacheLife, prefetch } from "next/cache";
 import { Suspense } from "react";
 import { RoamingBuddy } from "@/components/shell/RoamingBuddy";
 import { Toaster } from "@/components/study-loop/Toaster";
@@ -35,12 +36,25 @@ export default function SyllabusPage() {
   );
 }
 
-async function SyllabusLoaded() {
+/**
+ * The syllabus, kept only in the student's own browser for a minute. That lets a tab about to be opened load
+ * it first (TabLink), so the click finds it there. Every action that changes it calls revalidatePath(), which empties it.
+ */
+async function readSyllabus() {
+  "use cache: private";
+  cacheLife({ stale: 60 });
   const [viewer, subjects, tests] = await Promise.all([getViewer(), loadSyllabus(), loadTestCard()]);
+  return { subjects, tests, today: localDate(new Date(), viewer.timezone || "UTC") };
+}
+
+async function SyllabusLoaded() {
+  // Not in the shell every tab loads by itself, only for a tab about to be opened.
+  await prefetch();
+  const { subjects, tests, today } = await readSyllabus();
   return (
     <SyllabusStudio
       subjects={subjects}
-      today={localDate(new Date(), viewer.timezone || "UTC")}
+      today={today}
       belowSubjects={tests === "unasked" ? <TestQuestion /> : tests && <TestCard data={tests} />}
     />
   );

@@ -8,6 +8,8 @@ import { useSyncExternalStore } from "react";
  * doesn't skew the timer.
  */
 let offsetMs = 0;
+/** The newest server time heard. A screen shown again from the browser's cache brings an older one. */
+let newest = 0;
 const listeners = new Set<() => void>();
 let interval: number | undefined;
 
@@ -22,6 +24,8 @@ export const serverClock = {
   },
   /** Records the server's time from a response. */
   sync(serverNow: number) {
+    if (serverNow <= newest) return;
+    newest = serverNow;
     offsetMs = serverNow - Date.now();
     emit();
   },

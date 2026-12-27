@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { getViewer } from "@/lib/auth/viewer";
 import { createClient } from "@/lib/supabase/server";
 import { localDate, type ISODate } from "../dates";
@@ -11,8 +12,8 @@ export interface ExamData {
   plan: ExamPlan | null;
 }
 
-/** What the student is working towards, or whether to ask. Best effort: the screen around it still loads. */
-export async function loadExam(): Promise<ExamData> {
+/** What the student is working towards, or whether to ask. Best effort: the screen around it still loads. Read once a request. */
+export const loadExam = cache(async (): Promise<ExamData> => {
   const [viewer, supabase] = await Promise.all([getViewer(), createClient()]);
   const today = localDate(new Date(), viewer.timezone || "UTC");
   const { data, error } = await supabase.from("exam_plans").select("kind, name, exam_date, starts_on").maybeSingle();
@@ -32,4 +33,4 @@ export async function loadExam(): Promise<ExamData> {
       suggestion: suggestExam((subjects.data ?? []).map((s) => ({ label: s.exam_label, date: s.exam_date })), today),
     },
   };
-}
+});

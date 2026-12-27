@@ -1,5 +1,14 @@
 import "server-only";
 
+/**
+ * Reads started together with the session check instead of after it, which saves a round trip. Without a valid
+ * session its redirect to login wins over whatever the reads ran into.
+ */
+export async function alongside<V, T>(viewer: Promise<V>, reads: Promise<T>): Promise<[V, T]> {
+  await Promise.allSettled([viewer, reads]);
+  return [await viewer, await reads];
+}
+
 type Result<T> = { data: T; error: { message: string } | null };
 
 /** Supabase returns at most this many rows per request. */
