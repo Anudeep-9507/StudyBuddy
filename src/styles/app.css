@@ -99,6 +99,8 @@ a.sb-btn { text-decoration: none; }
   .sl-tab-hint { display: none; }
   .sl-tab-label { font-size: 14px; white-space: nowrap; }
 }
+/* Name and control stack when the card is narrow, whatever the window's width: beside the section list a card can be narrower than on a phone. */
+.sl-setting-list, .sl-seen dl { container-type: inline-size; }
 .sl-setting-list { display: flex; flex-direction: column; }
 .sl-setting { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: var(--space-2) var(--space-6); align-items: center; padding: var(--space-4) 0; border-top: 1px solid var(--border); }
 .sl-setting:first-child { border-top: 0; padding-top: 0; }
@@ -121,8 +123,8 @@ a.sb-btn { text-decoration: none; }
 .sl-seen dd { margin: 0; font-weight: 600; color: var(--ink); }
 .sl-seen ul { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .sl-seen li { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 20px; font-weight: 600; }
-@media (max-width: 719px) { .sl-seen dl > div { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 719px) { .sl-setting { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 719px) { .sl-setting, .sl-seen dl > div { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 459px) { .sl-setting, .sl-seen dl > div { grid-template-columns: minmax(0, 1fr); } }
 /* Settings > Account > Advanced: closed until asked for, one row per action. */
 .sl-advanced-toggle { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); width: 100%; min-height: 40px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .sl-advanced-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; }
