@@ -22,6 +22,10 @@ export interface Settings {
   customSoundName: string | null;
   /** Minutes before a slot starts that its reminder comes; null for none. */
   slotReminder: number | null;
+  /** Puts the timer in a small window over other sites when a slot starts (study-loop/floating-window.ts). */
+  floatingTimer: boolean;
+  /** How strongly it shows while the student isn't pointing at it: MIN_FLOATING_OPACITY to 1. Its window stays solid either way. */
+  floatingOpacity: number;
   buddySize: BuddySize;
   /** Walks and flies around the page; off keeps him on his spot. */
   buddyRoam: boolean;
@@ -39,6 +43,8 @@ export const DEFAULT_SETTINGS: Settings = {
   timerSounds: true,
   customSoundName: null,
   slotReminder: 5,
+  floatingTimer: true,
+  floatingOpacity: 1,
   buddySize: "medium",
   buddyRoam: true,
   buddyChat: "normal",
@@ -48,6 +54,8 @@ export const DEFAULT_SETTINGS: Settings = {
 
 /** 200%: twice the normal level. */
 export const MAX_VOLUME = 2;
+/** Fainter than this, the time can't be read. */
+export const MIN_FLOATING_OPACITY = 0.3;
 export const ALARM_LENGTHS = [15, 30, 60, 120] as const;
 export const SLOT_REMINDERS = [null, 0, 5, 10] as const;
 /** Roaming size multiplier for each choice. */

@@ -1,0 +1,88 @@
+/* The timer in its own small window over other sites. Everything in it is measured in --u, which grows and shrinks with
+   the window, up to 1.7 times, so it fits whatever size the student drags it to. Three layouts by shape, each drawn for the width and
+   height it divides by: side by side, stacked (square or tall), and flat (one line). */
+body:has(> .ft) { min-height: 100vh; padding: 0; overflow: hidden; background: var(--surface-100); }
+.ft { --u: clamp(0.8px, min(100vw / 300, 100vh / 80), 1.7px); --ft-accent: var(--primary); --ft-ground: var(--surface-100); position: relative; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: calc(5 * var(--u)); height: 100vh; padding: calc(5 * var(--u)) calc(10 * var(--u)) calc(6 * var(--u)); background: var(--ft-ground); color: var(--ink); transition: background-color 300ms; }
+.ft > * { width: 100%; max-width: calc(300 * var(--u)); margin-inline: auto; transition: opacity 200ms; }
+.ft.is-rest { --ft-accent: var(--danger); --ft-ground: color-mix(in srgb, var(--danger) 8%, var(--surface-100)); }
+/* Settings > Notifications > Floating timer opacity. */
+.ft.is-faded:not(:hover):not(:has(:focus-visible)) > * { opacity: var(--ft-opacity); }
+
+.ft-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: calc(8 * var(--u)); }
+.ft-buddy { grid-row: 1 / 3; display: block; }
+.ft-buddy, .ft-buddy .bd { width: calc(46 * var(--u)); height: calc(46 * var(--u)); }
+.ft-face { grid-column: 2; display: flex; flex-direction: column; min-width: 0; }
+.ft-label { font-size: max(10px, 10.5 * var(--u)); line-height: 1.25; font-weight: 700; white-space: nowrap; color: var(--ft-accent); }
+.ft-time { font-size: calc(27 * var(--u)); line-height: 1.08; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ft-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(16 * var(--u)); line-height: 2; font-weight: 800; letter-spacing: -0.01em; }
+.ft-about { grid-column: 2 / -1; min-height: 1.35em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: max(10px, 11 * var(--u)); line-height: 1.35; font-weight: 600; color: var(--ink-muted); }
+.ft-about.is-error { white-space: normal; line-height: 1.2; color: var(--danger); }
+.ft:has(.is-error) .ft-label { display: none; }
+.ft-bar { flex: none; height: calc(3 * var(--u)); border-radius: var(--radius-pill); overflow: hidden; background: color-mix(in srgb, var(--ft-accent) 18%, var(--surface-100)); }
+.ft-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--ft-accent); transform-origin: 0 50%; transition: transform 1s linear; }
+
+.ft-actions { grid-column: 3; display: flex; gap: calc(5 * var(--u)); }
+.ft-btn { position: relative; flex: none; display: inline-grid; place-items: center; width: calc(28 * var(--u)); height: calc(28 * var(--u)); padding: 0; box-sizing: border-box; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface-200); color: var(--ink); font: inherit; font-size: calc(11.5 * var(--u)); line-height: 1; font-weight: 800; cursor: pointer; transition: background-color 150ms, color 150ms; }
+.ft-btn > svg { width: calc(14 * var(--u)); height: calc(14 * var(--u)); }
+.ft-btn:hover { background: var(--primary-tint); color: var(--primary); }
+.ft-btn.is-main { border-color: transparent; background: var(--st-slab); color: var(--st-slab-ink); }
+.ft-btn.is-main:hover { background: var(--primary); color: var(--on-primary); }
+.ft-btn.is-quiet { border-color: transparent; background: transparent; color: var(--ink-muted); }
+.ft-btn.is-quiet:hover { background: var(--primary-tint); color: var(--primary); }
+.is-rest .ft-btn:not(.is-quiet) { border-color: color-mix(in srgb, var(--danger) 30%, var(--surface-100)); background: var(--surface-100); color: var(--danger); }
+.is-rest .ft-btn:hover, .is-rest .ft-btn:not(.is-quiet):hover { background: color-mix(in srgb, var(--danger) 16%, var(--surface-100)); color: var(--danger); }
+.is-rest .ft-btn.is-main { border-color: transparent; background: var(--danger); color: var(--surface-100); }
+.is-rest .ft-btn.is-main:hover { background: color-mix(in srgb, var(--danger) 85%, var(--ink)); color: var(--surface-100); }
+.ft-btn[aria-disabled="true"] { opacity: 0.6; cursor: default; }
+.ft-btn:focus-visible, .ft-answer:focus-visible { outline: 2px solid var(--ft-accent); outline-offset: 1px; }
+
+/* The button's name. The window cuts off what sticks out of it, so the last one keeps to the right edge. */
+.ft-tip { position: absolute; z-index: 1; top: calc(100% + 2 * var(--u)); left: 50%; transform: translateX(-50%); padding: 0.1em 0.65em; border-radius: var(--radius-pill); background: var(--ink); color: var(--surface-100); font-size: max(10px, 10.5 * var(--u)); line-height: 1.4; font-weight: 700; white-space: nowrap; pointer-events: none; visibility: hidden; }
+.ft-btn:last-child > .ft-tip { left: auto; right: 0; transform: none; }
+.ft-btn:hover > .ft-tip, .ft-btn:focus-visible > .ft-tip { visibility: visible; }
+/* One at a time: pointing wins over the keyboard. */
+.ft-actions:has(.ft-btn:hover) .ft-btn:not(:hover) > .ft-tip { visibility: hidden; }
+
+/* Words here: this one can't be taken back. */
+.ft-ask { grid-column: 2 / -1; display: flex; flex-direction: column; gap: calc(5 * var(--u)); }
+.ft-ask p { margin: 0; font-size: max(10px, 11 * var(--u)); line-height: 1.3; font-weight: 600; }
+.ft-answers { display: flex; gap: calc(6 * var(--u)); }
+.ft-answer { flex: 1; min-width: 0; height: calc(25 * var(--u)); padding: 0 calc(6 * var(--u)); box-sizing: border-box; border: 1px solid transparent; border-radius: var(--radius-pill); background: var(--st-slab); color: var(--st-slab-ink); font: inherit; font-size: max(10px, 11 * var(--u)); line-height: 1; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.ft-answer:hover { background: var(--primary); color: var(--on-primary); }
+.ft-answer.is-danger { border-color: var(--danger); background: transparent; color: var(--danger); }
+.ft-answer.is-danger:hover { background: var(--st-danger-tint); color: var(--danger); }
+.ft:has(.ft-ask) .ft-bar { display: none; }
+
+/* A break is over and waits for an answer. */
+.is-calling .ft-time, .is-calling .ft-label { animation: ft-call 1.6s ease-in-out infinite; }
+@keyframes ft-call { 50% { opacity: 0.45; } }
+
+/* Stacked: the buttons get a row of their own, and their names show above them. */
+@media (max-aspect-ratio: 21/10) {
+  .ft { --u: clamp(0.8px, min(100vw / 236, 100vh / 118), 1.7px); }
+  .ft-row { grid-template-columns: auto minmax(0, 1fr); }
+  .ft-about { grid-column: 2; }
+  .ft-actions { grid-column: 2; grid-row: 3; margin-top: calc(6 * var(--u)); }
+  .ft-tip { top: auto; bottom: calc(100% + 2 * var(--u)); }
+  .ft:has(.ft-ask) .ft-buddy { display: none; }
+  .ft-ask { grid-column: 1 / -1; gap: calc(9 * var(--u)); }
+}
+/* Flat: only the clock and the buttons. No room above or under them, so a name takes the clock's place. */
+@media (max-height: 67px) {
+  .ft { --u: clamp(0.8px, min(100vw / 215, 100vh / 44), 1.15px); gap: calc(3 * var(--u)); padding-block: calc(3 * var(--u)) calc(4 * var(--u)); }
+  .ft-buddy, .ft-about:not(.is-error), .ft-label { display: none; }
+  .ft-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .ft-row, .ft-btn { position: static; }
+  .ft-face { grid-column: 1; }
+  .ft-actions { grid-column: 2; grid-row: 1; margin: 0; }
+  .ft-time { font-size: calc(23 * var(--u)); }
+  .ft-title { font-size: calc(13 * var(--u)); }
+  .ft-tip, .ft-btn:last-child > .ft-tip { inset: 0 auto calc(7 * var(--u)) calc(10 * var(--u)); transform: none; display: grid; align-items: center; padding: 0; border-radius: 0; background: var(--ft-ground); color: var(--ink); }
+  .ft:has(.ft-btn:hover) .ft-face, .ft:has(.ft-btn:focus-visible) .ft-face { visibility: hidden; }
+  .ft-ask { grid-column: 1 / -1; }
+  .ft-ask p { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ft, .ft > *, .ft-bar > span { transition: none; }
+  .is-calling .ft-time, .is-calling .ft-label { animation: none; }
+}

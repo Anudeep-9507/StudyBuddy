@@ -83,6 +83,14 @@ button.st-chip { cursor: pointer; }
 .sb-tab-group { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--radius-pill); background: var(--surface-200); border: 1px solid var(--border); }
 .sb-header .sb-tab-group .sb-tab { height: 32px; padding: 0 14px; }
 .sb-header .sb-tab-group .sb-tab:hover { background: var(--surface-100); }
+/* The count on a tab. It hangs on the corner, so a tab never changes width when its number comes or goes. The wrapper
+   covers the tab, so its meaning shows wherever they point. */
+.sb-header .sb-tab, .sb-tabbar .sb-tab { position: relative; }
+.sb-tab-about { position: absolute; inset: 0; border-radius: inherit; }
+.sb-tab-count { position: absolute; top: -5px; left: calc(100% - 15px); display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: var(--radius-pill); box-shadow: 0 0 0 2px var(--surface-100); font-size: 11px; line-height: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.sb-tab-count.is-quiet { background: var(--border); color: var(--ink); }
+.sb-tab-count.is-new { background: var(--primary); color: var(--on-primary); }
+.sb-tab-count.is-late { background: var(--danger); color: var(--surface-100); }
 .sb-header .sb-topbar-end { justify-self: end; margin: 0; display: flex; align-items: center; gap: 8px; }
 .sb-streak-pill { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; margin-right: 4px; border-radius: var(--radius-pill); background: var(--st-streak-tint); color: var(--ink); font: inherit; font-size: 12px; line-height: 16px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; border: 0; cursor: pointer; }
 .sb-streak-pill:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }

@@ -326,6 +326,15 @@ export function whatToSay(room: StudyRoom, viewerId: string, after: number, now:
   return said.slice(0, 2);
 }
 
+/**
+ * How many people cheered or nudged the student after event `after`. Several from one person are one, and simulated
+ * people don't count.
+ */
+export function reactionsTo(room: Pick<StudyRoom, "events">, viewerId: string, after: number): number {
+  const mine = (e: RoomEvent) => e.id > after && e.target?.id === viewerId && e.actor.id !== viewerId && !isDemo(e.actor.id) && (isCheer(e.kind) || e.kind === "nudge");
+  return new Set((room.events ?? []).filter(mine).map((e) => e.actor.id)).size;
+}
+
 /** Who sat through the round of the shared timer that just ended, besides the student. */
 export function roundCompany(room: StudyRoom, viewerId: string, there: (id: string) => boolean, now: number): { name: string; named?: boolean }[] {
   const from = now - room.timer.focusMinutes * 60_000;

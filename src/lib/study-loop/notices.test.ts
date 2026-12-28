@@ -25,7 +25,7 @@ const session = (over: Partial<OpenSession["timer"]> = {}): OpenSession => ({
   topicId: null,
   topic: null,
   planItemId: "a",
-  title: null, revisionId: null,
+  title: null, revisionId: null, mandatory: false,
 });
 
 describe("buildNotices", () => {

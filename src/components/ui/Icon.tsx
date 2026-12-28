@@ -13,6 +13,7 @@ import {
   CircleAlert,
   CircleCheck,
   Ellipsis,
+  ExternalLink,
   Eye,
   EyeOff,
   Clock,
@@ -31,6 +32,7 @@ import {
   MessageCircle,
   Moon,
   Pause,
+  PictureInPicture2,
   Pin,
   Play,
   Plus,
@@ -127,6 +129,8 @@ const ICONS = {
   download: Download,
   pin: Pin,
   share: Share2,
+  float: PictureInPicture2,
+  "open-in": ExternalLink,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

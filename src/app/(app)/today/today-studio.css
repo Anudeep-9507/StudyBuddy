@@ -78,6 +78,12 @@
 /* A marker for Buddy's home perch: he stands on its top edge, 42px into the card. */
 .st-timer { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; height: 100%; }
 .st-timer-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.st-timer-head-end { flex: none; display: inline-flex; align-items: center; gap: 6px; }
+/* Pops the timer out over other sites. Not there in browsers that can't. */
+.st-float { display: inline-grid; place-items: center; width: 28px; height: 28px; margin: 0 -4px 0 0; padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--ink-muted); cursor: pointer; transition: background-color 150ms, color 150ms; }
+.st-float:hover, .st-float[aria-pressed="true"] { background: var(--primary-tint); color: var(--primary); }
+.st-float:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.is-break .st-float:hover, .is-break .st-float[aria-pressed="true"] { background: var(--brk-tint); color: var(--danger); }
 /* "Organic Chemistry • 50 min": a long subject shortens, the time never does. */
 .st-timer-chip { min-width: 0; }
 .st-timer-total { display: inline-flex; align-items: center; flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }

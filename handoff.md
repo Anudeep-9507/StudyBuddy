@@ -222,6 +222,17 @@ Behaviour to preserve:
   Notes column.
 - Focus always belongs to a slot of today: `startSession(planItemId)` reads its length, subject and topic on the server. With no slot left, Today offers "Add slots to focus".
 - Break and Finish show only while the timer runs; before that the card has just Start or Add slot (Anudeep, 27 Dec 2026).
+- **Floating timer** (`components/floating-timer`, `study-loop/floating-window.ts` and `floating.ts`, Anudeep, 28 Dec 2026): on a computer the running
+  timer also shows in a small window on top of other sites and apps, with Buddy, Break, Finish, Resume, +5 min, Stop alarm and the
+  next slot. It is the browser's Document Picture-in-Picture: Chrome and Edge 116, Opera 102 and Firefox 151 or newer, not Safari or phones. A browser
+  opens it only from a click in StudyBuddy, never by itself when the student leaves the tab, so it opens with the click that starts a slot, and any
+  click brings it back while the timer runs (after a reload, which always closes it). Closed by hand it stays closed for that session. The button on the timer
+  card opens and closes it; Settings > Notifications > Floating timer turns it off. It has the site's address in its title bar, which can't be hidden.
+  Its buttons are icons whose names show when pointed at. "Floating timer opacity" (`floatingOpacity`, 0.3 to 1) fades what is in the window until it
+  is pointed at; the window behind stays solid, because the browser has no see-through one. That would take a browser extension or a desktop app.
+- What is drawn in that window belongs to this page (a portal), but its timers must be the window's own (`win.setInterval`): the page's run slow in a
+  background tab. `Buddy` uses the timers of the window he is in. Its buttons go through `timer-control.ts`, like the alarm's.
+- While the timer runs the tab's name shows the time in every browser ("24:10 · Physics"), which is all Safari gets.
 - Restart starts over the clock on show, and always asks first: the time on it doesn't count toward today's goal.
 - Mandatory asks first and is locked on its own day only: that day the form disables it, and `savePlanItem` and `deletePlanItem` refuse to take it off, delete it, move it to another day or make it shorter (reordering within the day is fine). Before its day comes it can still be changed or deleted. On any day `finishSession` marks it done only after its full time; ending early logs the time and leaves it planned (Anudeep, 22 Dec 2026).
 - While the alarm rings, a click anywhere in the timer ring turns it off; the speaker then shows crossed out.
@@ -397,7 +408,7 @@ a new option in the section that fits, or add a section there.
 | Goal and streak | `#goal` | Daily goal, streak mode |
 | Exam and tests | `#exam` | What they work towards, whether they take tests |
 | Study rooms | `#rooms` | Joining a room on focus, what others see (`#room-privacy` goes straight to it) |
-| Notifications | `#notifications` | Browser alerts, slot reminders. `#alarm`, its old address, still opens it |
+| Notifications | `#notifications` | Browser alerts, slot reminders, the floating timer. `#alarm`, its old address, still opens it |
 | Sounds | `#sounds` | Volume, timer sounds, break alarm |
 | Appearance | `#appearance` | Light or dark |
 | Buddy | `#buddy` | How he looks, moves, talks and sounds; his tour |
@@ -608,7 +619,7 @@ Asked for by Anudeep on 23 Dec 2026. Only widths under 768px change; the rules a
 - `src/lib/phone.ts`: `isPhone`, `useKeyboardInset` (keeps a sheet above the keyboard) and `useSheetDrag` (pull down to close).
 - `components/shell/MobileTitle.tsx` draws the title and back arrow, and keeps the browser bar the page colour. A page with unsaved work can stop back by cancelling the `sb-back` event, as the note editor does.
 - A form in a `Modal` gives its button row `sb-sheet-actions`, and its buttons `sb-sheet-main` and `sb-sheet-cancel`.
-- Leaving something out on phones is done in CSS, with a comment saying where else it can be found. `RevisionsDue` in `AppShell.tsx` is the number on the Revision tab.
+- Leaving something out on phones is done in CSS, with a comment saying where else it can be found.
 - `src/app/manifest.ts` lets people add StudyBuddy to the home screen, where it opens without browser bars.
 
 ## Launch hardening
@@ -643,6 +654,15 @@ The design skills are pinned in `skills-lock.json` and are not committed. They a
 On 20 December 2026 `npx skills install` failed with "Missing required argument: source", and
 `npx skills experimental_install` rewrote the lockfile and restored only a few skills. If you need one, fetch it from its
 source at the commit in `skills-lock.json`, outside this repo, and don't commit changes to the lockfile.
+
+## Counts on the tabs
+
+Asked for by Anudeep on 28 Dec 2026: useful, never spammy. The rules are in docs/DESIGN.md, "Counts on the tabs".
+
+- `src/lib/study-loop/nav-counts.ts` works them out, from what the bell has already read (`server/nav-counts.ts`). Only the topics in progress cost a read of their own, and it returns just the number. `TabCount.tsx` shows them.
+- A topic that missed a round counts on Calendar, not on Revision. Calendar counts rounds, like the "overdue" pill on its page.
+- Every Server Action that saves calls `refresh()`, which brings the new numbers.
+- Reactions are cheers and nudges from real people since the student last looked at Rooms (`reactions-seen.ts`, kept in the browser), one per person. They and study requests wait while a focus runs. Friends' room invites stay in the bell, because Rooms has no list of them.
 
 ## Before you finish
 

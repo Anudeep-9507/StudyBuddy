@@ -104,8 +104,6 @@ export function nextUpcoming(rows: readonly RevisionRow[]): (RevisionRow & { nex
   return next;
 }
 
-export const dueCount = (rows: readonly RevisionRow[]) => rows.filter((r) => r.status === "due" || r.status === "overdue").length;
-
 /** "Dec 08": the design's short date. */
 export function shortDate(iso: ISODate): string {
   const [y, m, d] = iso.split("-").map(Number);

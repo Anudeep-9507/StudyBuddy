@@ -14,7 +14,6 @@ import { cx } from "@/lib/cx";
 import { relativeDay } from "@/lib/study-loop/dates";
 import { reach } from "@/lib/study-loop/reach";
 import {
-  dueCount,
   filterRows,
   ladderCaption,
   nextAfterToday,
@@ -67,6 +66,9 @@ export function RevisionStudio({ data, prefill }: { data: RevisionTableData; pre
   };
   const [asking, setAsking] = useState<RepAsk | null>(null);
 
+  // Due today is the number on the tab. What is late counts apart, as it does there.
+  const dueNow = rows.filter((r) => r.status === "due").length;
+  const late = rows.filter((r) => r.status === "overdue").length;
   const shown = filterRows(rows, { subjectId, dueOnly, query });
   /** What the picked subject has in revision, whatever else is filtered. */
   const inSubject = filterRows(rows, { subjectId, dueOnly: false, query: "" });
@@ -107,7 +109,7 @@ export function RevisionStudio({ data, prefill }: { data: RevisionTableData; pre
           <h1 className="rv-h1">Spaced {w.review.page}</h1>
           <span className="rv-summary">
             <span className="rv-dot rv-dot-streak" aria-hidden="true" />
-            {dueCount(rows)} due today &middot; {rows.length} tracked
+            {dueNow} due today{late > 0 && <> &middot; {late} overdue</>} &middot; {rows.length} tracked
           </span>
         </div>
         <div className="rv-head-tools">

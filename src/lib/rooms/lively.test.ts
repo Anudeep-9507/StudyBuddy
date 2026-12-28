@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { nextBadge, readBadge } from "./badges";
-import { ago, atDesk, cheersFor, commonRoom, focusProgress, formatTotal, greeting, milestone, minutesIn, news, peopleNames, roundCompany, seatOrder, sprintNames, sprintNow, sprintResult, togetherSeconds, whatTheyDo, whatToSay } from "./lively";
+import { ago, atDesk, cheersFor, commonRoom, focusProgress, formatTotal, greeting, milestone, minutesIn, news, peopleNames, reactionsTo, roundCompany, seatOrder, sprintNames, sprintNow, sprintResult, togetherSeconds, whatTheyDo, whatToSay } from "./lively";
 import { allows, cleanDisplayName, displayNameProblem, PRIVACY_DEFAULTS, seenBy } from "./privacy";
 import type { RoomEvent, RoomFace, RoomListing, RoomMember, RoomSprint, StudyRoom } from "./types";
 
@@ -107,6 +107,24 @@ describe("the room's news", () => {
     expect(news(room({ events: [done], members: [person("me"), person("asha", { canCheer: false })] }), "me", NOW)[0].reply).toBeNull();
   });
 
+  it("counts who reacted to the student since they last looked", () => {
+    const r = room({
+      events: [
+        event(1, "clap", "ravi", "me"),
+        event(2, "clap", "asha", "me"),
+        event(3, "fire", "asha", "me"),
+        event(4, "nudge", "ravi", "me"),
+        event(5, "wave", "asha", "ravi"),
+        event(6, "wave", "me", "asha"),
+        event(7, "clap", "demo-1", "me"),
+        event(8, "focus", "ravi"),
+      ],
+    });
+    expect(reactionsTo(r, "me", 0)).toBe(2);
+    expect(reactionsTo(r, "me", 3)).toBe(1);
+    expect(reactionsTo(r, "me", 4)).toBe(0);
+    expect(reactionsTo({}, "me", 0)).toBe(0);
+  });
   it("counts the cheers each person got, by kind", () => {
     const cheer = (kind: RoomEvent["kind"], to: string | null) => event(1, kind, "ravi", to);
     const got = cheersFor([cheer("clap", "me"), cheer("clap", "me"), cheer("fire", "me"), cheer("wave", "asha"), cheer("wave", null), cheer("nudge", "me")]);

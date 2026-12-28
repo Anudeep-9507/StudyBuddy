@@ -21,11 +21,12 @@ export async function loadOpenSession(supabase: Client): Promise<OpenSession | n
   const { data } = await supabase
     .from("study_sessions")
     .select(
-      "id, technique, segments, started_at, paused_ms, paused_at, ended_at, subject_id, topic_id, plan_item_id, revision_id, subjects(name), topics(name), plan_items(title)",
+      "id, technique, segments, started_at, paused_ms, paused_at, ended_at, subject_id, topic_id, plan_item_id, revision_id, subjects(name), topics(name), plan_items(title, mandatory, status)",
     )
     .is("ended_at", null)
     .maybeSingle();
   if (!data) return null;
+  const slot = one(data.plan_items);
   return {
     id: data.id,
     timer: timerFromRow(data),
@@ -33,9 +34,10 @@ export async function loadOpenSession(supabase: Client): Promise<OpenSession | n
     subject: one(data.subjects)?.name ?? null,
     topicId: data.topic_id,
     topic: one(data.topics)?.name ?? null,
-    title: one(data.plan_items)?.title ?? null,
+    title: slot?.title ?? null,
     planItemId: data.plan_item_id,
     revisionId: data.revision_id,
+    mandatory: !!slot?.mandatory && slot.status === "planned",
   };
 }
 

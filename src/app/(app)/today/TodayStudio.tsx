@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { BuddyEvent } from "@/components/buddy/BuddyCompanion";
 import { ExamStrip } from "@/components/exam/ExamStrip";
+import { FloatButton } from "@/components/floating-timer/FloatButton";
 import { RoamingBuddy } from "@/components/shell/RoamingBuddy";
 import { listenTimerCues } from "@/components/shell/TimerAlarm";
 import { OutsideNote } from "@/components/rooms/OutsideNote";
@@ -17,6 +18,7 @@ import { formatClock, formatMinutes } from "@/lib/format";
 import { askForNotifications, everySecond } from "@/lib/study-loop/alarm";
 import { answerBreakAlarm, timerKey, useLastBreakAlarm } from "@/lib/study-loop/break-alarm";
 import { serverClock, useServerClock } from "@/lib/study-loop/clock";
+import { floatOnStart } from "@/lib/study-loop/floating-window";
 import { onFocusElsewhere, publishFocus } from "@/lib/study-loop/focus-store";
 import { clockTime, localDate, relativeDay } from "@/lib/study-loop/dates";
 import type { TimerCue } from "@/lib/study-loop/notices";
@@ -35,7 +37,7 @@ import {
   updateSessionFocus,
 } from "@/lib/study-loop/server/actions";
 import type { TodayData } from "@/lib/study-loop/server/queries";
-import { sessionAbout, type OpenSession } from "@/lib/study-loop/session";
+import { sessionAbout, sharedFocus, type OpenSession } from "@/lib/study-loop/session";
 import {
   BREAK_MINUTES,
   LONG_BREAK_MINUTES,
@@ -148,7 +150,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
   /** What the session is about: its topic, or the name of its slot. */
   const sessionTopic = session ? sessionAbout(session) : null;
   // Other screens follow this session, so Buddy stays strict there and the alarm still rings.
-  useEffect(() => publishFocus(session ? { id: session.id, timer: session.timer, topic: sessionTopic } : null), [session, sessionTopic]);
+  useEffect(() => publishFocus(session && sharedFocus(session)), [session]);
 
   // ----------------------------------------------------------------------------- finishing
 
@@ -204,9 +206,9 @@ export function TodayStudio({ data }: { data: TodayData }) {
     router.refresh();
   }, [router]);
 
-  /** `ranOut`: the timer got to its end by itself. */
-  const finish = useCallback(async (ranOut = false) => {
-    if (!session || finishing.current) return;
+  /** `ranOut`: the timer got to its end by itself. Resolves to an error message, already shown here, or null. */
+  const finish = useCallback(async (ranOut = false): Promise<string | null> => {
+    if (!session || finishing.current) return null;
     finishing.current = true;
     setConfirmEnd(false);
     setConfirmRestart(false);
@@ -219,18 +221,18 @@ export function TodayStudio({ data }: { data: TodayData }) {
       leaveEnded();
       // On its own that is no news: the tab that finished it said so.
       if (!ranOut) toaster.show({ tone: "info", title: "This session was already finished somewhere else." });
-      return;
+      return null;
     }
     if (!res.ok) {
       // This tab may have missed a break or a restart, so it reads the timer again.
       if (ranOut) router.refresh();
       toaster.show({ tone: "danger", title: res.error });
-      return;
+      return res.error;
     }
     setSession(null);
     if (isBreakSlot(ended.timer)) {
       // When it ran out, the alarm says so and offers the next slot.
-      if (ranOut) return;
+      if (ranOut) return null;
       playTimerSound("stop");
       emit("back", res.unfinished ? "Not now? It\u2019s still on your schedule." : "Rested? Ready when you are.");
       toaster.show(
@@ -238,7 +240,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
           ? { tone: "info", title: "Break not taken yet.", body: `${res.unfinished} ran for less than a minute, so it stays on your schedule.` }
           : { tone: "success", title: "Break done." },
       );
-      return;
+      return null;
     }
     const slotId = ended.planItemId;
     if (res.slotDone && slotId)
@@ -263,6 +265,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
         body: ended.subject ? `${ended.subject}${ended.topic ? `, ${ended.topic}` : ""}` : undefined,
       });
     }
+    return null;
   }, [session, toaster, router, emit, askOutcome, leaveEnded, data.agenda, data.today]);
 
   // The plan has run out: log it. The alarm itself belongs to the shell's TimerAlarm, which rings on every screen.
@@ -307,15 +310,18 @@ export function TodayStudio({ data }: { data: TodayData }) {
 
   // ----------------------------------------------------------------------------- starting and breaks
 
+  /** Resolves to an error message, already shown here, or null. */
   const start = useCallback(
-    async (planItemId: string) => {
+    async (planItemId: string): Promise<string | null> => {
       if (session) {
         toaster.show({ tone: "info", title: "A session is already running.", body: "Finish it first, then start the next one." });
-        return;
+        return null;
       }
       // A second click before the first one is through.
-      if (starting.current) return;
+      if (starting.current) return null;
       starting.current = true;
+      // Before anything is waited for: a browser only opens the window straight from the click.
+      floatOnStart();
       askForNotifications();
       wakeTimerSounds();
       setBusy(true);
@@ -324,7 +330,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
       starting.current = false;
       if (!res.ok) {
         toaster.show({ tone: "danger", title: res.error });
-        return;
+        return res.error;
       }
       serverClock.sync(res.serverNow);
       setSession(res.session);
@@ -332,6 +338,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
       const isBreak = isBreakSlot(res.session.timer);
       playTimerSound(isBreak ? "break" : "start");
       emit(isBreak ? "break" : "session-start", isBreak ? "Break time. Look away from the screen for a bit." : undefined);
+      return null;
     },
     [session, toaster, emit],
   );
@@ -339,6 +346,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
   /** Keeps going on the slot that was just finished, for `minutes` more. */
   const extend = async (minutes: number) => {
     if (!justDone || session || busy) return;
+    floatOnStart();
     wakeTimerSounds();
     setBusy(true);
     const res = await reach(extendSlot(justDone.id, minutes));
@@ -361,7 +369,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
   /** The study slot after a break that is up next: starting it skips the break. */
   const pastBreak = session ? undefined : afterBreak(data.agenda);
   // The alarm at the end of a break slot offers the next one.
-  const startOffered = useEffectEvent((id: string) => void start(id));
+  const startOffered = useEffectEvent((id: string) => start(id));
   const offered = session || busy ? undefined : nextSlot;
   const offeredId = offered?.id;
   const offeredTitle = offered?.title ?? "";
@@ -398,8 +406,9 @@ export function TodayStudio({ data }: { data: TodayData }) {
     setRequest({ slotId: null });
   };
 
-  const change = async (kind: TimerChange) => {
-    if (!session || busy) return;
+  /** Resolves to an error message, already shown here, or null. */
+  const change = async (kind: TimerChange): Promise<string | null> => {
+    if (!session || busy) return null;
     const before = session;
     setConfirmRestart(false);
     playTimerSound(soundOf(kind));
@@ -411,7 +420,7 @@ export function TodayStudio({ data }: { data: TodayData }) {
       if (res.ended) leaveEnded();
       else setSession(before);
       toaster.show({ tone: res.ended ? "info" : "danger", title: res.error });
-      return;
+      return res.error;
     }
     serverClock.sync(res.serverNow);
     setSession((s) => (s && s.id === before.id ? { ...s, timer: res.timer } : s));
@@ -420,11 +429,13 @@ export function TodayStudio({ data }: { data: TodayData }) {
       toaster.dismiss();
       emit("back");
     }
+    return null;
   };
 
-  // The alarm's Resume focus and +5 min press these same buttons.
-  const onPress = useEffectEvent((kind: TimerChange) => void change(kind));
-  useEffect(() => takeTimerControl((kind) => onPress(kind)), []);
+  // The alarm's Resume focus and +5 min, and the floating timer, press these same buttons.
+  const onPress = useEffectEvent((kind: TimerChange) => change(kind));
+  const onEnd = useEffectEvent((ranOut: boolean) => finish(ranOut));
+  useEffect(() => takeTimerControl({ change: (kind) => onPress(kind), finish: (ranOut) => onEnd(ranOut) }), []);
 
   const stopSound = () => {
     answerBreakAlarm();
@@ -564,7 +575,10 @@ export function TodayStudio({ data }: { data: TodayData }) {
                   {slotMinutes > 0 && <span className="st-timer-total">{formatMinutes(slotMinutes)}</span>}
                 </button>
               )}
-              <span className="st-meta st-nowrap">{onBreak ? `${rest?.over ? "Ended" : "Ends"} at ${breakEnds}` : slotLabel}</span>
+              <span className="st-timer-head-end">
+                <span className="st-meta st-nowrap">{onBreak ? `${rest?.over ? "Ended" : "Ends"} at ${breakEnds}` : slotLabel}</span>
+                {session && <FloatButton />}
+              </span>
             </div>
 
             <div className="st-timer-body">

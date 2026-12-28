@@ -163,7 +163,7 @@ export function BreakOverActions({ alarm, onError }: { alarm: BreakAlarm; onErro
           icon={next?.isBreak ? "coffee" : next ? "play" : undefined}
           onClick={() => {
             answerBreakAlarm();
-            if (next) next.start();
+            if (next) void next.start();
             else router.push("/today");
           }}
         >

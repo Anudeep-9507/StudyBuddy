@@ -337,6 +337,12 @@ function extras(mood: BuddyMood): ReactNode {
   }
 }
 
+/**
+ * The window he is drawn in. In the floating timer that isn't the page's own, whose timers run slow while its tab is in
+ * the background: a blink would last a second or more.
+ */
+const windowOf = (el: Element | null): Window => el?.ownerDocument.defaultView ?? window;
+
 /** Buddy, the mascot: the open book from the logo, with ten moods. */
 export interface BuddyProps {
   mood?: BuddyMood;
@@ -379,8 +385,9 @@ export function Buddy({ mood: moodProp, size = 96, action, walking, strict = fal
   }
   useEffect(() => {
     if (!puttingOn) return;
-    const t = setTimeout(() => setPuttingOn(false), PUT_ON_MS);
-    return () => clearTimeout(t);
+    const own = windowOf(ref.current);
+    const t = own.setTimeout(() => setPuttingOn(false), PUT_ON_MS);
+    return () => own.clearTimeout(t);
   }, [puttingOn]);
 
   // Old hands leave before new ones come out.
@@ -395,8 +402,9 @@ export function Buddy({ mood: moodProp, size = 96, action, walking, strict = fal
   const [shown, setShown] = useState<HandPose | null>(wanted);
   useEffect(() => {
     if (wanted === shown) return;
-    const t = setTimeout(() => setShown(wanted), shown && !reduce ? HANDS_LEAVE_MS : 0);
-    return () => clearTimeout(t);
+    const own = windowOf(ref.current);
+    const t = own.setTimeout(() => setShown(wanted), shown && !reduce ? HANDS_LEAVE_MS : 0);
+    return () => own.clearTimeout(t);
   }, [wanted, shown, reduce]);
   const glasses = (face.glasses || strict) && (wanted !== "specs" || shown === "specs");
   const brows: Brows | undefined = face.brows ?? (strict && mood === "focused" ? "strict" : undefined);
@@ -406,8 +414,9 @@ export function Buddy({ mood: moodProp, size = 96, action, walking, strict = fal
   useEffect(() => {
     if (reduce || face.eyes === "closed" || face.eyes === "happy") return;
     let alive = true;
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms));
+    const own = windowOf(ref.current);
+    const timers: number[] = [];
+    const later = (fn: () => void, ms: number) => timers.push(own.setTimeout(fn, ms));
     const next = () =>
       later(() => {
         if (!alive) return;
@@ -426,7 +435,7 @@ export function Buddy({ mood: moodProp, size = 96, action, walking, strict = fal
     next();
     return () => {
       alive = false;
-      timers.forEach(clearTimeout);
+      timers.forEach((t) => own.clearTimeout(t));
       // His face can change mid-blink; without this his eyes would stay shut until the next one.
       setBlink(false);
     };

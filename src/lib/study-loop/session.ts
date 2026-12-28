@@ -1,3 +1,4 @@
+import type { SharedFocus } from "./focus-store";
 import type { PlannedSegment, Technique, TimerSession } from "./timer";
 
 /** The study_sessions columns the timer needs, as they come from the database. */
@@ -26,7 +27,12 @@ export interface OpenSession {
   title: string | null;
   planItemId: string | null;
   revisionId: string | null;
+  /** Its slot is mandatory and not done yet, so only the full time marks it done. */
+  mandatory: boolean;
 }
+
+/** What every screen follows of an open session (see focus-store.ts). */
+export const sharedFocus = (s: OpenSession): SharedFocus => ({ id: s.id, timer: s.timer, topic: sessionAbout(s), mandatory: s.mandatory });
 
 function isSegment(x: unknown): x is PlannedSegment {
   if (!x || typeof x !== "object") return false;

@@ -96,7 +96,7 @@ export default function SettingsPage() {
               </Part>
             ),
           },
-          { id: "notifications", label: "Notifications", icon: "bell", hint: "Alerts, slot reminders", panel: <NotificationSettings /> },
+          { id: "notifications", label: "Notifications", icon: "bell", hint: "Alerts, floating timer", panel: <NotificationSettings /> },
           { id: "sounds", label: "Sounds", icon: "sound", hint: "Volume, timer, alarm", panel: <SoundSettings /> },
           { id: "appearance", label: "Appearance", icon: "sun", hint: "Light or dark", panel: <PreferenceSettings /> },
           {

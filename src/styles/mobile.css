@@ -4,7 +4,7 @@
    stand alone), 26px badges, text 15/14/12, 16px in fields (Safari zooms into smaller ones), 16px from the edge. */
 
 /* Pieces that only phones show. */
-.sb-mobile-title, .sb-tab-badge, .sb-for-touch, .sb-notice-scrim, .sb-select-heading { display: none; }
+.sb-mobile-title, .sb-for-touch, .sb-notice-scrim, .sb-select-heading { display: none; }
 .sb-select-pop { display: contents; }
 .sb-flip { transform: scaleX(-1); }
 .sb-streak-words { white-space: pre; }
@@ -172,8 +172,7 @@ body { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right,
     .sb-modal, .sb-notice-panel, .sb-tab-icon { transition: none; }
   }
   /* ---------- The count on a tab ---------- */
-  .sb-tab-icon { position: relative; }
-  .sb-tab-badge { position: absolute; top: -2px; left: calc(50% + 4px); display: grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: var(--radius-pill); background: var(--danger); box-shadow: 0 0 0 2px var(--surface-100); color: var(--surface-100); font-size: 10px; line-height: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .sb-tab-count { top: 0; left: calc(50% + 6px); min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; line-height: 16px; }
 
   /* Small controls that stand alone catch a finger just outside their edge. */
   .sb-mobile-back, .sb-modal-close, .sb-streak-pill { position: relative; }

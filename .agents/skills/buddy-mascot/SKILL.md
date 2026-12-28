@@ -49,6 +49,7 @@ One reaction per event. When two things happen at once, the bigger one speaks. A
 | Focus starts | `focused`, strict | specs, pointer | "Let's do this. I'll keep quiet." | Wired: `session-start` |
 | Tab left while focusing | `angry` at the distraction | faster taps | "Eyes back on the page, please." | Wired: `distracted` |
 | On another page while focusing | strict | none | "Quick look, then back to Today." | Wired: `away-lines.ts` |
+| On another site, in the floating timer | strict in focus, `happy` on a break | `nod`, `stretch`, `dance` | "I'll keep the time right here." | Wired: `FLOAT_BEATS` in `components/floating-timer/float-lines.ts` |
 | Break | `happy` | none | "Look away from the screen for a bit." | Wired: `break` |
 | Slot finished | `celebrate` | none | "Session done. 50 min logged." | Wired: `session-done` |
 | 30 minutes in, day gained | wonder, then joy | `torch`, `climb`, `dance` | "Day one! Look, it's lit!" | Wired: `GainedStage`, `CloserStage` |

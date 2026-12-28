@@ -12,9 +12,21 @@ import { loadStreak } from "./streak";
 type Embedded<T> = T | T[] | null;
 const nameOf = (x: Embedded<{ name: string }>, missing = "Topic") => (Array.isArray(x) ? x[0]?.name : x?.name) ?? missing;
 
+/** The student's today and the revision rounds open by then, soonest first. */
+const loadDue = cache(async () => {
+  const [viewer, supabase] = await Promise.all([getViewer(), createClient()]);
+  const now = Date.now();
+  const today = localDate(new Date(now), viewer.timezone || "UTC");
+  const { data } = await supabase.from("revisions").select("topic_id, due_on, topics(name)").is("completed_at", null).lte("due_on", today).order("due_on");
+  return data ?? [];
+});
+
+/** Those rounds for the counts on the tabs, from the bell's own read. */
+export const loadDueRounds = async () => (await loadDue()).map((r) => ({ topicId: r.topic_id, dueOn: r.due_on }));
+
 /**
  * What the bell shows on every screen: slots still to start, revisions due, the running timer, friend requests, and a freeze just used.
- * Read once a request: the phone tab bar counts the due revisions from it too.
+ * Read once a request: the counts on the tabs come from it too.
  */
 export const loadNoticeData = cache(async (): Promise<NoticeData> => {
   const [viewer, supabase] = await Promise.all([getViewer(), createClient()]);
@@ -29,7 +41,7 @@ export const loadNoticeData = cache(async (): Promise<NoticeData> => {
       .lte("plan_date", addDays(today, 1))
       .eq("status", "planned")
       .not("start_time", "is", null),
-    supabase.from("revisions").select("topic_id, due_on, topics(name)").is("completed_at", null).lte("due_on", today).order("due_on"),
+    loadDue(),
     loadOpenSession(supabase),
     loadStreak(),
     supabase
@@ -42,7 +54,7 @@ export const loadNoticeData = cache(async (): Promise<NoticeData> => {
   ]);
   const frozen = streak ? justFrozen(streak.days) : 0;
   // One line per topic, however many of its rounds are due.
-  const topics = new Map((revisions.data ?? []).toReversed().map((r) => [r.topic_id, { topic: nameOf(r.topics), dueOn: r.due_on }]));
+  const topics = new Map(revisions.toReversed().map((r) => [r.topic_id, { topic: nameOf(r.topics), dueOn: r.due_on }]));
   return {
     timeZone,
     serverNow: now,

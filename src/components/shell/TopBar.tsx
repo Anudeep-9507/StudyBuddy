@@ -2,9 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Icon } from "@/components/ui/Icon";
+import { loadNavCounts } from "@/lib/study-loop/server/nav-counts";
 import { loadNoticeData } from "@/lib/study-loop/server/notices";
 import { loadSharedFocus } from "@/lib/study-loop/server/queries";
-import { sessionAbout } from "@/lib/study-loop/session";
+import { sharedFocus } from "@/lib/study-loop/session";
 import { loadStreak } from "@/lib/study-loop/server/streak";
 import { loadSeat } from "@/lib/rooms/server/queries";
 import { FocusSync } from "./FocusSync";
@@ -30,7 +31,7 @@ export function TopBar() {
           StudyBuddy
         </Link>
         <MobileTitle />
-        <MainNav />
+        <MainNav counts={loadNavCounts()} />
         <div className="sb-topbar-end">
           <Suspense fallback={null}>
             <LoadedStreak />
@@ -64,7 +65,7 @@ async function LoadedStreak() {
 /** The open focus session, so every screen knows when focus is running (Buddy stays strict off Today too). */
 async function FocusSeed() {
   const { open, serverNow } = await loadSharedFocus();
-  return <FocusSync focus={open && { id: open.id, timer: open.timer, topic: sessionAbout(open) }} serverNow={serverNow} />;
+  return <FocusSync focus={open && sharedFocus(open)} serverNow={serverNow} />;
 }
 
 /** The study room the student sits in, so they stay in it on every screen. */

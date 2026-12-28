@@ -13,6 +13,8 @@ export interface SharedFocus {
   id: string;
   timer: TimerSession;
   topic: string | null;
+  /** Its slot is mandatory, so stopping early doesn't mark it done. */
+  mandatory?: boolean;
 }
 
 const KEY = "sb-focus";
@@ -32,7 +34,7 @@ function read(): SharedFocus | null {
 }
 
 export function publishFocus(focus: SharedFocus | null) {
-  const next = focus ? JSON.stringify({ id: focus.id, timer: focus.timer, topic: focus.topic }) : null;
+  const next = focus ? JSON.stringify({ id: focus.id, timer: focus.timer, topic: focus.topic, mandatory: !!focus.mandatory }) : null;
   if (next === raw && current !== undefined) return;
   raw = next;
   current = focus ? (JSON.parse(next!) as SharedFocus) : null;
